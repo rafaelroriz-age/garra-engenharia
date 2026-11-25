@@ -369,7 +369,9 @@ async def _gerar(cenario, cliente):
 @pytest.mark.asyncio
 async def test_rag_ligado_envia_exemplos_e_muda_a_chave_de_cache(cenario, monkeypatch):
     cliente = ClienteEspiao()
-    await _gerar(cenario, cliente)  # padrão: RAG ligado, K=3
+    monkeypatch.setenv("LEGENDA_IA_RAG_ATIVO", "true")  # padrão é false (R-21); ligado explicitamente, K=3
+    get_settings.cache_clear()
+    await _gerar(cenario, cliente)
     monkeypatch.setenv("LEGENDA_IA_RAG_ATIVO", "false")
     get_settings.cache_clear()
     try:
@@ -406,5 +408,6 @@ def test_config_padrao_do_rag():
     from app.core.config import Settings
 
     s = Settings(_env_file=None)
-    assert s.legenda_ia_rag_ativo is True and s.legenda_ia_rag_k == 3
+    assert s.legenda_ia_rag_ativo is False and s.legenda_ia_rag_k == 3
+    assert Settings(_env_file=None, legenda_ia_rag_ativo="true").legenda_ia_rag_ativo is True
     assert Settings(_env_file=None, legenda_ia_rag_ativo="false").legenda_ia_rag_ativo is False

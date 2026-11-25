@@ -90,7 +90,9 @@ class Settings(BaseSettings):
     deepseek_preco_saida_usd: float | None = Field(default=None, ge=0)
     # RAG por busca textual (BL-34, IA-05): few-shots com legendas aprovadas parecidas + trechos de
     # laudos anteriores (FTS 'portuguese' + pg_trgm). K = máximo de exemplos aprovados por chamada.
-    legenda_ia_rag_ativo: bool = True
+    # Padrão false por R-21 (texto de outros clientes iria ao provedor de IA) até a decisão de LGPD.
+    # Para ligar: LEGENDA_IA_RAG_ATIVO=true no ambiente (e rodar a ingestão, ver 04_backend/README.md).
+    legenda_ia_rag_ativo: bool = False
     legenda_ia_rag_k: int = Field(default=3, ge=0, le=10)
 
     @field_validator(
