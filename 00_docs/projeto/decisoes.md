@@ -601,7 +601,7 @@ last_updated: 2026-11-25
 | **Decisão proposta** | (A) Aprovar legenda IA só com perfil `auditor`; o auxiliar gera e edita rascunho (muda `test_auxiliar_gera_e_aprova` e a UI da T26). (B) Regerar ou editar legenda aprovada zera `aprovado_*` e volta a `rascunho`, o que fecha DP-10. (C) Limite de taxa por usuário e por foto em `gerar`, e tamanho máximo/saneamento da saída do LLM (`legenda_ia_sugerida`, alertas, pendências), antes de BL-34 ligar o adapter real. (D) Delimitar `legenda_bruta` no adapter (injeção de prompt). |
 | **Consequências** | (C) e (D) bloqueiam produção do adapter real, junto de R-10. Decidir L15 (vínculo usuário↔contrato, DEC-27) continua pendente (SEG-IA-07). |
 | **Referência** | `00_docs/backlog-auto/seguranca-legenda-ia.md` |
-| **Andamento (T33–T35, 2026-11-06)** | (A) e (B) implementados no backend (T33, `legenda-ia-aprovacao-auditor.md`) e no painel (T34, `legenda-ia-aprovacao-frontend.md`). (C) e (D) implementados em `app/services/legenda_ia/` (T35, `legenda-ia-limites.md`): limite por usuário (10 por 60 s, 200 por dia) e por foto (5 por hora), com 429 antes de baixar a imagem; saída truncada em 500 caracteres e saneada (marcação, controle Unicode), `legenda_bruta` delimitada no envio e gravada original. Os defaults são escolha do agente, sem medição de uso: o dono deve revê-los. Pendente para a decisão ser considerada cumprida: orçamento global (SEG-IA-01), contador compartilhado entre workers (hoje em memória por processo), `Retry-After` no header, variáveis `LEGENDA_IA_*` no compose, e a revisão do adapter por SEG-IA-08. SEG-IA-06 (auxiliar remove foto aprovada) não está coberto por nenhum item. |
+| **Andamento (T33–T35, 2026-11-06)** | (A) e (B) implementados no backend (T33, `legenda-ia-aprovacao-auditor.md`) e no painel (T34, `legenda-ia-aprovacao-frontend.md`). (C) e (D) implementados em `app/services/legenda_ia/` (T35, `legenda-ia-limites.md`): limite por usuário (10 por 60 s, 200 por dia) e por foto (5 por hora), com 429 antes de baixar a imagem; saída truncada em 500 caracteres e saneada (marcação, controle Unicode), `legenda_bruta` delimitada no envio e gravada original. Os defaults são escolha do agente, sem medição de uso: o dono deve revê-los. Pendente para a decisão ser considerada cumprida: orçamento global (SEG-IA-01), contador compartilhado entre workers (hoje em memória por processo), `Retry-After` no header, variáveis `LEGENDA_IA_*` no compose, e a revisão do adapter por SEG-IA-08. SEG-IA-06 (auxiliar remove foto aprovada) não está coberto por nenhum item. **Atualização (T139, T140, 2026-11-25):** SEG-IA-06 tratado (DEC-69), com contorno em aberto (R-30). |
 
 ## DEC-43 — `origem` da foto: enum fechado no backend (proposta de T27)
 
@@ -865,7 +865,7 @@ last_updated: 2026-11-25
 | Campo | Valor |
 |---|---|
 | **Data** | 2026-11-25 |
-| **Status** | Implementada na `main` local (T123), aguardando aprovação do dono; validação parcial (segunda execução, `lint` e `build` isolado não rodados) |
+| **Status** | Implementada na `main` local (T123), aguardando aprovação do dono; validação parcial. T138 (2026-11-25): 1 execução 2/2, `lint` e `build` ok; falta a 2ª execução seguida com encerramento limpo (R-31) |
 | **Contexto** | `reuseExistingServer: !process.env.CI` em `playwright.offline.config.ts` reaproveitou um servidor de outro worktree, e no Windows o `webServer` com `&&` não é encerrado. |
 | **Decisão proposta** | `reuseExistingServer: false`, ou um script Node único que faça o build e sirva. |
 | **Consequências** | Execução local mais lenta, porém sem falso verde contra build alheio. Exige tarefa de frontend. |
@@ -909,3 +909,16 @@ last_updated: 2026-11-25
 | **Decisão proposta** | O agente local roda `limpar_chamadas_ia --aplicar` no máximo a cada 7 dias, só com `IA_EXPURGO_AGENDADO=true`. Antes de ligar: aprovar o TTL (720 h hoje, DEC-52) e conferir o dry-run. Falha vira WARN, com nova tentativa em 24 h. |
 | **Consequências** | Nada muda até o dono ligar e reiniciar o agente. Só vale para o runtime no PC (DEC-57); o agente espera o expurgo terminar (até 900 s). |
 | **Referência** | `00_docs/backlog-auto/ia-expurgo-agendado.md` |
+
+---
+
+## DEC-69 — Remover foto com legenda IA aprovada exige auditor (proposta de T139; complementa DEC-42)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Implementada na `main` local (backend T139, card T140), aguardando aprovação do dono |
+| **Contexto** | SEG-IA-06: o `auxiliar` removia foto com legenda aprovada, sem bloqueio nem registro. |
+| **Decisão proposta** | Remover foto com `status_validacao_ia = 'aprovada'` exige perfil `auditor` (403 aos demais); o `auxiliar` continua removendo as outras fotos. A remoção de foto aprovada é registrada em log com id da foto e do usuário. |
+| **Consequências** | Impede a remoção direta, não a intencional: o `auxiliar` pode editar a legenda (volta a `rascunho`) e então remover; excluir a ocorrência desvincula a foto sem exigir auditor. A trilha é só o log da aplicação. Para o dono decidir: fechar ou aceitar esses caminhos (R-30). |
+| **Referência** | `00_docs/backlog-auto/seg-ia-06-remocao-foto-aprovada.md`, `00_docs/backlog-auto/legenda-card-aprovada.md` |
