@@ -2326,7 +2326,7 @@ Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro
 ```
 
 ### T130 · Rodar os testes de legenda IA depois da correção de cache da T126
-- **Status:** doing
+- **Status:** done
 - **Origem:** T126
 - **Papel:** Engenheiro Backend
 - **Depende:** T126
