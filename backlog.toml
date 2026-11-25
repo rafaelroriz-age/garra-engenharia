@@ -33,6 +33,8 @@ regras_extras = [
   "Requisitos (RF/RNF/RN) estão em 00_docs/estudo-do-contexto.md; arquitetura e ADRs em 00_docs/arquitetura.md; decisões vigentes (DEC-XX) em 00_docs/projeto/decisoes.md. Leia só a seção relevante.",
   "Se o Papel da tarefa corresponder a um agente de .github/agents/ (backend, frontend, devops, arquiteto-software, design-ui-ux...), siga as instruções do arquivo .agent.md correspondente.",
   "Nunca faça push nem toque nas branches main_back, main_front, staging_back e staging_front.",
+  "Ninguém vai intervir: não espere push, CI do GitHub nem aprovação. Se uma validação não puder rodar, registre no Doc e conclua o resto.",
+  "MinIO no CI e nas imagens Docker ficou para ação humana (00_docs/backlog-auto/habilitar-minio.md): não altere nem crie tarefas para isso, e nunca apague imagens Docker (docker image prune / system prune).",
 ]
 
 # Dificuldade da tarefa -> modelo, esforço e teto de gasto (US$) por sessão.
