@@ -2459,7 +2459,7 @@ Siga a 'Regra de pronto' do BACKLOG.md. Não edite backlog-tarefas.md, backlog-k
 ## Bloco L — Validações finais e proteção da legenda aprovada
 
 ### T137 · Corrigir a falha de event loop em test_fotos_storage_key_unico.py
-- **Status:** todo
+- **Status:** doing
 - **Origem:** T136
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -2480,7 +2480,7 @@ Siga a 'Regra de pronto' do BACKLOG.md. Registre no Doc 00_docs/backlog-auto/fot
 ```
 
 ### T138 · Concluir E2E offline (duas execuções), lint e build que a T133 não terminou
-- **Status:** todo
+- **Status:** doing
 - **Origem:** T133
 - **Papel:** Engenheiro Frontend
 - **Depende:** —
@@ -2501,7 +2501,7 @@ Siga a 'Regra de pronto' do BACKLOG.md. Registre em 00_docs/backlog-auto/e2e-off
 ```
 
 ### T139 · SEG-IA-06: auxiliar não remove foto com legenda IA aprovada
-- **Status:** todo
+- **Status:** doing
 - **Origem:** SEG-IA-06
 - **Papel:** Engenheiro Backend
 - **Depende:** —
