@@ -233,12 +233,28 @@ jobs:
           E2E_API_BASE_URL: http://localhost:8000/api/v1
         run: npx playwright test
 
+      # Configs dedicados (DEC-62, item 5): cada um faz o próprio build de produção no runner,
+      # serve `out/` em porta própria (3110 e 3120) e mocka a API. As variáveis NEXT_PUBLIC_* do
+      # build são definidas pelo spec (sw) e pelo `webServer` do config (offline), não aqui.
+      # Um passo por config, em sequência: os dois escrevem em `03_frontend/out/`.
+      - name: Rodar E2E do Service Worker sob basePath (R-22)
+        working-directory: 03_frontend
+        run: npx playwright test -c playwright.sw.config.ts
+
+      - name: Rodar E2E offline (DEC-26)
+        working-directory: 03_frontend
+        run: npx playwright test -c playwright.offline.config.ts
+
+      # `test-results/` guarda trace e screenshot das falhas; os configs dedicados usam só o
+      # reporter `list` e não geram `playwright-report/`.
       - name: Publicar relatório do Playwright (em caso de falha)
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: 03_frontend/playwright-report/
+          path: |
+            03_frontend/playwright-report/
+            03_frontend/test-results/
           retention-days: 7
 
       - name: Derrubar a stack local
