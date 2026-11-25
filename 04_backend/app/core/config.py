@@ -17,9 +17,6 @@ SENHA_ADMIN_PADRAO_DEV = "Admin@Garra123"
 # Origem do front publicado (GitHub Pages, DEC-59): sempre liberada no CORS quando no Render.
 ORIGEM_FRONT_PRODUCAO = "https://rafaelroriz-age.github.io"
 
-# Origem do front publicado (GitHub Pages, DEC-59): sempre liberada no CORS quando no Render.
-ORIGEM_FRONT_PRODUCAO = "https://rafaelroriz-age.github.io"
-
 
 class Settings(BaseSettings):
     """Configurações da aplicação lidas do ambiente (case-insensitive)."""
