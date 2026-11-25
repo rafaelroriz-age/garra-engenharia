@@ -2311,7 +2311,7 @@ Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro
 ```
 
 ### T129 · Validar localmente os E2E de Service Worker e offline e escrever o Doc que a T125 não entregou
-- **Status:** doing
+- **Status:** done
 - **Origem:** T125
 - **Papel:** Engenheiro DevOps
 - **Depende:** T125
