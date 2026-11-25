@@ -2296,7 +2296,7 @@ Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro
 ## Bloco J — Validações pendentes dos lotes T118–T127
 
 ### T128 · Alinhar a instrução JSON do adapter DeepSeek com o prompt compacto e ignorar os resumos do harness
-- **Status:** todo
+- **Status:** doing
 - **Origem:** DEC-66
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -2311,7 +2311,7 @@ Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro
 ```
 
 ### T129 · Validar localmente os E2E de Service Worker e offline e escrever o Doc que a T125 não entregou
-- **Status:** todo
+- **Status:** doing
 - **Origem:** T125
 - **Papel:** Engenheiro DevOps
 - **Depende:** T125
@@ -2326,7 +2326,7 @@ Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro
 ```
 
 ### T130 · Rodar os testes de legenda IA depois da correção de cache da T126
-- **Status:** todo
+- **Status:** doing
 - **Origem:** T126
 - **Papel:** Engenheiro Backend
 - **Depende:** T126
