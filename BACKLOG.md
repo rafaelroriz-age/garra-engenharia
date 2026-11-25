@@ -1409,7 +1409,7 @@ Tarefa humana. Só iniciar quando o export de IA-06 tiver ≥500 legendas aprova
 ```
 
 ### T124 · Completar a T66: teste e Doc do seed do prompt compacto de `legenda_foto`
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-18
 - **Papel:** Engenheiro Backend
 - **Depende:** —
