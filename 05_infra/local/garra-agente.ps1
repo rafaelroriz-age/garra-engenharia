@@ -60,6 +60,7 @@ $TunelPid   = Join-Path $RunDir 'cloudflared.pid'
 $SnapLocal  = Join-Path $RunDir 'snapshot.enc'
 $ReqHashArq = Join-Path $RunDir 'requirements.sha256'
 $BackupMarca = Join-Path $RunDir 'ultimo-backup.txt'
+$ExpurgoMarca = Join-Path $RunDir 'ultimo-expurgo-ia.txt'
 if ($PastaPublico) { $PublicoDir = $PastaPublico } else { $PublicoDir = Join-Path $env:LOCALAPPDATA 'garra\publico' }
 foreach ($d in @($LogDir, $RunDir)) { if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory -Path $d | Out-Null } }
 
@@ -67,6 +68,7 @@ $script:Segredos = @()
 $script:Desde = ''
 $script:Url = ''
 $script:Tunel = $null
+$script:ExpurgoFalhaEm = $null
 
 # ----------------------------------------------------------------------------------------------
 # Log com rotacao simples (5 MB, mantem 3 anteriores)
@@ -162,6 +164,7 @@ function Get-Config {
     $padroes = @{
         UVICORN_HOST = '127.0.0.1'; UVICORN_PORT = '8000'; GARRA_PUBLIC_REPO = 'rafaelroriz-age/garra-engenharia'
         AGENTE_HEARTBEAT_MIN = '10'; AGENTE_SNAPSHOT_MIN = '30'; AGENTE_TICK_SEG = '15'
+        IA_EXPURGO_AGENDADO = 'false'
     }
     foreach ($k in $padroes.Keys) { if (-not $cfg.Contains($k) -or -not $cfg[$k]) { $cfg[$k] = $padroes[$k] } }
     foreach ($k in 'GARRA_PUBLIC_TOKEN', 'SNAPSHOT_SENHA') { if (-not $cfg.Contains($k)) { $cfg[$k] = '' } }
@@ -389,6 +392,44 @@ function Invoke-BackupDiario {
     if ($r.Codigo -eq 0) { [IO.File]::WriteAllText($BackupMarca, $hoje) } else { Write-Log "backup falhou (codigo $($r.Codigo))" 'WARN' }
 }
 
+# Expurgo opcional de chamadas_ia.resposta vencida (BL-34, R-10; script 04_backend/app/scripts/limpar_chamadas_ia.py).
+# DESLIGADO por padrao: so roda com IA_EXPURGO_AGENDADO=true no .env. No maximo uma vez a cada 7 dias;
+# a marca guarda a data do ultimo sucesso (codigo 0). Falha vira WARN, sem marca, e nova tentativa
+# so depois de 24 h (em memoria), para nao repetir a cada tick. Nunca derruba o agente.
+function Invoke-ExpurgoIA($cfg) {
+    if ($cfg['IA_EXPURGO_AGENDADO'] -ne 'true') { return }
+    try {
+        $hoje = (Get-Date).Date
+        if (Test-Path -LiteralPath $ExpurgoMarca) {
+            $parsed = [datetime]::MinValue
+            $txt = ([IO.File]::ReadAllText($ExpurgoMarca)).Trim()
+            if ([datetime]::TryParseExact($txt, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$parsed)) {
+                if (($hoje - $parsed).TotalDays -lt 7) { return }
+            }
+        }
+        if ($script:ExpurgoFalhaEm -and (((Get-Date) - $script:ExpurgoFalhaEm).TotalHours -lt 24)) { return }
+        if (-not (Test-Path -LiteralPath $VenvPython)) {
+            Write-Log 'expurgo da IA pulado: venv-prod nao encontrado' 'WARN'
+            $script:ExpurgoFalhaEm = Get-Date
+            return
+        }
+        Write-Log 'expurgo agendado da resposta da IA (limpar_chamadas_ia --aplicar)'
+        $r = Invoke-Exe $VenvPython @('-m', 'app.scripts.limpar_chamadas_ia', '--aplicar') -Diretorio $BackendDir -TimeoutSeg 900
+        if ($r.Codigo -eq 0) {
+            [IO.File]::WriteAllText($ExpurgoMarca, $hoje.ToString('yyyy-MM-dd'))
+            $script:ExpurgoFalhaEm = $null
+        }
+        else {
+            $script:ExpurgoFalhaEm = Get-Date
+            Write-Log "expurgo da IA falhou (codigo $($r.Codigo)); nova tentativa em 24 h" 'WARN'
+        }
+    }
+    catch {
+        $script:ExpurgoFalhaEm = Get-Date
+        Write-Log ("expurgo da IA falhou: " + $_.Exception.Message) 'WARN'
+    }
+}
+
 function Publish-ComSnapshot($cfg, [bool]$ForcarSnapshot) {
     $arq = ''
     $estado = 'pulado'
@@ -457,7 +498,7 @@ try {
                 if (Publish-ComSnapshot $cfg $venceuSnap) { $ultimoHeartbeat = $agora }
                 else { $ultimoHeartbeat = $agora.AddMinutes(-$heartbeatMin).AddSeconds($tick * 2) }  # tenta de novo em ~2 ticks
             }
-            if (-not $SemBackend) { Invoke-BackupDiario }
+            if (-not $SemBackend) { Invoke-BackupDiario; Invoke-ExpurgoIA $cfg }
         }
     }
 }
