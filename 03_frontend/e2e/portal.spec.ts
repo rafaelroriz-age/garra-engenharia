@@ -274,7 +274,7 @@ test.describe("Portal do Cliente (API mockada)", () => {
     await expect(alertaApi(page)).toContainText("Relatório de outro contratante.");
   });
 
-  test("(e) perfil auditor: o menu global não tem item do portal e a UI não bloqueia /portal (lacuna)", async ({
+  test("(e) perfil auditor: o menu global não tem item do portal e /portal leva à home interna (BL-32)", async ({
     page,
   }) => {
     await autenticar(page, "auditor");
@@ -289,13 +289,17 @@ test.describe("Portal do Cliente (API mockada)", () => {
     await expect(nav.getByRole("link", { name: "Acompanhamento" })).toHaveCount(0);
     await expect(nav.getByRole("link", { name: "Meus documentos" })).toHaveCount(0);
 
-    // Comportamento real: acessando /portal por URL, não há redirecionamento por perfil
-    // (nem `useUsuarioAtual` é usado em app/portal ou no AppShell). A proteção é só do backend (403).
-    await page.route(`${API}/portal/edificacoes`, (route) =>
-      problema(route, 403, "Acesso negado", "Perfil sem acesso ao portal.")
-    );
+    // A lacuna que este teste registrava foi fechada no BL-32 (app/portal/layout.tsx): acessando
+    // /portal por URL, o auditor vai para /dashboard sem que o portal seja consultado. O backend
+    // continua respondendo 403 (mock abaixo), e a UI nem chega a chamá-lo.
+    let portalConsultado = false;
+    await page.route(`${API}/portal/edificacoes`, (route) => {
+      portalConsultado = true;
+      return problema(route, 403, "Acesso negado", "Perfil sem acesso ao portal.");
+    });
     await page.goto("/portal");
-    await expect(page).toHaveURL(/\/portal\/?$/);
-    await expect(alertaApi(page)).toContainText("Perfil sem acesso ao portal.");
+    await expect(page).toHaveURL(/\/dashboard\/?$/);
+    await expect(page.getByText("Perfil sem acesso ao portal.")).toHaveCount(0);
+    expect(portalConsultado).toBe(false);
   });
 });

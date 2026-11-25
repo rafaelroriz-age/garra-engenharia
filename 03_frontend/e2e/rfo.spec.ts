@@ -78,7 +78,7 @@ test("Fluxo RFO: edificação, contrato, visita com equipe/medições/foto", asy
 
   // 3. Navega para a Inspeção (1:1 com o Contrato) recém-criada
   await expect(page.getByText("Inspeção", { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Visitas (RF-03)" }).click();
+  await page.getByRole("link", { name: "Visitas", exact: true }).click();
   await expect(page).toHaveURL(/\/inspecoes\/visitas\/\?id=[0-9a-f-]+$/);
 
   // 4. Cria visita com equipe, serviços e medições (RF-03, RN-01, RN-02, BL-10)
