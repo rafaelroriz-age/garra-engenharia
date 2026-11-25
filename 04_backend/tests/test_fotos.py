@@ -5,10 +5,10 @@ Ocorrência e Visita, atualização de legenda/ordem, remoção e as rejeições
 arquivo inválido/tamanho excedido. Requer PostgreSQL e MinIO reais rodando
 (`05_infra/docker-compose.yml`, mesmo padrão de `tests/test_storage.py`).
 """
+import asyncio
 import base64
 import io
 import uuid
-from asyncio import run as run_async
 from datetime import date
 
 import pytest_asyncio
@@ -145,7 +145,15 @@ def _cleanup_foto(foto_id: uuid.UUID) -> None:
             await session.execute(delete(Foto).where(Foto.id == foto_id))
             await session.commit()
 
-    run_async(_delete())
+    # Loop próprio, sem registrá-lo como loop corrente: `asyncio.run` faz `set_event_loop(None)` ao
+    # terminar e derruba o loop de sessão do pytest-asyncio para os testes async seguintes
+    # ("There is no current event loop in thread 'MainThread'" em test_fotos_storage_key_unico.py).
+    # Mesmo padrão de `_cleanup_visita` em test_visitas.py.
+    loop = asyncio.new_event_loop()
+    try:
+        loop.run_until_complete(_delete())
+    finally:
+        loop.close()
 
 
 def test_upload_arquivo_valido_retorna_storage_key_e_url(auth_headers):
