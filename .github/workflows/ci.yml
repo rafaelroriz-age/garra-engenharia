@@ -142,8 +142,14 @@ jobs:
         include:
           - nome: backend
             contexto: 04_backend
+            dockerfile: 04_backend/Dockerfile
+          # Imagem de produção (Render): mesmo contexto e Dockerfile do deploy (R-29).
+          - nome: backend-render
+            contexto: 04_backend
+            dockerfile: 04_backend/Dockerfile.render
           - nome: frontend
             contexto: 03_frontend
+            dockerfile: 03_frontend/Dockerfile
     steps:
       - uses: actions/checkout@v4
 
@@ -151,6 +157,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.contexto }}
+          file: ${{ matrix.dockerfile }}
           push: false
           load: true
           tags: garra-${{ matrix.nome }}:ci

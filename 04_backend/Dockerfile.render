@@ -13,7 +13,10 @@
 FROM python:3.12-slim
 
 # Bibliotecas de sistema exigidas pelo WeasyPrint para geração de PDF (DEC-01).
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# `apt-get upgrade` aplica as correções de segurança do Debian publicadas depois da imagem
+# base, como no `04_backend/Dockerfile` (T114, DEC-62, R-29).
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends \
     libpango-1.0-0 \
     libpangocairo-1.0-0 \
     libgdk-pixbuf-2.0-0 \
