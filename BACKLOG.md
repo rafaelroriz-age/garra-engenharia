@@ -2436,7 +2436,7 @@ Siga a 'Regra de pronto' do BACKLOG.md. Não edite backlog-tarefas.md, backlog-k
 ```
 
 ### T136 · Rodar a suíte completa do backend em fatias e consolidar as falhas
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-11
 - **Papel:** backend
 - **Depende:** T135
