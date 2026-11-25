@@ -2169,7 +2169,7 @@ Commit: feat(frontend): ... com rodapé 'Refs R-20'. Não faça push.
 ```
 
 ### T121 · Construir e escanear o Dockerfile.render do backend e incluí-lo no CI
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-29
 - **Papel:** Engenheiro DevOps
 - **Depende:** —
