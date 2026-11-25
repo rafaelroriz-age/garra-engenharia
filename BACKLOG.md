@@ -2100,7 +2100,7 @@ Siga a 'Regra de pronto' do BACKLOG.md. Papel: Engenheiro DevOps. Leia o R-16 em
 ## Bloco I — Pendências do go-live e do frontend de relatório
 
 ### T118 · RAG da legenda IA desligado por padrão até a decisão de LGPD
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-27
 - **Papel:** Engenheiro Backend
 - **Depende:** —
