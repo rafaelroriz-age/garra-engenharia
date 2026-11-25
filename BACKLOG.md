@@ -2459,7 +2459,7 @@ Siga a 'Regra de pronto' do BACKLOG.md. Não edite backlog-tarefas.md, backlog-k
 ## Bloco L — Validações finais e proteção da legenda aprovada
 
 ### T137 · Corrigir a falha de event loop em test_fotos_storage_key_unico.py
-- **Status:** doing
+- **Status:** done
 - **Origem:** T136
 - **Papel:** Engenheiro Backend
 - **Depende:** —
