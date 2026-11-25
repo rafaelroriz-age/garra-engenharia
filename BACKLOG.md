@@ -2588,7 +2588,7 @@ Precisa do PostgreSQL de 05_infra/docker-compose.yml (localhost:5433; usar POSTG
 ```
 
 ### T143 · Usar 127.0.0.1 no .env.example e investigar o RuntimeWarning de corrotina nos testes
-- **Status:** doing
+- **Status:** done
 - **Origem:** T141
 - **Papel:** Engenheiro Backend
 - **Depende:** —
