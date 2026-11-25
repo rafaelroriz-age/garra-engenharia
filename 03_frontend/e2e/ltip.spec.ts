@@ -84,7 +84,7 @@ test("Fluxo LTIP: edificação, contrato, ocorrências em múltiplos sistemas co
   await linkContrato.click();
 
   // 3. Navega para Ocorrências da Inspeção (1:1 com o Contrato)
-  await page.getByRole("link", { name: "Ocorrências (RF-04)" }).click();
+  await page.getByRole("link", { name: "Ocorrências", exact: true }).click();
   await expect(page).toHaveURL(/\/inspecoes\/ocorrencias\/\?id=[0-9a-f-]+$/);
   const inspecaoId = page.url().match(/\/inspecoes\/ocorrencias\/\?id=([0-9a-f-]+)$/)?.[1];
   if (!inspecaoId) throw new Error("Não foi possível extrair o id da inspeção da URL.");

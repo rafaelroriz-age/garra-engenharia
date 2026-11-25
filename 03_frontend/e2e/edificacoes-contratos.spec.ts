@@ -107,7 +107,7 @@ test.describe("Edificações e contratos (auditor)", () => {
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Criar contrato" }).click();
     await expect(
-      dialog.getByText(/ART de Fiscalização é obrigatória \(RN-09\)/),
+      dialog.getByText(/^ART de Fiscalização é obrigatória\.$/),
     ).toBeVisible();
 
     // Preenche o contrato com 2 executoras (RN-06) e 2 NBRs.

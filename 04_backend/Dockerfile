@@ -4,7 +4,11 @@
 FROM python:3.12-slim
 
 # Bibliotecas de sistema exigidas pelo WeasyPrint para geração de PDF (DEC-01).
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# `apt-get upgrade` aplica as correções de segurança do Debian publicadas depois da imagem
+# base (T114: o python:3.12-slim de 2026-11-25 ainda trazia libzstd1 com CVE HIGH corrigida
+# no debian-security, e o Trivy do CI barrava a imagem).
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends \
     libpango-1.0-0 \
     libpangocairo-1.0-0 \
     libgdk-pixbuf-2.0-0 \
