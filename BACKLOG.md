@@ -2371,7 +2371,7 @@ Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro
 ```
 
 ### T133 · Concluir as validações do E2E offline, lint e build do frontend que a T129 não terminou
-- **Status:** doing
+- **Status:** done
 - **Origem:** T129
 - **Papel:** frontend
 - **Depende:** —
