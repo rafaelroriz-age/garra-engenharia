@@ -896,3 +896,16 @@ last_updated: 2026-11-25
 | **Decisão proposta** | A instrução pede `legenda_tecnica`, informa que os exemplos usam `legenda_sugerida` com o mesmo sentido e lista os campos de apoio. Contrato, parser e few-shots não mudam. |
 | **Consequências** | O cache local não é invalidado: respostas antigas são servidas até o TTL. Em aberto para a rodada `live` (IA-07): trocar o alias nos few-shots e limpar o cache ao ativar o compacto. |
 | **Referência** | `00_docs/backlog-auto/ia-instrucao-json-alinhada.md` |
+
+---
+
+## DEC-68 — Expurgo agendado da resposta da IA no agente local, desligado por padrão (proposta de T134)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Implementada na `main` local, desligada; aguardando aprovação do dono |
+| **Contexto** | O script de expurgo de `chamadas_ia.resposta` (T94, DEC-59) existia sem agendamento (R-10). O expurgo grava no banco de produção e o TTL definitivo não foi aprovado. |
+| **Decisão proposta** | O agente local roda `limpar_chamadas_ia --aplicar` no máximo a cada 7 dias, só com `IA_EXPURGO_AGENDADO=true`. Antes de ligar: aprovar o TTL (720 h hoje, DEC-52) e conferir o dry-run. Falha vira WARN, com nova tentativa em 24 h. |
+| **Consequências** | Nada muda até o dono ligar e reiniciar o agente. Só vale para o runtime no PC (DEC-57); o agente espera o expurgo terminar (até 900 s). |
+| **Referência** | `00_docs/backlog-auto/ia-expurgo-agendado.md` |
