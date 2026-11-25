@@ -2100,7 +2100,7 @@ Siga a 'Regra de pronto' do BACKLOG.md. Papel: Engenheiro DevOps. Leia o R-16 em
 ## Bloco I — Pendências do go-live e do frontend de relatório
 
 ### T118 · RAG da legenda IA desligado por padrão até a decisão de LGPD
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-27
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -2123,7 +2123,7 @@ Commit em Conventional Commits, ex.: fix(backend): RAG da legenda IA desligado p
 ```
 
 ### T119 · Assinatura de responsável deixa de aparecer como órfã e a chave passa a ser validada
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-20
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -2146,7 +2146,7 @@ Commit: fix(backend): ... com rodapé 'Refs R-20'. Não faça push.
 ```
 
 ### T120 · Frontend: editar responsável já cadastrado (título, qualificações, assinatura)
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-20
 - **Papel:** Engenheiro Frontend
 - **Depende:** —
@@ -2169,7 +2169,7 @@ Commit: feat(frontend): ... com rodapé 'Refs R-20'. Não faça push.
 ```
 
 ### T121 · Construir e escanear o Dockerfile.render do backend e incluí-lo no CI
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-29
 - **Papel:** Engenheiro DevOps
 - **Depende:** —
