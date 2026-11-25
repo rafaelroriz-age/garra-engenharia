@@ -2356,7 +2356,7 @@ Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro
 ```
 
 ### T132 · Reativar o skip desatualizado dos testes de unicidade de relatório
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-21
 - **Papel:** Engenheiro Backend
 - **Depende:** T131
