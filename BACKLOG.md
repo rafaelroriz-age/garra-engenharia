@@ -2146,7 +2146,7 @@ Commit: fix(backend): ... com rodapé 'Refs R-20'. Não faça push.
 ```
 
 ### T120 · Frontend: editar responsável já cadastrado (título, qualificações, assinatura)
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-20
 - **Papel:** Engenheiro Frontend
 - **Depende:** —
