@@ -2560,3 +2560,107 @@ Faça: (1) meça a memória livre; (2) crie banco e bucket descartáveis nos ser
 
 Siga a 'Regra de pronto' do BACKLOG.md. Registre em 00_docs/backlog-auto/suite-completa-backend-conclusao.md, com propostas de correção para as falhas encontradas. Não edite backlog-tarefas.md, backlog-kanban.md, status.md, decisoes.md nem riscos.md. Commit em Conventional Commits, ex.: 'docs(backend): conclui a suíte em fatias (T136)' com rodapé 'Refs T136'. Não faça push nem toque em main_back, main_front, staging_back ou staging_front. Nunca commite .env ou segredos. Não crie pastas na raiz. Ninguém vai intervir.
 ```
+
+---
+
+## Bloco M — Fragilidades de teste, legenda aprovada e E2E offline
+
+### T142 · Corrigir test_gabarito.py e test_rfo_contexto.py e medir test_cors_render.py
+- **Status:** todo
+- **Origem:** T141
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/tests/test_gabarito.py, 04_backend/tests/test_rfo_contexto.py, 00_docs/backlog-auto/testes-fragilidades-gabarito-rfo.md
+- **Doc:** 00_docs/backlog-auto/testes-fragilidades-gabarito-rfo.md
+- **Pronto:** test_gabarito.py passa mesmo com um sistema predial extra no banco de teste (criado e removido pelo próprio teste); test_rfo_contexto.py é coletado no Windows sem Pango, com skip só nos testes que renderizam; test_cors_render.py executado e resultado registrado; `ruff check .` limpo; Doc com comandos e saída.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md (inclusive `git merge --ff-only main` antes de tudo e banco `garra_engenharia_test` com `alembic upgrade head`) e as instruções do agente backend em .github/agents/. Não edite o BACKLOG.md nem os documentos de gestão de 00_docs/projeto/. Nunca faça push nem toque nas branches main_back, main_front, staging_back e staging_front. Ninguém vai intervir.
+
+Contexto: leia 00_docs/backlog-auto/suite-completa-backend-conclusao.md, seção "Falhas e propostas de correção".
+1. Em 04_backend/tests/test_gabarito.py, o teste `test_endpoint_sistemas_prediais_lista_15_com_subsistemas` exige que a tabela inteira tenha 15 sistemas e falha com resíduo de outros testes. Passe a verificar que os 15 sistemas do gabarito (nomes devolvidos por `parse_gabarito`) estão presentes e têm subsistemas, ignorando os demais. Prove com um caso em que um sistema extra é criado e removido pelo próprio teste. Não apague dados preexistentes do banco.
+2. 04_backend/tests/test_rfo_contexto.py dá erro de coleta no Windows (`OSError: cannot load library 'libpango-1.0-0'`) porque o import no topo puxa o WeasyPrint. Faça os testes que não renderizam rodarem no host e os que renderizam darem skip, seguindo o padrão de tests/test_ltip_pipeline.py. Se a correção exigir mudar código de app/, não mude: use skip no teste e registre a proposta no Doc.
+3. Rode tests/test_cors_render.py, que entrou depois da última medição, e registre o resultado. Se falhar, registre a causa sem alterar código de produção.
+
+Precisa do PostgreSQL de 05_infra/docker-compose.yml (localhost:5433; usar POSTGRES_HOST=127.0.0.1 evita lentidão no Windows). Se não estiver no ar, registre que não rodou. Rode um arquivo de pytest por vez (o PC já ficou sem memória), a partir de 04_backend, e `ruff check .`. Derrube containers descartáveis que criar; nunca apague imagens Docker. Não commite .env. Registre fatos, comandos e saída em 00_docs/backlog-auto/testes-fragilidades-gabarito-rfo.md. Commit em Conventional Commits, ex.: `test(backend): ... (R-14)` com rodapé `Refs T141`.
+```
+
+### T143 · Usar 127.0.0.1 no .env.example e investigar o RuntimeWarning de corrotina nos testes
+- **Status:** todo
+- **Origem:** T141
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/.env.example, 04_backend/tests/test_golive_boot.py, 04_backend/tests/test_seguranca.py, 00_docs/backlog-auto/env-localhost-runtimewarning.md
+- **Doc:** 00_docs/backlog-auto/env-localhost-runtimewarning.md
+- **Pronto:** POSTGRES_HOST e MINIO_HOST do 04_backend/.env.example em 127.0.0.1 com comentário do motivo (ou justificativa no Doc se algum consumidor do arquivo quebrar); origem do `RuntimeWarning ... never awaited` identificada; se a causa for de teste, os dois arquivos passam com `-W error::RuntimeWarning`; se for de produto, está descrita no Doc com proposta; `ruff check .` limpo.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md (inclusive `git merge --ff-only main` antes de tudo e banco `garra_engenharia_test` com `alembic upgrade head`) e as instruções do agente backend em .github/agents/. Não edite o BACKLOG.md nem os documentos de gestão de 00_docs/projeto/. Nunca faça push nem toque nas branches main_back, main_front, staging_back e staging_front. Ninguém vai intervir.
+
+Contexto: leia 00_docs/backlog-auto/suite-completa-backend-conclusao.md (seções "Memória e interrupções", "Falhas e propostas de correção" item 3 e "Avisos sem falha").
+1. No Windows, conectar por `localhost` custou 2,2 s contra 0,17 s por `127.0.0.1`. Em 04_backend/.env.example, troque POSTGRES_HOST e MINIO_HOST para 127.0.0.1 e comente o motivo. Antes, confira com busca quem lê esse arquivo (compose, CI, scripts, testes) para não quebrar uso dentro de containers; esses consumidores não devem ser alterados. Nunca leia para exibir nem commite arquivos .env reais.
+2. tests/test_golive_boot.py e tests/test_seguranca.py passam mas emitem `RuntimeWarning: coroutine ... was never awaited`. Reproduza (por exemplo com `-W error::RuntimeWarning` e PYTHONTRACEMALLOC=10), identifique a origem e, se for mock ou fixture de teste, corrija nesses dois arquivos. Se a origem for código de app/, não altere: descreva no Doc e proponha a correção.
+
+Precisa do PostgreSQL de 05_infra/docker-compose.yml (localhost:5433). Se não estiver no ar, registre que não rodou. Rode um arquivo de pytest por vez, a partir de 04_backend, e `ruff check .`. Nunca apague imagens Docker. Registre fatos, comandos e saída em 00_docs/backlog-auto/env-localhost-runtimewarning.md. Commit em Conventional Commits, ex.: `test(backend): ... (R-14)` com rodapé `Refs T141`.
+```
+
+### T144 · Painel de legenda IA acompanha a edição feita no card e não regrava texto antigo
+- **Status:** todo
+- **Origem:** R-30
+- **Papel:** Engenheiro Frontend
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** 03_frontend/components/legenda-ia-painel.tsx, 03_frontend/components/foto-upload.tsx, 03_frontend/e2e/legenda-painel-sincronia.spec.ts, 00_docs/backlog-auto/legenda-painel-sincronia.md
+- **Doc:** 00_docs/backlog-auto/legenda-painel-sincronia.md
+- **Pronto:** Teste Playwright novo com API mockada: com o painel de IA aberto, editar a legenda no card atualiza o painel (ou o bloqueia com aviso), e aprovar não envia o texto antigo (corpo do PUT verificado); o teste falha sem a correção; specs de legenda IA existentes passam; `npm run lint` e `npm run build` verdes.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md (inclusive `git merge --ff-only main` antes de tudo) e as instruções do agente frontend em .github/agents/. Não edite o BACKLOG.md nem os documentos de gestão de 00_docs/projeto/. Nunca faça push nem toque nas branches main_back, main_front, staging_back e staging_front. Ninguém vai intervir.
+
+Contexto: o risco R-30 em 00_docs/projeto/riscos.md registra, por leitura de código (não executado), que o painel de IA aberto (03_frontend/components/legenda-ia-painel.tsx) não acompanha a edição da legenda feita no card (03_frontend/components/foto-upload.tsx), e o auditor pode gravar o texto antigo por cima. Leia também 00_docs/backlog-auto/legenda-card-aprovada.md. Primeiro reproduza com um teste Playwright novo em 03_frontend/e2e/legenda-painel-sincronia.spec.ts (API mockada, no padrão de e2e/legenda-card-aprovada.spec.ts). Depois corrija: quando a foto mudar fora do painel, ele deve refletir o texto e o status atuais; se houver rascunho digitado e não salvo no painel, não o descarte em silêncio, avise o usuário. Preserve a regra DEC-42: só o auditor aprova e editar legenda aprovada volta a rascunho. Não altere o backend nem a DEC-69. Se o defeito não se reproduzir, registre a evidência no Doc e entregue só o teste.
+
+A partir de 03_frontend: `npm ci` se não houver node_modules, o spec novo, os specs legenda-ia*.spec.ts, anotacao-legenda-ia.spec.ts e legenda-card-aprovada.spec.ts, `npm run lint` e `npm run build`, um comando por vez (o PC já ficou sem memória). C:\Windows\System32 não está no PATH desta máquina, e o Playwright não encerra o servidor: acrescente-o só no PATH da própria sessão. Não encerre processos de outras sessões. Se uma validação não puder rodar, registre. Registre fatos, comandos e saída em 00_docs/backlog-auto/legenda-painel-sincronia.md. Commit em Conventional Commits, ex.: `fix(frontend): ... (RF-15)` com rodapé `Refs R-30`.
+```
+
+### T145 · Trava de linha entre aprovar a legenda e remover a foto
+- **Status:** todo
+- **Origem:** R-30
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/app/services/foto_service.py, 04_backend/app/repositories/foto_repository.py, 04_backend/tests/test_foto_aprovacao_concorrencia.py, 00_docs/backlog-auto/foto-aprovacao-trava-linha.md
+- **Doc:** 00_docs/backlog-auto/foto-aprovacao-trava-linha.md
+- **Pronto:** Teste novo com duas sessões reais no PostgreSQL: com uma aprovação em andamento, a remoção pelo auxiliar espera e recebe 403 (registro e objeto preservados); o teste falha sem a trava e passa duas vezes seguidas com ela; test_fotos.py, test_legenda_ia_aprovacao.py e test_seguranca_legenda_ia.py passam; `ruff check .` limpo.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md (inclusive `git merge --ff-only main` antes de tudo e banco `garra_engenharia_test` com `alembic upgrade head`) e as instruções do agente backend em .github/agents/. Não edite o BACKLOG.md nem os documentos de gestão de 00_docs/projeto/. Nunca faça push nem toque nas branches main_back, main_front, staging_back e staging_front. Ninguém vai intervir.
+
+Contexto: o risco R-30 (00_docs/projeto/riscos.md) aponta que não há trava de linha entre aprovar e remover uma foto. Em 04_backend/app/services/foto_service.py, `remover` lê `status_validacao_ia`, decide se exige auditor (DEC-69, ainda proposta) e depois apaga o objeto do storage e o registro; `atualizar` aprova a legenda sem trava. Uma aprovação concorrente pode ocorrer entre a leitura e a exclusão. Adicione em 04_backend/app/repositories/foto_repository.py uma leitura com `SELECT ... FOR UPDATE` e use-a em `remover` e em `atualizar` (confira o carregamento de relações para o FOR UPDATE não falhar e se a identidade já carregada na sessão é atualizada). A recusa 403 deve continuar acontecendo antes de qualquer efeito no storage. Não mantenha trava durante chamada ao provedor de IA: `gerar_legenda_ia` fica fora do escopo; se houver corrida ali, só registre no Doc. Não mude regra de negócio nem trate a exclusão de ocorrência (depende do dono). Sem migration.
+
+Crie 04_backend/tests/test_foto_aprovacao_concorrencia.py com duas sessões independentes e storage falso, com tempo limite para não travar a suíte, limpando só o que o teste criar. Precisa do PostgreSQL de 05_infra/docker-compose.yml (localhost:5433; POSTGRES_HOST=127.0.0.1 evita lentidão). Se não estiver no ar, registre que não rodou. Rode um arquivo de pytest por vez, a partir de 04_backend, e `ruff check .`. Nunca apague imagens Docker. Registre fatos, comandos e saída em 00_docs/backlog-auto/foto-aprovacao-trava-linha.md. Commit em Conventional Commits, ex.: `fix(backend): ... (RN-16)` com rodapé `Refs R-30`.
+```
+
+### T146 · Rodar o E2E offline duas vezes seguidas com System32 no PATH da sessão
+- **Status:** todo
+- **Origem:** R-31
+- **Papel:** Engenheiro Frontend
+- **Depende:** T144
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** 03_frontend/e2e/README.md, 03_frontend/e2e/build-e-servir.mjs, 03_frontend/playwright.offline.config.ts, 00_docs/backlog-auto/e2e-offline-duas-execucoes.md
+- **Doc:** 00_docs/backlog-auto/e2e-offline-duas-execucoes.md
+- **Pronto:** Duas execuções seguidas de playwright.offline.config.ts na mesma porta livre, ambas com exit code 0 registrado, porta livre depois de cada uma e nenhum processo órfão do próprio run; `npm run lint` e `npm run build` verdes. Se a memória ou outro fator impedir, o Doc registra o ponto exato, a memória livre e a saída, declarando a validação como não concluída.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md (inclusive `git merge --ff-only main` antes de tudo) e as instruções do agente frontend em .github/agents/. Não edite o BACKLOG.md nem os documentos de gestão de 00_docs/projeto/. Nunca faça push nem toque nas branches main_back, main_front, staging_back e staging_front. Ninguém vai intervir.
+
+Contexto: leia 00_docs/backlog-auto/e2e-offline-conclusao.md. O E2E offline passou uma vez (2/2), mas o runner não encerrava porque C:\Windows\System32 não está no PATH e o Playwright não acha `taskkill`; a 2ª execução seguida nunca rodou (DEC-65). Acrescente System32 só ao PATH da própria sessão (PowerShell: `$env:PATH += ';C:\Windows\System32'`), sem alterar variáveis de usuário ou de máquina, e confirme que `taskkill /?` responde.
+
+A partir de 03_frontend: `npm ci` se não houver node_modules; escolha uma porta sem listeners; rode `npx playwright test -c playwright.offline.config.ts` com CI=1 e E2E_OFFLINE_PORTA=<porta> duas vezes seguidas, anotando exit code, duração, porta antes e depois e processos da árvore do run. Depois `npm run lint` e `npm run build`, um comando por vez (o PC já ficou sem memória: meça a memória livre antes). Encerre apenas processos iniciados pelo seu run, conferindo linha de comando e PID pai; processos de outras sessões só são listados. Só altere config ou script se a falha for deles e não do ambiente; atualize 03_frontend/e2e/README.md com o passo do PATH que funcionou. Se um comando for interrompido por memória, não o repita em laço: registre. Registre fatos, comandos e saída em 00_docs/backlog-auto/e2e-offline-duas-execucoes.md, propondo ali a atualização de R-31 e DEC-65. Commit em Conventional Commits, ex.: `docs(frontend): ... (DEC-65)` com rodapé `Refs R-31`.
+```
