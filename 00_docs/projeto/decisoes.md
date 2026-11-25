@@ -829,5 +829,44 @@ last_updated: 2026-11-25
 | **Status** | Itens (1) a (4) implementados em `6394ebf`, aguardando aprovação do dono; item (5) não aplicado |
 | **Contexto** | `docker-build-scan` nunca tinha rodado. Reproduzido localmente, o Trivy (HIGH/CRITICAL com correção disponível) achava 39 itens no backend e 49 no frontend, e a tag `0.24.0` da `trivy-action` não existia. |
 | **Decisão proposta** | (1) Corrigir os achados, sem `.trivyignore`: `pillow>=13,<14`, `next` 15.5.29, `fabric` ^7.4.0, imagem `node:24-alpine` com npm 12.2.3 e `npm ci`. (2) `apt-get upgrade` / `apk upgrade` nos Dockerfiles. (3) `trivy-action` fixada por SHA (0.35.0) e Trivy v0.69.3. (4) Next 15 no lugar do Next 14 da DEC-06. (5) Acrescentar ao job `e2e` os configs dedicados `sw` e `offline`; `modo-leitura` em tarefa própria. |
-| **Consequências** | Build menos reprodutível por causa dos upgrades de sistema. `next lint` está obsoleto e sai no Next 16. CI e Pages seguem em Node 20 (fim de vida) e a imagem usa Node 24. `Dockerfile.render` não recebeu o `apt-get upgrade` e não é escaneado (R-29). |
+| **Consequências** | Build menos reprodutível por causa dos upgrades de sistema. `next lint` está obsoleto e sai no Next 16. CI e Pages seguem em Node 20 (fim de vida) e a imagem usa Node 24. O `Dockerfile.render` ficou de fora na T114; a T121 (2026-11-25) aplicou o `apt-get upgrade` e o incluiu no scan do CI. |
 | **Referência** | `00_docs/backlog-auto/golive-ci-e2e-trivy.md` |
+
+---
+
+## DEC-63 — RAG da legenda IA desligado por padrão até a decisão de LGPD (proposta de T118)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono |
+| **Contexto** | O RAG envia texto de outros clientes ao provedor de IA (R-21; DEC-53) e vinha ligado por padrão. |
+| **Decisão proposta** | `LEGENDA_IA_RAG_ATIVO=false` em código, exemplos de env e compose até a decisão de LGPD. |
+| **Consequências** | Sem a variável, a legenda IA segue sem few-shots nem referências. Ligar exige ação explícita por ambiente; um valor já definido no Render prevalece. |
+| **Referência** | `00_docs/backlog-auto/ia-rag-desligado-padrao.md` |
+
+---
+
+## DEC-64 — Validação da `assinatura_storage_key` do responsável (proposta de T119)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono; testes com banco não rodados |
+| **Contexto** | A assinatura sobe por `/fotos/upload`, não é `Foto`, aparecia como órfã e não era validada (R-20). |
+| **Decisão proposta** | (1) Validar formato e existência no storage, sem exigir ausência de vínculo. (2) No `PUT`, validar só quando a chave muda; chaves antigas não são revalidadas. (3) O relatório de órfãos considera a chave como vinculada. |
+| **Consequências** | Dados antigos não quebram, mas uma chave antiga inválida permanece até ser trocada. |
+| **Referência** | `00_docs/backlog-auto/T119-assinatura-storage-key.md` |
+
+---
+
+## DEC-65 — Não reaproveitar servidor no E2E offline (proposta de T122)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Proposta, não aplicada |
+| **Contexto** | `reuseExistingServer: !process.env.CI` em `playwright.offline.config.ts` reaproveitou um servidor de outro worktree, e no Windows o `webServer` com `&&` não é encerrado. |
+| **Decisão proposta** | `reuseExistingServer: false`, ou um script Node único que faça o build e sirva. |
+| **Consequências** | Execução local mais lenta, porém sem falso verde contra build alheio. Exige tarefa de frontend. |
+| **Referência** | `00_docs/backlog-auto/e2e-pos-upgrade.md` |

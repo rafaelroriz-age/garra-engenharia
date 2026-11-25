@@ -110,7 +110,7 @@ Logout em uma aba limpa o cache de dados do SW nas demais (T96): `sw-register.ts
 ## Tela de relatório e responsáveis (T62, V1-06)
 
 - `/inspecoes/[id]/relatorio`: textos do relatório por tipo (agrupados), salvar (auditor), emitir nova versão (auditor), lista de versões e download de PDF e DOCX por URL pré-assinada. O auxiliar vê tudo em leitura. Um 422 de contexto incompleto aparece como lista de campos faltantes. Componentes em `components/relatorio/` (`conteudo-form.tsx`, `emissao-versoes.tsx`, `rotulos.ts`).
-- `/responsaveis`: lista e cadastro (só auditor), com título profissional, qualificações e imagem de assinatura. Ainda não edita responsável existente (falta rota no backend, R-20).
+- `/responsaveis`: lista e cadastro (só auditor), com título profissional, qualificações e imagem de assinatura. Cada item tem «Editar» (só auditor, desabilitado em modo leitura; T120): o `PUT` envia só os campos alterados, campo esvaziado vai como `null` e a assinatura pode ser substituída, não removida. Spec `e2e/responsaveis-editar.spec.ts` (API mockada); doc: [responsaveis-editar-frontend.md](../00_docs/backlog-auto/responsaveis-editar-frontend.md).
 - Helpers novos em `lib/api-client.ts`: `relatorios`, `conteudo`, `responsaveis`, `uploadImagem`.
 - `e2e/relatorio.spec.ts`: 9 testes com a API mockada, rodam sem backend. Doc: [v1-frontend-relatorio.md](../00_docs/backlog-auto/v1-frontend-relatorio.md).
 
@@ -147,7 +147,7 @@ npm run test:e2e:report                       # abre o último relatório HTML
 
 Variáveis opcionais (default já apontam para o `docker-compose.yml` local): `E2E_BASE_URL` (frontend, default `http://localhost:3000`) e `E2E_API_BASE_URL` (backend, default `http://localhost:8000/api/v1`).
 
-Dependências e imagem (T114, DEC-62 proposta): `next` 15.5.29, `fabric` 7, imagem `node:24-alpine` com `npm ci`. O config padrão ignora `modo-leitura-dec57`, `offline-dec26` e `sw-basepath`, que rodam só com `playwright.{modo-leitura,offline,sw}.config.ts` e não fazem parte do CI. Depois do upgrade a suíte E2E não rodou inteira (R-29). `next lint` está obsoleto. Detalhes: [golive-ci-e2e-trivy.md](../00_docs/backlog-auto/golive-ci-e2e-trivy.md).
+Dependências e imagem (T114, DEC-62 proposta): `next` 15.5.29, `fabric` 7, imagem `node:24-alpine` com `npm ci`. O config padrão ignora `modo-leitura-dec57`, `offline-dec26` e `sw-basepath`, que rodam só com `playwright.{modo-leitura,offline,sw}.config.ts` e não fazem parte do CI. Depois do upgrade, a suíte inteira e os 3 configs dedicados passaram localmente (T122, ainda sem execução no CI); configs, stack isolada e cuidados em [e2e/README.md](e2e/README.md). `next lint` está obsoleto. Detalhes: [golive-ci-e2e-trivy.md](../00_docs/backlog-auto/golive-ci-e2e-trivy.md).
 
 ### O que cada teste cobre
 
