@@ -145,6 +145,7 @@ Desde a DEC-57 a produção roda no PC do dono, sem Docker e sem Render. Detalhe
 - **Front**: site estático no GitHub Pages (`https://rafaelroriz-age.github.io/garra-engenharia/`, `deploy-pages.yml`, DEC-55). Ele lê `api.json` e aponta para a API atual.
 - **Modo leitura**: `snapshot.enc` (AES-256-GCM; chave PBKDF2-SHA256 a partir de `SNAPSHOT_SENHA`) é publicado junto com as respostas de leitura. Sem PC online, o site abre em modo leitura, pede a senha da equipe e bloqueia gravações.
 - **Agente**: tarefa agendada `Garra Local` (logon do Windows, `garra-agente.ps1`). Faz `git pull --ff-only` em `main` (só com o worktree limpo), sobe o backend e o túnel, publica `api.json` e `snapshot.enc`, e faz heartbeat e backup diário.
+- **Expurgo agendado da resposta da IA (opcional, desligado por padrão; BL-34, R-10)**: o agente roda `python -m app.scripts.limpar_chamadas_ia --aplicar` (a partir de `04_backend/`, com o venv-prod) no máximo uma vez a cada 7 dias, só se `IA_EXPURGO_AGENDADO=true` no `05_infra/local/.env`. Ele anula apenas `chamadas_ia.resposta` vencida, sem apagar linhas. Marca em `run/ultimo-expurgo-ia.txt`; falha vira WARN no `garra-agente.log`. Para ligar, rode antes o dry-run manual e confira o número: passo a passo em [ia-expurgo-agendado.md](../00_docs/backlog-auto/ia-expurgo-agendado.md).
 
 Versionados: `05_infra/local/garra-local.ps1`, `garra-agente.ps1`, `importar-render.ps1` e `.env.example`. Fora do git (`.gitignore`): `05_infra/local/.env`, `bin/`, `backups/`, `storage/`, `logs/`, `run/` e `04_backend/.venv-prod/`.
 
