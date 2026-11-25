@@ -45,7 +45,13 @@ export PATH="$PATH:/c/Windows/System32"      # Git Bash
 
 ```powershell
 $env:Path += ';C:\Windows\System32'          # PowerShell
+taskkill /?                                  # deve mostrar a ajuda
 ```
+
+O passo em PowerShell foi validado em 2026-11-25 (T146): duas execuções seguidas na mesma porta,
+ambas com exit 0, porta livre depois e sem processo órfão. A linha de Git Bash não foi usada em um
+run completo. O ajuste vale só para a sessão: repita-o em cada terminal novo (se a ferramenta não
+preserva o ambiente entre comandos, ponha-o no mesmo comando do run).
 
 Se o runner for morto à força (por exemplo, por falta de memória), o `build-e-servir.mjs` pode
 continuar ouvindo na porta. Confira o PID e a linha de comando e encerre só o processo do seu run.
