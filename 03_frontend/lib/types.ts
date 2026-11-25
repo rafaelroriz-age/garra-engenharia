@@ -72,6 +72,9 @@ export interface Responsavel {
 /** Payload de `POST /responsaveis` (`ResponsavelCreate`). */
 export type ResponsavelInput = Omit<Responsavel, "id">;
 
+/** Payload parcial de `PUT /responsaveis/{id}` (`ResponsavelUpdate`): só os campos enviados mudam. */
+export type ResponsavelUpdateInput = Partial<ResponsavelInput>;
+
 // ---------------------------------------------------------------------------
 // Contrato (RF-02, RF-12, RN-06, RN-09, BL-09)
 // ---------------------------------------------------------------------------
