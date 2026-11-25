@@ -2609,7 +2609,7 @@ Precisa do PostgreSQL de 05_infra/docker-compose.yml (localhost:5433). Se não e
 ```
 
 ### T144 · Painel de legenda IA acompanha a edição feita no card e não regrava texto antigo
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-30
 - **Papel:** Engenheiro Frontend
 - **Depende:** —
