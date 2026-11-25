@@ -2543,7 +2543,7 @@ Siga a 'Regra de pronto' do BACKLOG.md. Registre em 00_docs/backlog-auto/legenda
 ```
 
 ### T141 · Rodar os 18 arquivos de teste restantes do backend e a passada em container (WeasyPrint)
-- **Status:** todo
+- **Status:** doing
 - **Origem:** T136
 - **Papel:** Engenheiro Backend
 - **Depende:** T137, T139
