@@ -2566,7 +2566,7 @@ Siga a 'Regra de pronto' do BACKLOG.md. Registre em 00_docs/backlog-auto/suite-c
 ## Bloco M — Fragilidades de teste, legenda aprovada e E2E offline
 
 ### T142 · Corrigir test_gabarito.py e test_rfo_contexto.py e medir test_cors_render.py
-- **Status:** doing
+- **Status:** done
 - **Origem:** T141
 - **Papel:** Engenheiro Backend
 - **Depende:** —
