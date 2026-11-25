@@ -2262,7 +2262,7 @@ Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro
 ```
 
 ### T125 · Acrescentar os E2E de Service Worker e offline ao job `e2e` do CI
-- **Status:** todo
+- **Status:** doing
 - **Origem:** DEC-62
 - **Papel:** Engenheiro DevOps
 - **Depende:** T123
