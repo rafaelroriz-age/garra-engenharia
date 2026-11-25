@@ -4,14 +4,13 @@ Cobre o que entrou depois da revisão de 2026-08-07: `POST /fotos/{id}/legenda-i
 `PUT /fotos/{id}` com `aprovar_legenda_ia`, `DELETE /fotos/upload` e o CRUD de visitas.
 Relatório: `00_docs/backlog-auto/seguranca-legenda-ia.md` (achados SEG-IA-xx).
 
-- Testes sem marca verificam controles que JÁ funcionam (regressão).
-- Testes `xfail(strict=True)` afirmam o comportamento CORRETO de uma lacuna demonstrada; quando
-  a correção entrar, o `strict` faz a suíte falhar e a marca deve ser removida.
+Todos os testes são de regressão: afirmam controles já implementados.
 
 Requer PostgreSQL e MinIO de `05_infra/docker-compose.yml` (mesmos fixtures de
 `test_legenda_ia_endpoints.py`).
 """
 # ruff: noqa: F811  (fixtures importadas de test_legenda_ia_endpoints são reusadas como argumentos)
+import logging
 import uuid
 
 import pytest
@@ -20,6 +19,7 @@ from fastapi.testclient import TestClient
 from app.api.deps import get_limitador_legenda_ia
 from app.core.config import get_settings
 from app.main import app
+from app.services import foto_service
 from app.services.legenda_ia import (
     FakeLegendaIAClient,
     LegendaIAResultado,
@@ -180,7 +180,7 @@ def test_erro_de_arquivo_ausente_nao_expoe_storage_key(usuarios, prompt_ativo, f
     assert chave not in resp.text
 
 
-# --- Lacunas demonstradas (xfail strict = comportamento correto ainda não implementado) --------
+# --- Lacunas corrigidas (regressão) -----------------------------------------------------------
 
 
 def test_gerar_tem_limite_de_taxa_por_usuario(usuarios, prompt_ativo, criar_foto, provedor_protegido):
@@ -254,12 +254,63 @@ def test_auxiliar_nao_aprova_legenda_ia(usuarios, prompt_ativo, fake_ia, criar_f
     assert resp.status_code == 403
 
 
-@pytest.mark.xfail(strict=True, reason="SEG-IA-06: auxiliar remove foto já aprovada (sem trilha nem bloqueio)")
-def test_auxiliar_nao_remove_foto_com_legenda_aprovada(usuarios, prompt_ativo, fake_ia, criar_foto):
+def _foto_aprovada(usuarios, criar_foto):
     foto_id = _nova_foto(criar_foto)
     _gerar(foto_id, usuarios["auditor"], {"legenda_bruta": "trinca"})
-    _put(foto_id, usuarios["auditor"], {"aprovar_legenda_ia": True})
+    aprovada = _put(foto_id, usuarios["auditor"], {"aprovar_legenda_ia": True}).json()
+    assert aprovada["status_validacao_ia"] == "aprovada"
+    return foto_id, aprovada["storage_key"]
 
-    resp = client.delete(f"/api/v1/fotos/{foto_id}", headers=_headers(usuarios["auxiliar"]))
 
-    assert resp.status_code in (403, 409)
+def _remover(foto_id, usuario_id):
+    return client.delete(f"/api/v1/fotos/{foto_id}", headers=_headers(usuario_id))
+
+
+def _logs_do_servico(caplog):
+    return [r.getMessage() for r in caplog.records if r.name == foto_service.__name__]
+
+
+def test_auxiliar_nao_remove_foto_com_legenda_aprovada(
+    usuarios, prompt_ativo, fake_ia, criar_foto, caplog
+):
+    foto_id, chave = _foto_aprovada(usuarios, criar_foto)
+
+    with caplog.at_level(logging.INFO, logger=foto_service.__name__):
+        resp = _remover(foto_id, usuarios["auxiliar"])
+
+    assert resp.status_code == 403
+    assert resp.headers["content-type"].startswith("application/problem+json")
+    assert resp.json()["type"].endswith("/acesso-negado")
+    # Registro e objeto continuam: a recusa vem antes de qualquer efeito (SEG-IA-06).
+    atual = _put(foto_id, usuarios["auditor"], {})
+    assert atual.status_code == 200 and atual.json()["status_validacao_ia"] == "aprovada"
+    assert get_storage_client().exists(chave)
+    assert _logs_do_servico(caplog) == []
+
+
+def test_auditor_remove_foto_com_legenda_aprovada_e_registra_em_log(
+    usuarios, prompt_ativo, fake_ia, criar_foto, caplog
+):
+    foto_id, chave = _foto_aprovada(usuarios, criar_foto)
+
+    with caplog.at_level(logging.INFO, logger=foto_service.__name__):
+        resp = _remover(foto_id, usuarios["auditor"])
+
+    assert resp.status_code == 204
+    assert _put(foto_id, usuarios["auditor"], {}).status_code == 404
+    assert not get_storage_client().exists(chave)
+    assert _logs_do_servico(caplog) == [
+        f"Foto com legenda aprovada removida: foto_id={foto_id} usuario_id={usuarios['auditor']}"
+    ]
+
+
+def test_auxiliar_remove_foto_com_legenda_em_rascunho(usuarios, prompt_ativo, fake_ia, criar_foto):
+    foto_id = _nova_foto(criar_foto)
+    gerada = _gerar(foto_id, usuarios["auxiliar"], {"legenda_bruta": "trinca"}).json()
+    assert gerada["status_validacao_ia"] == "rascunho"
+
+    resp = _remover(foto_id, usuarios["auxiliar"])
+
+    assert resp.status_code == 204
+    assert _put(foto_id, usuarios["auditor"], {}).status_code == 404
+    assert not get_storage_client().exists(gerada["storage_key"])
