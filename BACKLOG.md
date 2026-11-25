@@ -2480,7 +2480,7 @@ Siga a 'Regra de pronto' do BACKLOG.md. Registre no Doc 00_docs/backlog-auto/fot
 ```
 
 ### T138 · Concluir E2E offline (duas execuções), lint e build que a T133 não terminou
-- **Status:** doing
+- **Status:** done
 - **Origem:** T133
 - **Papel:** Engenheiro Frontend
 - **Depende:** —
