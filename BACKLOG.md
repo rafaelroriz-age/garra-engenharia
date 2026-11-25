@@ -2341,7 +2341,7 @@ Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro
 ```
 
 ### T131 · Validar contra o PostgreSQL a assinatura de responsável (T119) e o RAG desligado por padrão (T118)
-- **Status:** doing
+- **Status:** done
 - **Origem:** T119
 - **Papel:** Engenheiro Backend
 - **Depende:** T130
