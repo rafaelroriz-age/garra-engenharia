@@ -2647,7 +2647,7 @@ Crie 04_backend/tests/test_foto_aprovacao_concorrencia.py com duas sessões inde
 ```
 
 ### T146 · Rodar o E2E offline duas vezes seguidas com System32 no PATH da sessão
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-31
 - **Papel:** Engenheiro Frontend
 - **Depende:** T144
