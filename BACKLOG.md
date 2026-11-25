@@ -2417,7 +2417,7 @@ Siga a 'Regra de pronto' do BACKLOG.md. Não edite backlog-tarefas.md, backlog-k
 ```
 
 ### T135 · Resolver os xfail SEG-IA-01 e SEG-IA-04 da segurança da legenda IA
-- **Status:** doing
+- **Status:** done
 - **Origem:** T107
 - **Papel:** backend
 - **Depende:** —
