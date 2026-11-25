@@ -273,4 +273,5 @@ Alvo atual do go-live. Enquanto a DEC-60 não for aprovada, vale como proposta; 
 - O deploy do front (Pages) não depende desse sync: pode publicar antes do backend (R-28).
 - Em 2026-11-25 `origin/main` está em `4855e52` (já com este lote); o CI desse commit falhou no passo «Subir MinIO e criar o bucket», E2E e Trivy foram pulados, o sync foi pulado e `origin/main_back` segue em `e2fe2e5`; o deploy do GitHub Pages teve sucesso (R-26).
 - O job de backend do `ci.yml` aplica `alembic upgrade head` e sobe o MinIO antes do `pytest` (T113; no GitHub Actions o passo do MinIO falhou em 2026-11-25, ver `00_docs/backlog-auto/habilitar-minio.md`).
+- `docker-build-scan` (T114): `trivy-action` fixada por SHA (0.35.0), Trivy v0.69.3; reproduzido localmente com 0 achados. `e2e` reproduzido só em parte. Ambos dependem do job de backend e ainda não rodaram no GitHub Actions: [golive-ci-e2e-trivy.md](../00_docs/backlog-auto/golive-ci-e2e-trivy.md).
 - Pós-deploy: `API_URL=<raiz do backend> ADMIN_EMAIL=... ADMIN_SENHA=... bash 05_infra/smoke/smoke.sh`.

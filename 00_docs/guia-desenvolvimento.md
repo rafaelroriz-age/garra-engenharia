@@ -31,7 +31,7 @@ Sequência completa para levantar o sistema na máquina local e rodar os testes.
 |---|---|---|
 | Docker + Docker Compose | não fixada | `05_infra/docker-compose.yml` |
 | Python | 3.12 | `04_backend/Dockerfile` (`FROM python:3.12-slim`), `.github/workflows/ci.yml` (`python-version: "3.12"`) |
-| Node.js | 20 | `03_frontend/Dockerfile` (`FROM node:20-alpine`), `ci.yml` (`node-version: "20"`) |
+| Node.js | 20 no CI; 24 na imagem | `03_frontend/Dockerfile` (`FROM node:24-alpine`), `ci.yml` (`node-version: "20"`) |
 
 Versões usadas na última execução registrada (D01, 2026-10-28): Python 3.12.4, Node v26.7.0, npm 11.19.0, ruff 0.15.1 (`00_docs/_preparo/01_sistema.md` §5.2).
 

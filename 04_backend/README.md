@@ -378,6 +378,7 @@ Somente leitura; gera `dataset_legenda.jsonl` (formato chat) e `metricas_legenda
 ## Produção no Render (T108, T110; DEC-60 proposta)
 
 - Imagem `Dockerfile.render`: `render-start.sh` prepara `STORAGE_LOCAL_DIR` como root e roda o uvicorn como `appuser`.
+- T114: `requirements.txt` usa `pillow>=13,<14` e o `Dockerfile` aplica `apt-get upgrade` (Trivy local sem achados). `Dockerfile.render` não recebeu o upgrade, não é escaneado pelo CI e não foi construído com o Pillow 13 (R-29).
 - Boot: `RUN_MIGRATIONS_ON_STARTUP=true` aplica as migrations; `SEED_ON_STARTUP=true` (exige `ADMIN_SENHA` forte) semeia gabarito e admin. Fora de dev, `seed_admin` sem `ADMIN_SENHA` falha.
 - `GET /health` informa também `storage`; com disco local sem escrita, `status` vira `degraded`.
 - O 429 de `/legenda-ia/gerar` traz o header `Retry-After` (a janela segue em memória por processo).

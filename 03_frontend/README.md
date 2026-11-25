@@ -1,6 +1,6 @@
 # 03_frontend
 
-Aplicação **Next.js 14 (App Router) PWA** que funciona como interface web/mobile-first do sistema de automação de relatórios prediais.
+Aplicação **Next.js 15 (App Router) PWA** que funciona como interface web/mobile-first do sistema de automação de relatórios prediais.
 
 > O frontend já está em uma fase funcional para o fluxo principal do produto: autenticação, dashboard, CRUD de edificações e contratos, gestão de inspeções/visitas/ocorrências, upload e anotação de fotos, além do portal do cliente. O que ainda depende de integração e do recebimento de templates originais do cliente é a geração final de relatórios em PDF/DOCX com fidelidade total.
 
@@ -146,6 +146,8 @@ npm run test:e2e:report                       # abre o último relatório HTML
 ```
 
 Variáveis opcionais (default já apontam para o `docker-compose.yml` local): `E2E_BASE_URL` (frontend, default `http://localhost:3000`) e `E2E_API_BASE_URL` (backend, default `http://localhost:8000/api/v1`).
+
+Dependências e imagem (T114, DEC-62 proposta): `next` 15.5.29, `fabric` 7, imagem `node:24-alpine` com `npm ci`. O config padrão ignora `modo-leitura-dec57`, `offline-dec26` e `sw-basepath`, que rodam só com `playwright.{modo-leitura,offline,sw}.config.ts` e não fazem parte do CI. Depois do upgrade a suíte E2E não rodou inteira (R-29). `next lint` está obsoleto. Detalhes: [golive-ci-e2e-trivy.md](../00_docs/backlog-auto/golive-ci-e2e-trivy.md).
 
 ### O que cada teste cobre
 

@@ -30,7 +30,7 @@ Este documento mistura a arquitetura implementada e a arquitetura-alvo. A tabela
 
 | Componente | Estado | Evidência |
 |---|---|---|
-| Frontend Next.js 14 (App Router), instalável como PWA | **Implementado**, sem service worker (online-first, ADR-15) | `03_frontend/app/layout.tsx` (`manifest`), `03_frontend/public/manifest.json` |
+| Frontend Next.js 15 (App Router), instalável como PWA | **Implementado**, sem service worker (online-first, ADR-15) | `03_frontend/app/layout.tsx` (`manifest`), `03_frontend/public/manifest.json` |
 | API REST FastAPI, 11 routers em `/api/v1` | **Implementado** | `04_backend/app/main.py` (11 `include_router`), `app/api/v1/*.py` |
 | JWT + bcrypt; RBAC `auditor`/`auxiliar`/`cliente` | **Implementado** | `app/core/security.py`, `app/api/deps.py` (`require_auditor`, `require_equipe`, `get_current_cliente_responsavel`) |
 | PostgreSQL 16 + Alembic | **Implementado**: 18 tabelas, 6 migrations | `app/models/`, `alembic/versions/` |
@@ -55,7 +55,7 @@ Este documento mistura a arquitetura implementada e a arquitetura-alvo. A tabela
 
 | Camada | Tecnologia | Justificativa |
 |---|---|---|
-| **Frontend** | Next.js 14 (App Router) como PWA | Funciona como site e app instalável no celular sem loja de app; renderização híbrida; excelente ecossistema de formulários e tabelas. |
+| **Frontend** | Next.js 15 (App Router) como PWA | Funciona como site e app instalável no celular sem loja de app; renderização híbrida; excelente ecossistema de formulários e tabelas. |
 | **Estilo / UI** | Tailwind CSS + shadcn/ui | Componentes acessíveis prontos (formulários, tabelas, modais); produtividade alta para interface de dados. |
 | **Backend** | FastAPI (Python 3.12) | Mesmo ecossistema das bibliotecas de geração de PDF/DOCX (WeasyPrint, docxtpl, Jinja2, Pillow); async nativo; tipagem com Pydantic; documentação OpenAPI automática. |
 | **Banco de dados** | PostgreSQL 16 | Modelo relacional forte para as entidades complexas (Ocorrência → Foto → Sistema → Subsistema); suporte a JSONB para campos flexíveis; transações ACID. |
@@ -80,7 +80,7 @@ Este documento mistura a arquitetura implementada e a arquitetura-alvo. A tabela
 
 ```mermaid
 graph TB
-    UI["Next.js 14 (PWA)\n03_frontend"]
+    UI["Next.js 15 (PWA)\n03_frontend"]
     GW["FastAPI /api/v1\n04_backend/app"]
     DB[("PostgreSQL 16")]
     FS["MinIO / S3\nfotos/"]
@@ -105,7 +105,7 @@ Redis, Celery e as rotas `/relatorios` abaixo são **planejados** (ADR-06).
 ```mermaid
 graph TB
     subgraph Cliente["Cliente (Browser / PWA)"]
-        UI["Next.js 14\nApp Router + PWA\n(mobile & desktop)"]
+        UI["Next.js 15\nApp Router + PWA\n(mobile & desktop)"]
     end
 
     subgraph API["Backend"]
@@ -560,7 +560,7 @@ garra-engenharia/
 ├── 01_output-context/              # originais do cliente (binários fora do git) + .md
 ├── 02_prototipos/                  # protótipos HTML estáticos (index.html, 01-...06-*.html)
 │
-├── 03_frontend/                    # Next.js 14 (PWA)
+├── 03_frontend/                    # Next.js 15 (PWA)
 │   ├── app/                        # (auth)/login, dashboard, edificacoes[/id], contratos[/id],
 │   │                               # inspecoes/[id]/{visitas,ocorrencias,relatorio}, portal[/documentos]
 │   ├── components/                 # ui/ (shadcn), brand/, layout/, foto-upload, photo-annotation-editor,
@@ -1145,7 +1145,7 @@ Conforme `00_docs/projeto/escopo.md` e a lacuna #3 de `estudo-do-contexto.md` (R
 
 | RNF | Requisito | Como a arquitetura atende | Seção |
 |---|---|---|---|
-| **RNF-01** | Usabilidade mobile em campo (PWA, sem app nativo) | Next.js 14 PWA, `manifest.json` `display: standalone`, componentes shadcn/ui responsivos | ADR-03, Seção 1 |
+| **RNF-01** | Usabilidade mobile em campo (PWA, sem app nativo) | Next.js 15 PWA, `manifest.json` `display: standalone`, componentes shadcn/ui responsivos | ADR-03, Seção 1 |
 | **RNF-02** | Operação offline | Cache de leitura via Service Worker; escrita offline completa fora do escopo da v1.0, por decisão do cliente (ADR-15/DEC-26) | Seção 10.8 |
 | **RNF-03** | Fidelidade ao template | WeasyPrint + Jinja2 (PDF) e docxtpl (DOCX), com os templates derivados por script determinístico dos originais `.xlsx`/`.xlsm` (RFO, RFIP) e PDF (LTIP, vistorias) do cliente, e a marca vetorizada do JPEG oficial | ADR-01, ADR-04, ADR-13, ADR-16, Seção 5 |
 | **RNF-04** | Exportação PDF e DOCX | Pipeline dual (Template Method) gera ambos os formatos a partir do mesmo contexto de dados | Seção 5, Seção 9.8 |
