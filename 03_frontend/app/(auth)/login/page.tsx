@@ -9,7 +9,7 @@ import { destinoInicial } from "@/lib/destino-inicial";
 import type { UsuarioAtual } from "@/lib/use-usuario-atual";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/brand/logo";
@@ -58,12 +58,10 @@ export default function LoginPage() {
     <Card className="relative w-full max-w-sm border-foreground/25 animate-reveal">
       <RegistroMarks inset={-7} size={10} className="text-foreground/50" />
       <div aria-hidden="true" className="h-[3px] w-full bg-primary" />
-      <CardHeader className="space-y-3 pb-5">
-        <Logo variant="principal" className="mx-auto mb-2 lg:hidden" />
-        <CardTitle className="display-wide text-2xl font-bold">Acessar sua conta</CardTitle>
-        <CardDescription>Informe suas credenciais para continuar.</CardDescription>
-      </CardHeader>
-      <CardContent>
+      <CardContent className="pt-6 sm:pt-6">
+        {/* Sem texto visível: o título fica só para leitor de tela. */}
+        <h1 className="sr-only">Entrar</h1>
+        <Logo variant="principal" className="mx-auto mb-6 h-40 lg:hidden" />
         <form className="space-y-5" onSubmit={handleSubmit} noValidate>
           {sessaoExpirada && !error ? (
             <Alert role="status">
