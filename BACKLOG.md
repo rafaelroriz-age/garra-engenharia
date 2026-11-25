@@ -2628,7 +2628,7 @@ A partir de 03_frontend: `npm ci` se não houver node_modules, o spec novo, os s
 ```
 
 ### T145 · Trava de linha entre aprovar a legenda e remover a foto
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-30
 - **Papel:** Engenheiro Backend
 - **Depende:** —
