@@ -2566,7 +2566,7 @@ Siga a 'Regra de pronto' do BACKLOG.md. Registre em 00_docs/backlog-auto/suite-c
 ## Bloco M — Fragilidades de teste, legenda aprovada e E2E offline
 
 ### T142 · Corrigir test_gabarito.py e test_rfo_contexto.py e medir test_cors_render.py
-- **Status:** todo
+- **Status:** doing
 - **Origem:** T141
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -2588,7 +2588,7 @@ Precisa do PostgreSQL de 05_infra/docker-compose.yml (localhost:5433; usar POSTG
 ```
 
 ### T143 · Usar 127.0.0.1 no .env.example e investigar o RuntimeWarning de corrotina nos testes
-- **Status:** todo
+- **Status:** doing
 - **Origem:** T141
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -2609,7 +2609,7 @@ Precisa do PostgreSQL de 05_infra/docker-compose.yml (localhost:5433). Se não e
 ```
 
 ### T144 · Painel de legenda IA acompanha a edição feita no card e não regrava texto antigo
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-30
 - **Papel:** Engenheiro Frontend
 - **Depende:** —
@@ -2628,7 +2628,7 @@ A partir de 03_frontend: `npm ci` se não houver node_modules, o spec novo, os s
 ```
 
 ### T145 · Trava de linha entre aprovar a legenda e remover a foto
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-30
 - **Papel:** Engenheiro Backend
 - **Depende:** —
