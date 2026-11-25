@@ -12,14 +12,15 @@ from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from app.api.v1.responsaveis import get_storage_factory
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.errors import DomainError
 from app.core.security import create_access_token, hash_password
 from app.main import app
 from app.models import Responsavel, Usuario
+from app.scripts.relatorio_orfaos import consultar_chaves_vinculadas
 from app.services.foto_service import validar_assinatura_storage_key
-from app.services.storage import get_storage_client
 
 CHAVE_VALIDA = "fotos/6f1c2a3e-1111-4222-8333-444455556666.png"
 CHAVE_NOVA = "fotos/9a8b7c6d-5555-4666-8777-888899990000.jpg"
@@ -77,12 +78,12 @@ async def _override_get_db():
         yield session
 
 
-def _override_storage():
-    return _storage
+def _override_storage_factory():
+    return lambda: _storage
 
 
 app.dependency_overrides[get_db] = _override_get_db
-app.dependency_overrides[get_storage_client] = _override_storage
+app.dependency_overrides[get_storage_factory] = _override_storage_factory
 
 client = TestClient(app)
 
@@ -135,11 +136,23 @@ async def responsavel_com_assinatura_antiga():
     await _limpar([rid], [])
 
 
+@pytest_asyncio.fixture
+async def ids_para_limpar():
+    ids: list[uuid.UUID] = []
+    yield ids
+    await _limpar(ids, [])
+
+
 @pytest.fixture(autouse=True)
 def _storage_limpo():
     global _storage
     _storage = _StorageFalso({CHAVE_VALIDA, CHAVE_NOVA})
     yield
+
+
+async def test_consulta_de_vinculos_le_a_assinatura_no_banco(responsavel_com_assinatura_antiga):
+    """O relatório de órfãos (DEC-64) precisa achar a chave que só existe em `responsaveis`."""
+    assert CHAVE_ANTIGA in await consultar_chaves_vinculadas()
 
 
 def test_post_com_chave_fora_do_padrao_retorna_422(auditor_headers):
@@ -179,6 +192,37 @@ def test_put_com_chave_nova_invalida_retorna_422(auditor_headers, responsavel_co
         headers=auditor_headers,
     )
     assert resp.status_code == 422
+
+
+def test_put_com_chave_inexistente_retorna_422_e_nao_altera(auditor_headers, responsavel_com_assinatura_antiga):
+    resp = client.put(
+        f"/api/v1/responsaveis/{responsavel_com_assinatura_antiga}",
+        json={"assinatura_storage_key": "fotos/11111111-2222-4333-8444-555555555555.png"},
+        headers=auditor_headers,
+    )
+    assert resp.status_code == 422
+    assert resp.json()["type"].endswith("assinatura-storage-key-inexistente")
+    lido = client.get(f"/api/v1/responsaveis/{responsavel_com_assinatura_antiga}", headers=auditor_headers)
+    assert lido.json()["assinatura_storage_key"] == CHAVE_ANTIGA
+
+
+def test_sem_assinatura_nova_nao_abre_o_storage(
+    auditor_headers, responsavel_com_assinatura_antiga, ids_para_limpar, monkeypatch
+):
+    """Cadastro e edição sem chave nova não dependem do storage estar no ar."""
+
+    def indisponivel():
+        raise AssertionError("o storage não deve ser aberto")
+
+    monkeypatch.setitem(app.dependency_overrides, get_storage_factory, lambda: indisponivel)
+    criado = client.post(
+        "/api/v1/responsaveis", json={"nome": "Fiscal sem assinatura", "tipo": "fiscal"}, headers=auditor_headers
+    )
+    assert criado.status_code == 201
+    ids_para_limpar.append(uuid.UUID(criado.json()["id"]))
+    url = f"/api/v1/responsaveis/{responsavel_com_assinatura_antiga}"
+    for corpo in ({"nome": "Renomeado"}, {"assinatura_storage_key": CHAVE_ANTIGA}, {"assinatura_storage_key": None}):
+        assert client.put(url, json=corpo, headers=auditor_headers).status_code == 200, corpo
 
 
 def test_put_com_chave_antiga_inalterada_nao_revalida(auditor_headers, responsavel_com_assinatura_antiga):
