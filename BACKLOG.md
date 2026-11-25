@@ -2371,7 +2371,7 @@ Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro
 ```
 
 ### T133 · Concluir as validações do E2E offline, lint e build do frontend que a T129 não terminou
-- **Status:** todo
+- **Status:** doing
 - **Origem:** T129
 - **Papel:** frontend
 - **Depende:** —
@@ -2399,7 +2399,7 @@ Siga a 'Regra de pronto' do BACKLOG.md. Não edite backlog-tarefas.md, backlog-k
 ## Bloco K — Pendências de retenção, segurança e suíte de testes
 
 ### T134 · Agendar no agente local o expurgo semanal da resposta da IA, desligado por padrão
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-10
 - **Papel:** devops
 - **Depende:** —
@@ -2417,7 +2417,7 @@ Siga a 'Regra de pronto' do BACKLOG.md. Não edite backlog-tarefas.md, backlog-k
 ```
 
 ### T135 · Resolver os xfail SEG-IA-01 e SEG-IA-04 da segurança da legenda IA
-- **Status:** todo
+- **Status:** doing
 - **Origem:** T107
 - **Papel:** backend
 - **Depende:** —
