@@ -14,6 +14,18 @@ async def get_by_id(db: AsyncSession, foto_id: uuid.UUID) -> Foto | None:
     return result.scalar_one_or_none()
 
 
+async def get_by_id_para_atualizacao(db: AsyncSession, foto_id: uuid.UUID) -> Foto | None:
+    """`get_by_id` com trava de linha (`SELECT ... FOR UPDATE`, R-30), mantida até o commit ou rollback.
+
+    `populate_existing` sobrescreve o objeto já carregado na sessão com a versão lida sob a trava.
+    As relações de `Foto` são lazy: a consulta não faz JOIN.
+    """
+    result = await db.execute(
+        select(Foto).where(Foto.id == foto_id).with_for_update().execution_options(populate_existing=True)
+    )
+    return result.scalar_one_or_none()
+
+
 async def get_by_storage_key(db: AsyncSession, storage_key: str) -> Foto | None:
     result = await db.execute(select(Foto).where(Foto.storage_key == storage_key).limit(1))
     return result.scalar_one_or_none()

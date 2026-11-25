@@ -170,8 +170,9 @@ async def atualizar(
     Com `aprovar_legenda_ia=True`, aprova a sugestão de IA (DEC-37 DP-3): `legenda` recebe o
     texto enviado ou, se ausente, a própria sugestão; `aprovado_por_id`/`aprovado_em` vêm de
     `usuario` (token), nunca do payload. Sem aprovação, os campos de IA não mudam.
+    A linha fica travada até o commit, serializando com `remover` (R-30).
     """
-    foto = await foto_repository.get_by_id(db, foto_id)
+    foto = await foto_repository.get_by_id_para_atualizacao(db, foto_id)
     if foto is None:
         raise NotFoundError(f"Foto '{foto_id}' não encontrada.", type_suffix="foto-nao-encontrada")
     campos = dict(campos)
@@ -292,8 +293,11 @@ async def gerar_legenda_ia(
 
 
 async def remover(db: AsyncSession, foto_id: uuid.UUID, storage: StorageClient, *, usuario: Usuario) -> None:
-    """Remove o registro e o objeto; foto com legenda IA aprovada só sai por `auditor` (SEG-IA-06)."""
-    foto = await foto_repository.get_by_id(db, foto_id)
+    """Remove o registro e o objeto; foto com legenda IA aprovada só sai por `auditor` (SEG-IA-06).
+
+    A linha fica travada da leitura até o commit: a checagem não usa um estado vencido (R-30).
+    """
+    foto = await foto_repository.get_by_id_para_atualizacao(db, foto_id)
     if foto is None:
         raise NotFoundError(f"Foto '{foto_id}' não encontrada.", type_suffix="foto-nao-encontrada")
     aprovada = foto.status_validacao_ia == STATUS_APROVADA
