@@ -61,3 +61,4 @@ Não há achado em visitas/mão de obra/medições além de SEG-IA-07: RBAC por 
 - **Mitigado:** SEG-IA-08 só no contrato (delimitação de `legenda_bruta`); a revisão do adapter real continua necessária.
 - **Abertos:** SEG-IA-06, SEG-IA-07 (L15/DEC-27) e SEG-IA-09.
 - Atualização (T135, 2026-11-25): SEG-IA-01 e SEG-IA-04 passam sem `xfail`, com teste de regressão na rota; resta marcado o SEG-IA-06, que é lacuna real ([seguranca-legenda-ia-xfail-final.md](seguranca-legenda-ia-xfail-final.md)).
+- Atualização (T139–T141, 2026-11-25): SEG-IA-06 **corrigido parcialmente** (só `auditor` remove foto aprovada; 19 testes do arquivo passaram na T141). Contornos em aberto: [seg-ia-06-remocao-foto-aprovada.md](seg-ia-06-remocao-foto-aprovada.md).

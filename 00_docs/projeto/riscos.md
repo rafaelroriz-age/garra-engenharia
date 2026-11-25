@@ -175,10 +175,10 @@ last_updated: 2026-11-25
 | R-08 — Escopo crescente | Média | Mitigado (congelamento v1.0) |
 | R-09 — Hospedagem indefinida | Baixa | Mitigado (Docker Compose agnóstico) |
 | R-10 — Dados enviados a IA externa (RF-15) (T94, 2026-11-18: script de expurgo de `resposta` expirada disponível, ainda não agendado) | Média | Ação necessária (escolher provedor — lacuna #13, B-04; T29 (2026-11-05) soma como bloqueio de produção: sem limite de taxa/custo e sem limite da saída do LLM, DEC-42). Em 2026-11-04 (T23) o contrato `LegendaIAClient` e o Fake isolam o provedor, mas nenhum cliente real existe **Atualização (T63/T65, 2026-11-11, DEC-49 proposta):** cliente DeepSeek implementado, só texto e contexto minimizado (regex para CPF, CNPJ, e-mail e telefone, sem nome de pessoa); política de retenção do provedor ainda indefinida e nenhuma chamada real feita **Atualização (T68, 2026-11-12, DEC-52 proposta):** custo agora medido por `chamadas_ia` e `GET /ia/uso`, e o cache local evita regeração; preços reais pendentes (IA-07) e a coluna `resposta` sem política de retenção **Atualização (T134, 2026-11-25):** expurgo agendável no agente local, desligado por padrão (DEC-68 proposta). |
-| R-11 — Ambiente de desenvolvimento não reproduzível (pytest × pytest-asyncio, ruff, Docker, Python 3.12) | Média → Baixa | Parcialmente mitigado (T02 e T04); restam o ruff na CI e a suíte de integração (DEC-31) |
+| R-11 — Ambiente de desenvolvimento não reproduzível (pytest × pytest-asyncio, ruff, Docker, Python 3.12) | Média → Baixa | Parcialmente mitigado (T02 e T04); restam o ruff na CI e a suíte de integração (DEC-31) **Atualização (T141, 2026-11-25):** venv do host ainda fora do `requirements.txt`; `localhost` no Windows custa 2,2 s por conexão (0,17 s em `127.0.0.1`). |
 | R-12 — Vulnerabilidades de dependências do frontend (Next.js 14.2.35 crítico em produção) | Alta | Ação necessária (DEC-32 proposta; T03) |
 | R-13 — Lacunas de validação no CRUD de Ocorrências (enums, existência, `PUT`) | Média | Em mitigação: correção aplicada na T08, testes ainda não executados (DEC-34 proposta) |
-| R-14 — PDF dos templates e pipelines nunca renderizado de verdade; suíte completa sem PostgreSQL | Média | Ação necessária (rodar no container de `05_infra/`) T45 (2026-11-10): `test_rfo_contexto.py` também não rodou (sem PostgreSQL e sem Pango no Windows); T46 (2026-11-10): os 9 testes de integração de `test_relatorios_rfo_api.py` também não rodaram e a coleta da suíte completa cai em `test_rfo_contexto.py` (import de WeasyPrint no topo); T47–T51 (2026-11-11): testes de banco/endpoint de T48, T49 e T50 também não rodaram **Atualização (T64, 2026-11-12):** primeira suíte completa no container: 697 passed, 15 failed, 14 errors, 3 skipped, 5 xfailed; PDFs reais dos 5 tipos gerados, **conferência visual (HT-09) ainda pendente** |
+| R-14 — PDF dos templates e pipelines nunca renderizado de verdade; suíte completa sem PostgreSQL | Média | Ação necessária (rodar no container de `05_infra/`) T45 (2026-11-10): `test_rfo_contexto.py` também não rodou (sem PostgreSQL e sem Pango no Windows); T46 (2026-11-10): os 9 testes de integração de `test_relatorios_rfo_api.py` também não rodaram e a coleta da suíte completa cai em `test_rfo_contexto.py` (import de WeasyPrint no topo); T47–T51 (2026-11-11): testes de banco/endpoint de T48, T49 e T50 também não rodaram **Atualização (T64, 2026-11-12):** primeira suíte completa no container: 697 passed, 15 failed, 14 errors, 3 skipped, 5 xfailed; PDFs reais dos 5 tipos gerados, **conferência visual (HT-09) ainda pendente** **Atualização (T137, T141, 2026-11-25):** os 78 arquivos rodaram em fatias (não como um único `pytest`); sobram `test_gabarito.py` sensível a resíduo e `test_rfo_contexto.py` sem Pango no host; HT-09 segue pendente. |
 | R-15 — Lacunas de regra e segurança em Visitas e Fotos | Média | **Reduzido (2026-11-04, T19/T21)** — correções aplicadas e testadas; abertos: L15 (vínculo usuário↔contrato), `UNIQUE(storage_key)`, URL pré-assinada, limite de corpo, suíte completa numa só execução (T22: 34 falhas anteriores, 14 delas testes de banco que falham por `asyncio.run` derrubar o event loop em 7 arquivos; proposta: helper único em `tests/conftest.py`); DEC-38/DEC-39 ainda propostas. T25 (2026-11-05) confirmou a falha de `asyncio.run` em `test_fotos.py` e `test_rbac_auxiliar.py` (22 falhas ao rodar junto dos testes `async`, que passam isolados) e que a suíte completa estoura a memória neste Windows **Atualização (T64, 2026-11-12):** na suíte única do container, 6 dos 29 itens com falha passam isolados (efeito R-15) e 23 persistem em testes antigos (ver R-21) |
 | R-21 — RAG da legenda IA: texto de outros clientes e ganho não medido | Média | Aberto (T69, 2026-11-12): decidir LGPD/escopo na IA-07 e medir com o harness (T66/T67) antes de ligar com dados reais; padrão `false` desde a T118, validado no banco pela T131 |
 | R-22 — Service Worker (T77) sem teste em navegador e sem `basePath` do GitHub Pages | Média | Aberto (T77, 2026-11-13; T96 em 2026-11-18 limpou o cache entre abas por evento `storage`, também sem teste em navegador real; **T101 em 2026-11-18** exercitou o SW em Chromium com build de produção e API mockada, 2 cenários passam, mas ainda sem backend real nem `basePath`): `sw-register.tsx` registra `/sw.js` sem `withBasePath` e o SW não foi exercitado em navegador real; ajustar registro/escopo ao adotar DEC-55 e validar manualmente (ou via Playwright, T78) |
@@ -385,7 +385,41 @@ last_updated: 2026-11-25
 | **Atualização (T123, T125; 2026-11-25)** | Os E2E de Service Worker e offline entraram no job `e2e`, sem registro de execução (T125 sem Doc; só o parse do YAML conferido no fechamento). O E2E offline não reaproveita mais servidor alheio (DEC-65), com validação parcial. Se um dos passos novos falhar no runner, o CI fica vermelho. Segue sem execução no GitHub Actions. |
 | **Atualização (T129, 2026-11-25)** | O E2E de Service Worker passou localmente com `CI=1` (1/1). O offline não foi concluído (memória); `lint` e `build` não rodaram. Nada rodou no GitHub Actions. |
 | **Atualização (T133, 2026-11-25)** | E2E offline **segue sem passar**: run morto por memória e porta 3121 ocupada por outra sessão; `lint` e `build` não rodaram. Com o runner morto, o servidor do E2E fica órfão ([e2e-offline-validacao-final.md](../backlog-auto/e2e-offline-validacao-final.md)). |
+| **Atualização (T138, T140, 2026-11-25)** | E2E offline passou uma vez (2/2), sem a 2ª execução seguida; `lint` e `build` verdes. O runner não encerrava por falta do `System32` no `PATH` (R-31). Segue sem execução no GitHub Actions. |
 | **Probabilidade / Impacto** | Média / Alta |
 | **Mitigação** | Rodar a suíte E2E completa antes de enviar a `main`; testar o editor de fotos abrindo duas vezes seguidas; construir e escanear `Dockerfile.render` em tarefa própria. |
 | **Gatilho de escalada** | Falha no job `e2e`, erro ao salvar marcação em foto ou build do Render quebrado |
 | **Responsável** | Engenheiro Frontend + DevOps |
+
+### R-30 — Legenda aprovada ainda pode ser perdida por caminhos indiretos
+
+| Campo | Valor |
+|---|---|
+| **Origem** | T139, T140 (2026-11-25) |
+| **Descrição** | O `auxiliar` edita a legenda e depois remove a foto; excluir a ocorrência desvincula a foto aprovada (leitura de código, não executado); não há trava de linha entre aprovar e remover. O painel de IA aberto não acompanha a edição feita no card, e o auditor pode gravar o texto antigo por cima (leitura de código). |
+| **Probabilidade / Impacto** | Média / Média |
+| **Mitigação** | Dono decidir sobre DEC-69; criar tarefa para o painel de IA. |
+| **Gatilho de escalada** | Foto aprovada sumindo ou legenda revertida |
+| **Responsável** | Dono do produto + Engenheiro Frontend |
+
+### R-31 — `PATH` sem `System32` deixa processos órfãos nas execuções automáticas
+
+| Campo | Valor |
+|---|---|
+| **Origem** | T138 (2026-11-25), em [e2e-offline-conclusao.md](../backlog-auto/e2e-offline-conclusao.md) |
+| **Descrição** | O Playwright não acha `taskkill` e não encerra o `webServer`: runner parado, porta presa e memória consumida. A T138 listou processos de outras sessões nas portas 3120–3122 e 3131. |
+| **Probabilidade / Impacto** | Alta / Média |
+| **Mitigação** | Pôr `C:\Windows\System32` no `PATH` e encerrar os órfãos (ação humana). |
+| **Gatilho de escalada** | E2E que não termina ou porta ocupada |
+| **Responsável** | Dono da máquina |
+
+### R-32 — `main` local e `origin/main` divergentes
+
+| Campo | Valor |
+|---|---|
+| **Origem** | Fechamento do lote T137–T141 (2026-11-25), pelas referências locais, sem `fetch` |
+| **Descrição** | A `main` local tinha 112 commits que a `origin/main` não tem, e a `origin/main` tinha 2 que a local não tem (`0e60a3d`, `55c2c88`). Um merge de teste das duas duplicou a constante `ORIGEM_FRONT_PRODUCAO` em `04_backend/app/core/config.py` sem acusar conflito; na branch de fechamento ficou a versão da `main` local. |
+| **Probabilidade / Impacto** | Alta / Média |
+| **Mitigação** | Antes do push, integrar `origin/main` e conferir o diff de `config.py`; evitar commits diretos na origem. |
+| **Gatilho de escalada** | Push recusado ou duplicação em `config.py` |
+| **Responsável** | Engenheiro DevOps |
