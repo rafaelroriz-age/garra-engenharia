@@ -46,6 +46,18 @@ def _validar_storage_key(storage_key: str) -> None:
         )
 
 
+def validar_assinatura_storage_key(storage_key: str, storage: StorageClient) -> None:
+    """Assinatura do responsável (V1-01): mesma regra de formato e existência no bucket do
+    vínculo de foto. Não exige ausência de vínculo, pois a imagem não é uma `Foto`."""
+    _validar_storage_key(storage_key)
+    if not storage.exists(storage_key):
+        raise DomainError(
+            "A imagem da assinatura não existe no storage; envie-a antes de vincular.",
+            type_suffix="assinatura-storage-key-inexistente",
+            title="Assinatura inválida",
+        )
+
+
 async def _validar_chave_para_vinculo(db: AsyncSession, storage_key: str, storage: StorageClient) -> None:
     """Chave no padrão do servidor, existente no bucket e ainda não vinculada (DEC-39 A)."""
     _validar_storage_key(storage_key)

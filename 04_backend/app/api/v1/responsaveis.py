@@ -31,6 +31,9 @@ from app.core.database import get_db
 from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.models import Responsavel, Usuario
 from app.schemas import ResponsavelCreate, ResponsavelRead, ResponsavelUpdate
+from app.services.foto_service import validar_assinatura_storage_key
+from app.services.storage import get_storage_client
+from app.services.storage.base import StorageClient
 
 router = APIRouter(prefix="/api/v1/responsaveis", tags=["responsaveis"])
 
@@ -72,14 +75,19 @@ async def criar_responsavel(
     dados: ResponsavelCreate,
     db: AsyncSession = Depends(get_db),
     _usuario: Usuario = Depends(require_auditor),
+    storage: StorageClient = Depends(get_storage_client),
 ) -> Responsavel:
     """Cria um novo Responsável (fiscal, responsável legal, RTE ou contratante).
 
     `usuario_id` (opcional) segue a regra de `_validar_vinculo_usuario`: 422 se
     o usuário não existe, 409 se já está vinculado a outro Responsável.
+    `assinatura_storage_key` (opcional) precisa estar no padrão do servidor e existir
+    no storage (422 caso contrário).
     """
     if dados.usuario_id is not None:
         await _validar_vinculo_usuario(db, dados.usuario_id, responsavel_id=None)
+    if dados.assinatura_storage_key is not None:
+        validar_assinatura_storage_key(dados.assinatura_storage_key, storage)
     responsavel = Responsavel(**dados.model_dump())
     db.add(responsavel)
     try:
@@ -97,6 +105,7 @@ async def atualizar_responsavel(
     dados: ResponsavelUpdate,
     db: AsyncSession = Depends(get_db),
     _usuario: Usuario = Depends(require_auditor),
+    storage: StorageClient = Depends(get_storage_client),
 ) -> Responsavel:
     """Atualização parcial de um Responsável (DEC-50). Só o auditor.
 
@@ -105,6 +114,8 @@ async def atualizar_responsavel(
     mesma regra do `POST`: ele concede acesso ao Portal do Cliente (DEC-18), e
     só o auditor o altera; o usuário precisa existir e não pode já estar
     vinculado a outro Responsável (409). `null` desfaz o vínculo.
+    `assinatura_storage_key` é validada como no `POST` só quando muda: registros
+    antigos com chave já gravada não são revalidados; `null` limpa.
     """
     responsavel = await db.get(Responsavel, responsavel_id)
     if responsavel is None:
@@ -118,6 +129,10 @@ async def atualizar_responsavel(
     novo_usuario_id = alteracoes.get("usuario_id")
     if novo_usuario_id is not None and novo_usuario_id != responsavel.usuario_id:
         await _validar_vinculo_usuario(db, novo_usuario_id, responsavel_id=responsavel_id)
+
+    nova_assinatura = alteracoes.get("assinatura_storage_key")
+    if nova_assinatura is not None and nova_assinatura != responsavel.assinatura_storage_key:
+        validar_assinatura_storage_key(nova_assinatura, storage)
 
     for campo, valor in alteracoes.items():
         setattr(responsavel, campo, valor)

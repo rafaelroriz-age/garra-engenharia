@@ -2,7 +2,7 @@
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from app.scripts.relatorio_orfaos import gerar_relatorio
+from app.scripts.relatorio_orfaos import gerar_relatorio, unir_chaves_registradas
 from app.services.storage.s3_client import S3StorageClient
 
 AGORA = datetime(2026, 11, 5, 12, 0, tzinfo=UTC)
@@ -80,3 +80,25 @@ def test_script_nao_tem_chamada_de_exclusao():
     src = Path(__file__).parents[1].joinpath("app/scripts/relatorio_orfaos.py").read_text(encoding="utf-8")
     assert ".delete(" not in src
     assert "delete_object" not in src
+
+
+def test_assinatura_de_responsavel_nao_e_orfa():
+    """R-20: a imagem de assinatura (prefixo `fotos/`, sem Foto) entra no conjunto vinculado."""
+    fake = _FakeS3(
+        [
+            ("fotos/assinatura-responsavel.png", AGORA - timedelta(hours=72)),
+            ("fotos/sem-dono.jpg", AGORA - timedelta(hours=72)),
+        ]
+    )
+    vinculadas = unir_chaves_registradas(
+        ["fotos/foto-da-inspecao.jpg"],
+        ["fotos/assinatura-responsavel.png", None],
+    )
+    texto, orfaos = gerar_relatorio(_storage(fake), lambda: vinculadas, "fotos/", 24, agora=AGORA)
+    assert [o[0] for o in orfaos] == ["fotos/sem-dono.jpg"]
+    assert "fotos/assinatura-responsavel.png" not in texto
+    assert fake.deletes == []
+
+
+def test_unir_chaves_descarta_vazios_e_deduplica():
+    assert unir_chaves_registradas(["a", None, ""], iter(["a", "b"]), []) == {"a", "b"}
