@@ -2277,7 +2277,7 @@ Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro
 ```
 
 ### T126 · Diagnosticar e corrigir as duas falhas persistentes dos testes de legenda IA
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-26
 - **Papel:** Engenheiro Backend
 - **Depende:** —
