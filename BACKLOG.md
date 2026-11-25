@@ -2123,7 +2123,7 @@ Commit em Conventional Commits, ex.: fix(backend): RAG da legenda IA desligado p
 ```
 
 ### T119 · Assinatura de responsável deixa de aparecer como órfã e a chave passa a ser validada
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-20
 - **Papel:** Engenheiro Backend
 - **Depende:** —
