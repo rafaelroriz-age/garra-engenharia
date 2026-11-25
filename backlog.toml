@@ -35,7 +35,7 @@ regras_extras = [
   "Nunca faça push nem toque nas branches main_back, main_front, staging_back e staging_front.",
   "Ninguém vai intervir: não espere push, CI do GitHub nem aprovação. Se uma validação não puder rodar, registre no Doc e conclua o resto.",
   "MinIO no CI e nas imagens Docker ficou para ação humana (00_docs/backlog-auto/habilitar-minio.md): não altere nem crie tarefas para isso, e nunca apague imagens Docker (docker image prune / system prune).",
-  "Ao criar tarefas (planejamento), o arquivo indicado em doc deve constar também na lista toca, senão o backlog não valida.",
+  "Ao criar tarefas (planejamento), o campo toca é UMA string com caminhos separados por vírgula (nunca uma lista JSON) e inclui o arquivo indicado em doc, senão o backlog não valida.",
   "Este PC já ficou sem memória: rode builds, pytest e Playwright um de cada vez e derrube os containers descartáveis ao terminar.",
 ]
 
