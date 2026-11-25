@@ -180,6 +180,8 @@ Sem `--original`, o comando regera os dois templates a partir do `layout.json` v
 - **`PUT /api/v1/responsaveis/{id}` (T95):** só `auditor`, atualização parcial com `ResponsavelUpdate`; 409 se o `usuario_id` já pertence a outro Responsável.
 - **`POST /api/v1/responsaveis` (T103):** `usuario_id` inexistente → 422 e já vinculado a outro Responsável → 409 (Problem Details), com a mesma regra do `PUT`.
 - **`assinatura_storage_key` (T119; DEC-64 proposta):** no `POST` e no `PUT` (só quando a chave muda) precisa ter o formato `fotos/<uuid>.(jpg|png|webp)` e existir no storage, senão 422; `null` limpa. O relatório de órfãos a trata como vinculada.
+- **Storage sob demanda (T131):** `POST`/`PUT /responsaveis` só abrem o storage quando há chave de assinatura nova ([validacao-banco-t118-t119.md](../00_docs/backlog-auto/validacao-banco-t118-t119.md)).
+- **Instrução JSON da legenda IA (T128; DEC-67 proposta):** o adapter DeepSeek pede `legenda_tecnica` e o parser segue aceitando `legenda_sugerida`; o cache local não é invalidado pela mudança ([ia-instrucao-json-alinhada.md](../00_docs/backlog-auto/ia-instrucao-json-alinhada.md)).
 - **`PUT /api/v1/edificacoes/{id}` (T104):** `cidade`/`uf` ausentes no corpo são preservados; `null` ou vazio explícito os limpa. Os demais campos continuam substituídos (BL-08).
 - **`chamadas_ia.resposta` (T105):** o modelo usa `JSONB(none_as_null=True)`; falha, `cache_local` e sucesso sem resultado gravam SQL `NULL` (sem migration). Linhas antigas com JSON `null` continuam sem valer como acerto de cache.
 - **`cidade` e `uf` em Edificação (T97):** migration `d3e7a1c5f9b2` (rode `alembic upgrade head`); `local_emissao` das vistorias usa `cidade-uf` e cai no endereço quando faltam.

@@ -852,11 +852,11 @@ last_updated: 2026-11-25
 | Campo | Valor |
 |---|---|
 | **Data** | 2026-11-25 |
-| **Status** | Implementada na `main` local, aguardando aprovação do dono; testes com banco não rodados |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono; validada no PostgreSQL com storage falso pela T131 |
 | **Contexto** | A assinatura sobe por `/fotos/upload`, não é `Foto`, aparecia como órfã e não era validada (R-20). |
-| **Decisão proposta** | (1) Validar formato e existência no storage, sem exigir ausência de vínculo. (2) No `PUT`, validar só quando a chave muda; chaves antigas não são revalidadas. (3) O relatório de órfãos considera a chave como vinculada. |
+| **Decisão proposta** | (1) Validar formato e existência no storage, sem exigir ausência de vínculo. (2) No `PUT`, validar só quando a chave muda; chaves antigas não são revalidadas. (3) O relatório de órfãos considera a chave como vinculada. (4) Complemento (T131): o storage só é aberto quando há chave nova a validar; cadastro e edição sem assinatura não dependem dele. |
 | **Consequências** | Dados antigos não quebram, mas uma chave antiga inválida permanece até ser trocada. |
-| **Referência** | `00_docs/backlog-auto/T119-assinatura-storage-key.md` |
+| **Referência** | `00_docs/backlog-auto/T119-assinatura-storage-key.md`, `00_docs/backlog-auto/validacao-banco-t118-t119.md` |
 
 ---
 
@@ -883,3 +883,16 @@ last_updated: 2026-11-25
 | **Decisão proposta** | Aceitar ~38% e preservar as regras, em vez de cortar até o alvo. |
 | **Consequências** | Mais tokens de entrada por chamada que o planejado. Não autoriza ativar o prompt: falta a comparação no harness e a leitura do responsável técnico (R-18). |
 | **Referência** | `00_docs/backlog-auto/ia-prompt-compacto.md` |
+
+---
+
+## DEC-67 — Chave da legenda pedida pelo adapter DeepSeek (proposta de T128)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono; efeito na qualidade não medido |
+| **Contexto** | Os prompts original e compacto pedem `legenda_tecnica`, mas a instrução JSON do adapter, anexada depois, pedia `legenda_sugerida`. |
+| **Decisão proposta** | A instrução pede `legenda_tecnica`, informa que os exemplos usam `legenda_sugerida` com o mesmo sentido e lista os campos de apoio. Contrato, parser e few-shots não mudam. |
+| **Consequências** | O cache local não é invalidado: respostas antigas são servidas até o TTL. Em aberto para a rodada `live` (IA-07): trocar o alias nos few-shots e limpar o cache ao ativar o compacto. |
+| **Referência** | `00_docs/backlog-auto/ia-instrucao-json-alinhada.md` |

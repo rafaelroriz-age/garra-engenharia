@@ -1,5 +1,7 @@
 # E2E offline sem reaproveitar servidor (DEC-65 / T123)
 
+> Atualização (T129, 2026-11-25): as validações pendentes deste Doc **continuam pendentes**; ver [ci-e2e-configs-dedicados.md](ci-e2e-configs-dedicados.md) §3.
+
 Registro da tarefa de frontend que aplica a DEC-65 (`00_docs/projeto/decisoes.md`, proposta em T122).
 Contexto: `00_docs/backlog-auto/e2e-pos-upgrade.md` §3.3 e §7.
 
