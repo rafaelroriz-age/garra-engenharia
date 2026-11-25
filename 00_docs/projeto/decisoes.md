@@ -480,6 +480,7 @@ last_updated: 2026-11-25
 | **Contexto** | `npm audit` em `03_frontend`: 30 pacotes (2 críticos, 11 altos, 17 moderados); em produção (`--omit=dev`), 13 pacotes. O risco real concentra-se no `next` 14.2.35 (crítico, em runtime, sem correção em 14.x); `fabric` 6.9.1 e a cadeia `canvas`/`tar` têm exposição baixa/média. Ver [npm-audit.md](../backlog-auto/npm-audit.md). |
 | **Alternativas** | (a) só `npm audit fix` sem `--force`; (b) upgrade do Next para 15.5.28+ ou 16.x (provável React 19) e do fabric para 7.4.0; (c) `npm audit fix --force` (descartada: propõe downgrades inválidos de eslint e eslint-config-next). |
 | **Decisão proposta** | (1) Rodar `npm audit fix` sem `--force` nos 5 pacotes sem major (brace-expansion, js-yaml, nanoid, postcss-selector-parser, source-map-js). (2) Tratar o upgrade do Next como prioridade antes do próximo deploy de produção, em tarefa própria. (3) Fabric 7 junto ou depois, com teste do editor de fotos (RF-14). (4) Nunca usar `--force`. (5) Opcional: gate de CI com `npm audit --omit=dev --audit-level=critical`. |
+| **Atualização (T114, 2026-11-25)** | Itens (2) e (3) executados na `main` local: `next` 15.5.29 e `fabric` ^7.4.0 (DEC-62). O editor de fotos não foi verificado por E2E (R-29); `npm audit` não foi rodado de novo. |
 | **Consequências** | A T03 não alterou nenhum arquivo do frontend (só análise). Os upgrades majors exigem teste de todas as rotas e do editor de anotação. Risco associado: R-12. | **Atualização (T07, 2026-11-04):** o item 1 foi aplicado (`package-lock.json`, 19 pacotes, sem major): achados 30 → 26, produção 13 → 10. Exceção: a cópia `brace-expansion` 1.1.16 permanece (eslint 8 e cadeia fabric 6 → canvas) até os itens 2–4. Ver [npm-audit-fix.md](../backlog-auto/npm-audit-fix.md).
 | **Referência** | `00_docs/backlog-auto/npm-audit.md`, `03_frontend/package.json`, `03_frontend/Dockerfile.render` |
 
@@ -817,3 +818,16 @@ last_updated: 2026-11-25
 | **Consequências** | O deploy espera o CI inteiro; um job instável (E2E, Trivy) atrasa a publicação. Exige tarefa própria de DevOps. |
 | **Verificação (2026-11-25)** | Nos commits `fe6f406` e `4855e52` o CI falhou e o sync foi `skipped`; `origin/main_back` ficou em `e2fe2e5`. O caminho com CI verde ainda não foi observado. O `workflow_dispatch` não confere o CI. |
 | **Referência** | `00_docs/backlog-auto/golive-envio.md` |
+
+---
+
+## DEC-62 — Atualização de dependências e imagens para o scan Trivy passar (proposta de T114)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Itens (1) a (4) implementados em `6394ebf`, aguardando aprovação do dono; item (5) não aplicado |
+| **Contexto** | `docker-build-scan` nunca tinha rodado. Reproduzido localmente, o Trivy (HIGH/CRITICAL com correção disponível) achava 39 itens no backend e 49 no frontend, e a tag `0.24.0` da `trivy-action` não existia. |
+| **Decisão proposta** | (1) Corrigir os achados, sem `.trivyignore`: `pillow>=13,<14`, `next` 15.5.29, `fabric` ^7.4.0, imagem `node:24-alpine` com npm 12.2.3 e `npm ci`. (2) `apt-get upgrade` / `apk upgrade` nos Dockerfiles. (3) `trivy-action` fixada por SHA (0.35.0) e Trivy v0.69.3. (4) Next 15 no lugar do Next 14 da DEC-06. (5) Acrescentar ao job `e2e` os configs dedicados `sw` e `offline`; `modo-leitura` em tarefa própria. |
+| **Consequências** | Build menos reprodutível por causa dos upgrades de sistema. `next lint` está obsoleto e sai no Next 16. CI e Pages seguem em Node 20 (fim de vida) e a imagem usa Node 24. `Dockerfile.render` não recebeu o `apt-get upgrade` e não é escaneado (R-29). |
+| **Referência** | `00_docs/backlog-auto/golive-ci-e2e-trivy.md` |

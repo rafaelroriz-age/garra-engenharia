@@ -202,6 +202,7 @@ last_updated: 2026-11-25
 | **Descrição** | `npm audit` em `03_frontend`: 30 pacotes vulneráveis (2 críticos, 11 altos, 17 moderados); 13 em produção. O crítico relevante é `next` 14.2.35 (RCE em Image Optimization, DoS em Server Components, SSRF, cache poisoning), exposto no container `node:20-alpine`; a correção está só em 15.5.x/16.x (major, possível React 19). `fabric` 6.9.1 (XSS em exportação SVG) e a cadeia `canvas`/`tar` têm exposição baixa/média. Se `/_next/image` fica acessível: não determinado sem teste. |
 | **Probabilidade / Impacto** | Média / Alta |
 | **Atualização (T07, 2026-11-04)** | Item 1 da DEC-32 aplicado: achados 30 → 26 (produção 13 → 10), mas Next 14.2.35 crítico, fabric e `brace-expansion` 1.1.16 permanecem. Risco continua aberto. |
+| **Atualização (T114, 2026-11-25)** | Upgrade para Next 15.5.29 e Fabric 7 feito na `main` local, ainda não publicado (R-29). |
 | **Mitigação** | DEC-32 (proposta): `npm audit fix` sem `--force` nos 5 pacotes sem major; upgrade do Next antes do próximo deploy; fabric 7 com teste do editor (RF-14); nunca `--force`. |
 
 ### R-13 — Lacunas de validação no CRUD de Ocorrências
@@ -328,6 +329,7 @@ last_updated: 2026-11-25
 | **Descrição** | Última rodada completa em banco limpo: 865 passed, 24 failed, 7 skipped, 4 xfailed. Houve correções depois e a suíte não foi rodada inteira de novo (falta de memória); esperam-se cerca de 19 falhas (16 de ordem/event loop, 2 do volume do container, 1 de versão do zlib). O CI usa `--maxfail=1` e pode parar na primeira. `garra_engenharia_test` está poluído. |
 | **Atualização (T113, 2026-11-24)** | Causas do CI vermelho corrigidas na `main` local (migrations e MinIO no job, `NullPool`, vetor de snapshot, foto truncada). Reprodução do CI em Linux: 897 passed, 3 skipped, 4 xfailed, 0 falhas; substitui os números acima. Segue aberto: nada rodou no GitHub Actions, e `docker-build-scan` (Trivy) e `e2e` não foram verificados. |
 | **Atualização (fechamento, 2026-11-25)** | **Gatilho atingido:** a `main` foi enviada e o CI de `4855e52` falhou no job de backend, passo «Subir MinIO e criar o bucket»; os testes não chegaram a rodar no Actions; E2E e Trivy foram pulados. MinIO é ação humana (`00_docs/backlog-auto/habilitar-minio.md`). T114 em andamento. |
+| **Atualização (T114, 2026-11-25)** | `docker-build-scan` reproduzido (0 achados após as correções); `e2e` só em parte (7 ok, 1 falha corrigida sem rerodar). `pytest` com Pillow 13 em banco compartilhado: 881 passed, 10 failed, 3 errors, falhas atribuídas ao ambiente; a rodada em banco limpo foi morta por falta de memória. Nada do T114 está na origem: em 2026-11-25 `origin/main` segue em `4855e52` e `origin/main_back` em `e2fe2e5`. Com o passo do MinIO falhando no job de backend, `docker-build-scan` e `e2e` continuam sem rodar no GitHub Actions. |
 | **Probabilidade / Impacto** | Alta / Média |
 | **Mitigação** | Corrigir o event loop entre módulos (engine por loop ou `NullPool` nos testes), comparar o texto decifrado no vetor de `test_snapshot`, recriar o banco de teste e acompanhar o CI na T113. |
 | **Gatilho de escalada** | CI vermelho após o envio da `main` |
@@ -356,3 +358,14 @@ last_updated: 2026-11-25
 | **Mitigação** | Disparar o sync só após CI verde (`workflow_run`, DEC-61 proposta). Até lá, conferir o CI e o `GET /health` logo após o envio. Não tratar a T113 como concluída até `origin/main_back` conter a `main`. |
 | **Gatilho de escalada** | CI vermelho num commit já presente em `main_back` |
 | **Responsável** | Engenheiro DevOps |
+
+### R-29 — Upgrade do frontend e imagens validado só em parte
+
+| Campo | Valor |
+|---|---|
+| **Origem** | T114 (2026-11-25), em [golive-ci-e2e-trivy.md](../backlog-auto/golive-ci-e2e-trivy.md) |
+| **Descrição** | Next 14 → 15.5.29 e Fabric 6 → 7 passaram em lint, build, 23 unitários e 7 E2E. Não rodaram: `legenda-ia*`, `ltip`, `portal`, `portal-perfil`, `relatorio`, `rfo`, `visitas-ocorrencias`. `fotos-upload` falhou e a correção do editor (RF-14) não foi verificada por E2E. `Dockerfile.render`, usado em produção, não é escaneado pelo CI, não recebeu o `apt-get upgrade` e não foi construído com o Pillow 13. O `deploy-pages.yml` não espera o CI (R-28). |
+| **Probabilidade / Impacto** | Média / Alta |
+| **Mitigação** | Rodar a suíte E2E completa antes de enviar a `main`; testar o editor de fotos abrindo duas vezes seguidas; construir e escanear `Dockerfile.render` em tarefa própria. |
+| **Gatilho de escalada** | Falha no job `e2e`, erro ao salvar marcação em foto ou build do Render quebrado |
+| **Responsável** | Engenheiro Frontend + DevOps |
