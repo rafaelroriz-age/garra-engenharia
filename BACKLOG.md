@@ -2296,7 +2296,7 @@ Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro
 ## Bloco J — Validações pendentes dos lotes T118–T127
 
 ### T128 · Alinhar a instrução JSON do adapter DeepSeek com o prompt compacto e ignorar os resumos do harness
-- **Status:** doing
+- **Status:** done
 - **Origem:** DEC-66
 - **Papel:** Engenheiro Backend
 - **Depende:** —
