@@ -80,7 +80,7 @@ npm run lint    # ESLint
 
 ## PWA / Service Worker (T77, DEC-26)
 
-E2E offline (T101): `npx playwright test -c playwright.offline.config.ts` (a partir de `03_frontend/`) faz o build de produção, serve `out/` com `e2e/servir-out.mjs` e roda `e2e/offline-dec26.spec.ts` (leitura do cache e escrita sem rede com erro explícito, sem fila local). API mockada; fora do CI. Doc: [e2e-offline-dec26.md](../00_docs/backlog-auto/e2e-offline-dec26.md).
+E2E offline (T101): `npx playwright test -c playwright.offline.config.ts` (a partir de `03_frontend/`) faz o build de produção, serve `out/` com `e2e/build-e-servir.mjs` (T123, DEC-65: não reaproveita servidor; a porta 3120, ou `E2E_OFFLINE_PORTA`, precisa estar livre) e roda `e2e/offline-dec26.spec.ts` (leitura do cache e escrita sem rede com erro explícito, sem fila local). API mockada; no job `e2e` do CI desde a T125, ainda sem execução registrada. Doc: [e2e-offline-dec26.md](../00_docs/backlog-auto/e2e-offline-dec26.md).
 
 Edificação (T98, DEC-50): o formulário envia `cidade` e `uf` (UF com 2 letras, em maiúsculas); lista e detalhe exibem. Tela de relatório (T100, BL-38): `emissao-versoes.tsx` avisa quando `fotos_ia_em_rascunho` vem preenchido.
 
@@ -147,7 +147,7 @@ npm run test:e2e:report                       # abre o último relatório HTML
 
 Variáveis opcionais (default já apontam para o `docker-compose.yml` local): `E2E_BASE_URL` (frontend, default `http://localhost:3000`) e `E2E_API_BASE_URL` (backend, default `http://localhost:8000/api/v1`).
 
-Dependências e imagem (T114, DEC-62 proposta): `next` 15.5.29, `fabric` 7, imagem `node:24-alpine` com `npm ci`. O config padrão ignora `modo-leitura-dec57`, `offline-dec26` e `sw-basepath`, que rodam só com `playwright.{modo-leitura,offline,sw}.config.ts` e não fazem parte do CI. Depois do upgrade, a suíte inteira e os 3 configs dedicados passaram localmente (T122, ainda sem execução no CI); configs, stack isolada e cuidados em [e2e/README.md](e2e/README.md). `next lint` está obsoleto. Detalhes: [golive-ci-e2e-trivy.md](../00_docs/backlog-auto/golive-ci-e2e-trivy.md).
+Dependências e imagem (T114, DEC-62 proposta): `next` 15.5.29, `fabric` 7, imagem `node:24-alpine` com `npm ci`. O config padrão ignora `modo-leitura-dec57`, `offline-dec26` e `sw-basepath`, que rodam só com `playwright.{modo-leitura,offline,sw}.config.ts`. Desde a T125, `sw` e `offline` também estão no job `e2e` do CI (sem execução registrada); `modo-leitura` segue fora. Depois do upgrade, a suíte inteira e os 3 configs dedicados passaram localmente (T122, ainda sem execução no CI); configs, stack isolada e cuidados em [e2e/README.md](e2e/README.md). `next lint` está obsoleto. Detalhes: [golive-ci-e2e-trivy.md](../00_docs/backlog-auto/golive-ci-e2e-trivy.md).
 
 ### O que cada teste cobre
 

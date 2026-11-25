@@ -865,8 +865,21 @@ last_updated: 2026-11-25
 | Campo | Valor |
 |---|---|
 | **Data** | 2026-11-25 |
-| **Status** | Proposta, não aplicada |
+| **Status** | Implementada na `main` local (T123), aguardando aprovação do dono; validação parcial (segunda execução, `lint` e `build` isolado não rodados) |
 | **Contexto** | `reuseExistingServer: !process.env.CI` em `playwright.offline.config.ts` reaproveitou um servidor de outro worktree, e no Windows o `webServer` com `&&` não é encerrado. |
 | **Decisão proposta** | `reuseExistingServer: false`, ou um script Node único que faça o build e sirva. |
 | **Consequências** | Execução local mais lenta, porém sem falso verde contra build alheio. Exige tarefa de frontend. |
-| **Referência** | `00_docs/backlog-auto/e2e-pos-upgrade.md` |
+| **Referência** | `00_docs/backlog-auto/e2e-pos-upgrade.md`, `00_docs/backlog-auto/e2e-offline-servidor.md` |
+
+---
+
+## DEC-66 — Tamanho do prompt compacto de `legenda_foto` (proposta de T124)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Proposta, aguardando aprovação do dono |
+| **Contexto** | O alvo da T66 era ≤35% do original. O compacto ficou em 38,1% (≈2.673 tokens estimados por caracteres ÷ 3,5) depois de restaurar regras que tinham sido resumidas demais. |
+| **Decisão proposta** | Aceitar ~38% e preservar as regras, em vez de cortar até o alvo. |
+| **Consequências** | Mais tokens de entrada por chamada que o planejado. Não autoriza ativar o prompt: falta a comparação no harness e a leitura do responsável técnico (R-18). |
+| **Referência** | `00_docs/backlog-auto/ia-prompt-compacto.md` |
