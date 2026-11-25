@@ -1424,7 +1424,7 @@ Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro
 ```
 
 ### T127 · Completar a T67: extrator, golden set de legendas e testes do harness de avaliação
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-18
 - **Papel:** Engenheiro Backend
 - **Depende:** —
