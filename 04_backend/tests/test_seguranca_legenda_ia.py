@@ -17,8 +17,16 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.deps import get_limitador_legenda_ia
+from app.core.config import get_settings
 from app.main import app
-from app.services.legenda_ia import LegendaIAResultado, get_legenda_ia_client
+from app.services.legenda_ia import (
+    FakeLegendaIAClient,
+    LegendaIAResultado,
+    get_legenda_ia_client,
+    obter_cliente_provedor,
+)
+from app.services.legenda_ia.limites import LimitadorLegendaIA, construir_regras
 from app.services.storage import get_storage_client
 
 # Reaproveita fixtures e helpers do arquivo de endpoints (banco, MinIO, usuários por papel).
@@ -48,6 +56,25 @@ class _ClienteLongo:
 class _ClienteQuebrado:
     async def gerar_legenda(self, contexto, prompt, imagem=None):
         raise RuntimeError("401 invalid api key sk-SEGREDO-DO-PROVEDOR")
+
+
+@pytest.fixture
+def provedor_protegido():
+    """Troca só o provedor, mantendo o limite de taxa e o saneamento de `get_legenda_ia_client`.
+
+    O limitador é novo a cada teste, com as regras da configuração e relógio parado (a janela não
+    vence no meio de uma execução lenta).
+    """
+    limitador = LimitadorLegendaIA(construir_regras(get_settings()), relogio=lambda: 0.0)
+
+    def _usar(cliente):
+        app.dependency_overrides[obter_cliente_provedor] = lambda: cliente
+        app.dependency_overrides[get_limitador_legenda_ia] = lambda: limitador
+        return cliente
+
+    yield _usar
+    app.dependency_overrides.pop(obter_cliente_provedor, None)
+    app.dependency_overrides.pop(get_limitador_legenda_ia, None)
 
 
 # --- Controles que funcionam (regressão) ------------------------------------------------------
@@ -156,13 +183,23 @@ def test_erro_de_arquivo_ausente_nao_expoe_storage_key(usuarios, prompt_ativo, f
 # --- Lacunas demonstradas (xfail strict = comportamento correto ainda não implementado) --------
 
 
-@pytest.mark.xfail(strict=True, reason="SEG-IA-01: sem limite de taxa/custo em /legenda-ia/gerar")
-def test_gerar_tem_limite_de_taxa_por_usuario(usuarios, prompt_ativo, fake_ia, criar_foto):
-    foto_id = _nova_foto(criar_foto)
+def test_gerar_tem_limite_de_taxa_por_usuario(usuarios, prompt_ativo, criar_foto, provedor_protegido):
+    fake = provedor_protegido(FakeLegendaIAClient())
+    settings = get_settings()
+    # Fotos suficientes para nenhuma estourar o limite por foto: o 429 só pode ser o do usuário.
+    fotos = [
+        _nova_foto(criar_foto) for _ in range(-(-40 // settings.legenda_ia_limite_por_foto))
+    ]
 
-    codigos = [_gerar(foto_id, usuarios["auxiliar"], {"legenda_bruta": f"t{i}"}).status_code for i in range(40)]
+    codigos = [
+        _gerar(fotos[i % len(fotos)], usuarios["auxiliar"], {"legenda_bruta": f"t{i}"}).status_code
+        for i in range(40)
+    ]
 
     assert 429 in codigos, "40 gerações seguidas (40 chamadas pagas ao LLM) não foram limitadas"
+    limite = settings.legenda_ia_limite_por_usuario
+    assert codigos == [200] * limite + [429] * (40 - limite)
+    assert fake.chamadas == limite, "requisição recusada não pode chegar ao provedor"
 
 
 def test_regerar_apos_aprovar_limpa_aprovacao_anterior(usuarios, prompt_ativo, fake_ia, criar_foto):
@@ -191,14 +228,12 @@ def test_editar_legenda_aprovada_nao_atribui_edicao_ao_aprovador_anterior(
     assert reprovada or reatribuida
 
 
-@pytest.mark.xfail(strict=True, reason="SEG-IA-04: sugestão do LLM acima de 500 caracteres burla o limite da legenda")
-def test_sugestao_longa_do_llm_nao_burla_limite_da_legenda(usuarios, prompt_ativo, criar_foto):
+def test_sugestao_longa_do_llm_nao_burla_limite_da_legenda(
+    usuarios, prompt_ativo, criar_foto, provedor_protegido
+):
     foto_id = _nova_foto(criar_foto)
-    app.dependency_overrides[get_legenda_ia_client] = lambda: _ClienteLongo()
-    try:
-        gerada = _gerar(foto_id, usuarios["auditor"], {"legenda_bruta": "x"})
-    finally:
-        app.dependency_overrides.pop(get_legenda_ia_client, None)
+    provedor_protegido(_ClienteLongo())
+    gerada = _gerar(foto_id, usuarios["auditor"], {"legenda_bruta": "x"})
     assert gerada.status_code in (200, 422, 502)
 
     aprovada = _put(foto_id, usuarios["auditor"], {"aprovar_legenda_ia": True})
@@ -206,6 +241,7 @@ def test_sugestao_longa_do_llm_nao_burla_limite_da_legenda(usuarios, prompt_ativ
     legenda = aprovada.json().get("legenda") if aprovada.status_code == 200 else None
     assert legenda is None or len(legenda) <= 500
     if gerada.status_code == 200:
+        assert len(gerada.json()["legenda_ia_sugerida"]) <= 500
         assert len(gerada.json()["alertas_ia"]) <= 50
 
 
