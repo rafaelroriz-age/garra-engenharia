@@ -2290,3 +2290,82 @@ Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro
 ```text
 Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro Backend (.github/agents/backend.agent.md). Contexto: R-26 em 00_docs/projeto/riscos.md e 00_docs/backlog-auto/dockerfile-render-trivy.md (perto da linha 90). Persistem duas falhas: `test_legenda_ia_endpoints.py::test_gerar_escreve_apenas_campos_de_sugestao` (resposta 200, mas `fake_ia.chamadas == 0`; hipótese NÃO verificada: o cache local por hash da tabela `chamadas_ia` reaproveita sugestão gravada por execução anterior) e `test_seguranca_legenda_ia.py::test_erro_do_provedor_nao_vaza_detalhe_nem_grava_sugestao` (causa não determinada). Reproduza em um banco NOVO e descartável criado por você no PostgreSQL de 05_infra/docker-compose.yml (localhost:5433), via POSTGRES_DB e `alembic upgrade head`; não limpe nem apague bancos existentes. Rode cada teste isolado, repetido e junto dos arquivos. Os testes podem exigir storage: veja como o conftest o configura; se uma dependência não estiver disponível, registre em vez de inventar resultado. Corrija a causa: se for contaminação, isole o teste (ex.: conteúdo de imagem único ou cache desligado no teste); se for defeito do produto (ex.: detalhe do provedor vazando na resposta, ou cache servindo sugestão a outra foto/usuário indevidamente), corrija o código em app/services com teste e registre como achado de segurança. Não afrouxe asserções nem use skip/xfail para ficar verde. A partir de 04_backend: `pytest tests/test_legenda_ia_endpoints.py tests/test_seguranca_legenda_ia.py` e `ruff check .`. Não altere o CI nem nada de MinIO; derrube containers descartáveis ao terminar e nunca apague imagens. Registre em 00_docs/backlog-auto/legenda-ia-testes-persistentes.md. Não edite 00_docs/projeto/* nem BACKLOG.md; não faça push. Commit: `fix(backend): falhas persistentes dos testes de legenda IA (BL-34)` com rodapé `Refs BL-34`.
 ```
+
+---
+
+## Bloco J — Validações pendentes dos lotes T118–T127
+
+### T128 · Alinhar a instrução JSON do adapter DeepSeek com o prompt compacto e ignorar os resumos do harness
+- **Status:** todo
+- **Origem:** DEC-66
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/app/services/legenda_ia/deepseek.py, 04_backend/tests/test_deepseek_instrucao_json.py, .gitignore, 00_docs/backlog-auto/ia-instrucao-json-alinhada.md
+- **Doc:** 00_docs/backlog-auto/ia-instrucao-json-alinhada.md
+- **Pronto:** A instrução JSON anexada ao system não contradiz o prompt compacto nem o original quanto ao nome da chave da legenda; um teste sem rede e sem banco prova que o adapter aceita `legenda_tecnica` e `legenda_sugerida` e que a instrução é compatível com os dois prompts; `git check-ignore` confirma que 04_backend/tests/fixtures/ia/resumos/ é ignorada; os testes novos e os testes sem banco do adapter DeepSeek passam; `ruff check .` em 04_backend sai limpo.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro Backend (.github/agents/backend.agent.md). Contexto: leia a DEC-66 em 00_docs/projeto/decisoes.md, a seção 'Antes de ativar o prompt' de 00_docs/backlog-auto/ia-prompt-compacto.md e a parte final de 00_docs/backlog-auto/ia-avaliacao-harness.md. Problema: o prompt compacto de `legenda_foto` pede a chave `legenda_tecnica`, mas `_INSTRUCAO_JSON` em 04_backend/app/services/legenda_ia/deepseek.py (anexada depois do prompt) pede `legenda_sugerida`, e não cita `termos_preservados` nem `necessita_revisao_profissional`. O parser já aceita as duas chaves e os few-shots usam `legenda_sugerida`. Faça: (1) leia o prompt original, o compacto (localize pelo seed_prompt_legenda.py) e o parser; (2) ajuste a instrução para não contradizer nenhum dos dois prompts, com a menor mudança possível e mantendo o texto fixo (prefixo cacheável do `system`); não mude o contrato `LegendaIAResultado`, não edite o texto do prompt do cliente e não ative prompt algum; (3) verifique se o cache local de legendas ou o hash do prompt dependem dessa instrução e registre o efeito; (4) crie 04_backend/tests/test_deepseek_instrucao_json.py, sem rede e sem banco; (5) acrescente `04_backend/tests/fixtures/ia/resumos/` ao .gitignore da raiz. Nenhuma chamada real à DeepSeek. A partir de 04_backend: rode o teste novo, os testes existentes do adapter que não exigem banco e `ruff check .`. Registre em 00_docs/backlog-auto/ia-instrucao-json-alinhada.md, deixando claro que o efeito na qualidade da legenda NÃO foi medido. Não edite 00_docs/projeto/* nem BACKLOG.md; nunca commite .env ou chaves; não faça push. Commit: `fix(backend): alinha instrução JSON do adapter com o prompt compacto (BL-34)` com rodapé `Refs BL-34`.
+```
+
+### T129 · Validar localmente os E2E de Service Worker e offline e escrever o Doc que a T125 não entregou
+- **Status:** todo
+- **Origem:** T125
+- **Papel:** Engenheiro DevOps
+- **Depende:** T125
+- **Ambiente:** offline
+- **Dificuldade:** baixa
+- **Toca:** 03_frontend/playwright.sw.config.ts, 03_frontend/playwright.offline.config.ts, 03_frontend/e2e/build-e-servir.mjs, .github/workflows/ci.yml, 00_docs/backlog-auto/ci-e2e-configs-dedicados.md
+- **Doc:** 00_docs/backlog-auto/ci-e2e-configs-dedicados.md
+- **Pronto:** Com CI=1, `playwright.sw.config.ts` passa uma vez e `playwright.offline.config.ts` passa duas vezes seguidas, com a porta livre entre as rodadas; `npm run lint` e `npm run build` passam; o YAML do ci.yml é parseado sem erro; o Doc existe com as saídas reais e declara que nada foi executado no GitHub Actions. O que não puder rodar fica registrado como não executado.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro DevOps (.github/agents/devops.agent.md). Contexto: a T125 acrescentou ao job `e2e` de .github/workflows/ci.yml os passos que rodam playwright.sw.config.ts e playwright.offline.config.ts, mas não criou o Doc 00_docs/backlog-auto/ci-e2e-configs-dedicados.md nem registrou execução; a T123 (DEC-65) só teve validação parcial. Leia 00_docs/backlog-auto/e2e-offline-servidor.md e e2e-pos-upgrade.md. A partir de 03_frontend, com CI=1 e as mesmas variáveis de ambiente que o ci.yml define nesses passos, rode um de cada vez (o PC tem pouca memória): `npx playwright test -c playwright.sw.config.ts`; `npx playwright test -c playwright.offline.config.ts` duas vezes seguidas, conferindo que a porta fica livre entre elas; depois `npm run lint` e `npm run build`. Não mate processos que você não iniciou: se a porta 3120 estiver ocupada por outro, use E2E_OFFLINE_PORTA e registre. Se algo falhar por defeito do config, do script de servir ou do passo do CI, corrija o mínimo; não desative testes nem use skip. Não altere passos de MinIO nem outros jobs. Confira o parse do YAML. Escreva o Doc com comandos, saídas, o que mudou e o aviso de que o CI não foi executado no GitHub. Não edite 00_docs/projeto/* nem BACKLOG.md; não faça push. Commit: `ci: valida E2E de Service Worker e offline (DEC-62)` com rodapé `Refs DEC-62`.
+```
+
+### T130 · Rodar os testes de legenda IA depois da correção de cache da T126
+- **Status:** todo
+- **Origem:** T126
+- **Papel:** Engenheiro Backend
+- **Depende:** T126
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/tests/test_legenda_ia_endpoints.py, 04_backend/tests/test_seguranca_legenda_ia.py, 04_backend/tests/test_legenda_ia_aprovacao.py, 04_backend/app/services/foto_service.py, 00_docs/backlog-auto/legenda-ia-testes-validacao.md
+- **Doc:** 00_docs/backlog-auto/legenda-ia-testes-validacao.md
+- **Pronto:** test_legenda_ia_endpoints.py, test_seguranca_legenda_ia.py e test_legenda_ia_aprovacao.py passam (xfails existentes permitidos) duas vezes seguidas sobre o mesmo banco; `ruff check .` limpo; o Doc traz as contagens reais. Se o PostgreSQL ou o storage não estiverem disponíveis, o Doc registra que não rodou.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro Backend (.github/agents/backend.agent.md). Contexto: a T126 corrigiu na fixture uma contaminação do cache local de legendas entre execuções, mas o `pytest` depois da correção não terminou por falta de memória. Leia 00_docs/backlog-auto/legenda-ia-testes-persistentes.md (traz os comandos) e R-26 em 00_docs/projeto/riscos.md. Use o PostgreSQL de 05_infra/docker-compose.yml (localhost:5433) e o banco `garra_t126_legenda`, mantido para essa validação; se não existir, crie um banco descartável novo e rode `alembic upgrade head`. Veja como o conftest configura o storage. A partir de 04_backend, um arquivo por vez (pouca memória), rode tests/test_legenda_ia_endpoints.py, tests/test_seguranca_legenda_ia.py e tests/test_legenda_ia_aprovacao.py, e repita os três sobre o mesmo banco. Se houver falha, determine a causa: defeito de teste, corrija o teste; defeito de produto, corrija em app/services com teste. Não afrouxe asserções nem use skip/xfail para ficar verde. Rode `ruff check .`. Só se tudo passar, remova o banco `garra_t126_legenda` (ou o que você criou); não toque em outros bancos. Derrube containers que você subiu e nunca apague imagens. Registre em 00_docs/backlog-auto/legenda-ia-testes-validacao.md. Não edite 00_docs/projeto/* nem BACKLOG.md; não altere CI nem MinIO; não faça push. Commit: `test(backend): valida testes de legenda IA após correção de cache (BL-34)` com rodapé `Refs BL-34`.
+```
+
+### T131 · Validar contra o PostgreSQL a assinatura de responsável (T119) e o RAG desligado por padrão (T118)
+- **Status:** todo
+- **Origem:** T119
+- **Papel:** Engenheiro Backend
+- **Depende:** T130
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/tests/, 04_backend/app/api/v1/responsaveis.py, 04_backend/app/scripts/relatorio_orfaos.py, 04_backend/app/services/legenda_ia/recuperacao.py, 00_docs/backlog-auto/validacao-banco-t118-t119.md
+- **Doc:** 00_docs/backlog-auto/validacao-banco-t118-t119.md
+- **Pronto:** Os testes de API de responsáveis (incluindo o 422 de assinatura_storage_key em POST e PUT), os do relatório de órfãos e os de recuperação/RAG passam em banco descartável recém-migrado; `ruff check .` limpo; o Doc lista os comandos e as contagens reais, ou registra o que não pôde rodar.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro Backend (.github/agents/backend.agent.md). Contexto: a T118 (LEGENDA_IA_RAG_ATIVO=false por padrão, DEC-63) e a T119 (validação de assinatura_storage_key e assinatura fora dos órfãos, DEC-64) nunca foram validadas contra o PostgreSQL. Leia DEC-63 e DEC-64 em 00_docs/projeto/decisoes.md, 00_docs/backlog-auto/ia-rag-desligado-padrao.md e 00_docs/backlog-auto/T119-assinatura-storage-key.md. Crie um banco descartável próprio no PostgreSQL de 05_infra/docker-compose.yml (localhost:5433), aplique `alembic upgrade head` e, a partir de 04_backend, rode um arquivo por vez (pouca memória) os testes de responsáveis, do relatório de órfãos e de recuperação/RAG citados nos dois Docs (a T118 teve 8 passed, 1 failed, 4 errors de conexão). Se faltar cobertura de API para o 422 em POST e PUT ou para o padrão desligado do RAG, acrescente testes. Falha por defeito de teste: corrija o teste; por defeito de produto: corrija o código com teste. Não use skip/xfail para ficar verde e não mude o padrão `false` do RAG. Rode `ruff check .`. Remova só o banco que você criou, derrube containers que subiu e nunca apague imagens. Registre em 00_docs/backlog-auto/validacao-banco-t118-t119.md. Não edite 00_docs/projeto/* nem BACKLOG.md; não altere CI nem MinIO; não faça push. Commit: `test(backend): valida no banco a assinatura de responsável e o RAG desligado (BL-34)` com rodapé `Refs BL-34`.
+```
+
+### T132 · Reativar o skip desatualizado dos testes de unicidade de relatório
+- **Status:** todo
+- **Origem:** R-21
+- **Papel:** Engenheiro Backend
+- **Depende:** T131
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/tests/test_relatorio_unicidade.py, 04_backend/app/services/relatorio_service.py, 00_docs/backlog-auto/relatorio-unicidade-skip.md
+- **Doc:** 00_docs/backlog-auto/relatorio-unicidade-skip.md
+- **Pronto:** test_relatorio_unicidade.py não tem mais o skip com a justificativa de que `emitir_rfo` não existe; o arquivo passa sem erro de teardown (MissingGreenlet) em banco descartável recém-migrado, duas vezes seguidas; `ruff check .` limpo; o Doc registra as contagens reais.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro Backend (.github/agents/backend.agent.md). Contexto: o primeiro R-21 de 00_docs/projeto/riscos.md ('Testes antigos falhando na suíte completa') cita skips desatualizados e um erro de teardown (MissingGreenlet) em 04_backend/tests/test_relatorio_unicidade.py. Nesse arquivo, perto da linha 63, há um `pytest.mark.skip` dizendo que `emitir_rfo` (app/services/relatorio_service.py) não existe; confirme no código atual qual é a função de emissão. Leia 00_docs/backlog-auto/relatorio-unicidade.md e DEC-48 em 00_docs/projeto/decisoes.md. Remova o skip e adapte o teste à API atual de emissão, mantendo a intenção (duas emissões não podem gerar a mesma versão para (inspecao_id, tipo)); gerador de PDF e storage podem ser substituídos por fakes. Se o teste revelar defeito real em relatorio_service.py, corrija com o mínimo de mudança. Use um banco descartável próprio no PostgreSQL de 05_infra/docker-compose.yml (localhost:5433) com `alembic upgrade head`; não toque no banco `garra_engenharia` nem apague as linhas BENCH-01 dele (exige aval do dono). A partir de 04_backend: `pytest tests/test_relatorio_unicidade.py` duas vezes e `ruff check .`. Remova só o banco que você criou, derrube containers que subiu e nunca apague imagens. Registre em 00_docs/backlog-auto/relatorio-unicidade-skip.md. Não edite 00_docs/projeto/* nem BACKLOG.md; não faça push. Commit: `test(backend): reativa testes de unicidade de relatório (BL-13)` com rodapé `Refs BL-13`.
+```
