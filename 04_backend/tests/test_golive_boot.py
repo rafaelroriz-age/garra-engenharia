@@ -7,6 +7,8 @@ campo `storage` do `/health`. Nenhum teste aqui toca o banco.
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
+from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.pool import NullPool
 
 import app.core.bootstrap as bootstrap
 import app.main as main_mod
@@ -14,6 +16,18 @@ from app.core.config import SENHA_ADMIN_PADRAO_DEV, Settings
 from app.scripts import seed_admin
 
 JWT_FORTE = "x" * 48
+
+
+@pytest.fixture(autouse=True)
+def _health_sem_pool_entre_loops(monkeypatch):
+    """O `/health` usa o engine global de `app.core.database`, com pool. Cada `TestClient` sem
+    `with` roda suas requisições numa event loop nova; uma conexão do pool aberta numa loop e
+    fechada em outra deixava `Connection._cancel` nunca aguardada (RuntimeWarning). Aqui o
+    `/health` usa um engine `NullPool` por teste, que abre e fecha a conexão na própria requisição.
+    """
+    engine_teste = create_async_engine(main_mod.settings.database_url, poolclass=NullPool, future=True)
+    monkeypatch.setattr(main_mod, "engine", engine_teste)
+    yield
 
 
 def _prod(**extra) -> Settings:
