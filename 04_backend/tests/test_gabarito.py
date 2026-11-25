@@ -4,14 +4,19 @@ Valida o parser de `RFO_INSPECAO.md` (sem banco de dados), o seed idempotente
 contra o PostgreSQL real e os endpoints de dados mestre de
 `00_docs/arquitetura.md` Seção 4.
 """
+import asyncio
+import uuid
+
 import pytest_asyncio
 from fastapi.testclient import TestClient
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.main import app
+from app.models import SistemaPredial
 from app.scripts.rfo_gabarito_parser import build_gabarito
 from app.scripts.seed_gabarito import seed_gabarito
 
@@ -79,16 +84,58 @@ def test_parse_gabarito_tipos_anomalia_falha_e_localizacoes():
     assert len(gabarito["localizacoes"]) == 47
 
 
+def _verificar_sistemas_do_gabarito(body: list[dict]) -> None:
+    """Exige os 15 sistemas do gabarito com subsistemas; ignora os demais da tabela.
+
+    A tabela `sistemas_prediais` é compartilhada pelos testes: resíduo de outros
+    arquivos (ex.: fixtures que não limpam) não pode quebrar este teste (ver
+    00_docs/backlog-auto/testes-fragilidades-gabarito-rfo.md, item 1).
+    """
+    por_nome = {sistema["nome"]: sistema for sistema in body}
+    esperados = build_gabarito()["sistemas"]
+    assert len(esperados) == 15
+    for nome in esperados:
+        assert nome in por_nome, f"sistema do gabarito ausente no endpoint: {nome}"
+        assert isinstance(por_nome[nome]["subsistemas"], list)
+        assert len(por_nome[nome]["subsistemas"]) > 0, f"sistema do gabarito sem subsistemas: {nome}"
+
+
 def test_endpoint_sistemas_prediais_lista_15_com_subsistemas():
     response = client.get("/api/v1/sistemas-prediais")
 
     assert response.status_code == 200
-    body = response.json()
-    assert len(body) == 15
-    for sistema in body:
-        assert sistema["nome"]
-        assert isinstance(sistema["subsistemas"], list)
-        assert len(sistema["subsistemas"]) > 0
+    _verificar_sistemas_do_gabarito(response.json())
+
+
+async def _inserir_sistema(nome: str, ordem: int) -> None:
+    async with _TestSessionLocal() as session:
+        session.add(SistemaPredial(nome=nome, ordem=ordem))
+        await session.commit()
+
+
+async def _remover_sistema(nome: str) -> None:
+    async with _TestSessionLocal() as session:
+        await session.execute(delete(SistemaPredial).where(SistemaPredial.nome == nome))
+        await session.commit()
+
+
+def test_endpoint_sistemas_prediais_ignora_sistema_extra_criado_e_removido_pelo_teste():
+    """Prova: um sistema extra criado pelo teste não quebra a verificação dos 15 do gabarito,
+    e é removido pelo próprio teste ao final (sem apagar dados preexistentes)."""
+    nome_extra = f"Sistema extra teste {uuid.uuid4()}"
+    asyncio.run(_inserir_sistema(nome_extra, 977))
+    try:
+        response = client.get("/api/v1/sistemas-prediais")
+        assert response.status_code == 200
+        body = response.json()
+        assert nome_extra in [sistema["nome"] for sistema in body]
+        _verificar_sistemas_do_gabarito(body)
+    finally:
+        asyncio.run(_remover_sistema(nome_extra))
+
+    response = client.get("/api/v1/sistemas-prediais")
+    assert response.status_code == 200
+    assert nome_extra not in [sistema["nome"] for sistema in response.json()]
 
 
 def test_endpoint_tipos_anomalia_lista_6():
