@@ -2192,7 +2192,7 @@ Commit: ci: ... ou fix(backend): ... com rodapé 'Refs R-29'. Não faça push.
 ```
 
 ### T122 · Rodar a suíte E2E que ficou sem execução após o Next 15 e o Fabric 7 e corrigir as falhas
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-29
 - **Papel:** Engenheiro Frontend
 - **Depende:** T120
