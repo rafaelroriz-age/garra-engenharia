@@ -52,9 +52,12 @@ _STATUS_COM_ALERTA = {
 }
 # Instrução fixa (parte do prefixo cacheável do `system`); aceita as chaves do prompt do cliente.
 _INSTRUCAO_JSON = (
-    'Responda somente com um objeto JSON: {"legenda_sugerida": string, '
-    '"alertas": [string], "pendencias": [string], "nivel_certeza": string, '
-    '"status_validacao": string}.'
+    "Responda somente com um objeto JSON, sem texto fora dele, com os campos definidos no prompt. "
+    'A legenda vai em "legenda_tecnica" (os exemplos de resposta usam "legenda_sugerida", '
+    "com o mesmo sentido). Campos de apoio: "
+    '{"nivel_certeza": string, "status_validacao": string, "alertas": [string], '
+    '"pendencias": [string], "termos_preservados": [string], '
+    '"necessita_revisao_profissional": boolean}.'
 )
 _CHAVES_USO = ("prompt_tokens", "prompt_cache_hit_tokens", "prompt_cache_miss_tokens", "completion_tokens")
 
