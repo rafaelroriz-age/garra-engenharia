@@ -28,8 +28,30 @@ from app.models import (
     VisitaMedicao,
 )
 from app.models.usuario import Usuario
-from app.services.report_generator import rfo_pipeline
 from app.services.report_generator.rfo_contexto import montar_contexto_rfo
+
+
+def _exigir_weasyprint() -> None:
+    """`rfo_pipeline` importa `weasyprint` no topo; no Windows o GTK/Pango não carrega.
+
+    Mesmo padrão de tests/test_ltip_pipeline.py: os testes que renderizam pulam aqui,
+    os que só montam o contexto rodam no host.
+    """
+    try:
+        import weasyprint  # noqa: F401
+    except (ImportError, OSError) as erro:
+        pytest.skip(
+            "WeasyPrint indisponível nesta máquina "
+            f"({type(erro).__name__}): só carrega no container de 05_infra (GTK/Pango ausentes no Windows)."
+        )
+
+
+def _rfo_pipeline():
+    """Importa `rfo_pipeline` sob demanda, só nos testes que renderizam."""
+    _exigir_weasyprint()
+    from app.services.report_generator import rfo_pipeline
+
+    return rfo_pipeline
 
 
 async def _criar_inspecao(db, tipo: str = "RFO"):
@@ -167,6 +189,7 @@ async def test_inspecao_nao_rfo_levanta_409(db_session):
 
 
 async def test_resultado_passa_por_normalizar_e_renderizar_html(db_session, rfo_completo):
+    rfo_pipeline = _rfo_pipeline()
     ctx = await montar_contexto_rfo(db_session, rfo_completo.inspecao.id)
     normalizado = rfo_pipeline.normalizar_contexto(ctx)
     for visita in normalizado["visitas"]:
@@ -240,6 +263,7 @@ async def test_legenda_no_contexto_usa_legenda_para_relatorio(db_session, rfo_le
 
 
 async def test_legenda_ia_nao_aparece_no_html_renderizado(db_session, rfo_legendas):
+    rfo_pipeline = _rfo_pipeline()
     ctx = await montar_contexto_rfo(db_session, rfo_legendas.inspecao.id)
     normalizado = rfo_pipeline.normalizar_contexto(ctx)
     for foto in normalizado["visitas"][0]["fotos"]:
