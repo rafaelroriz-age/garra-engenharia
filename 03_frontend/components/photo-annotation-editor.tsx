@@ -498,7 +498,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
                 mudasse depois no próprio <canvas>, a upper-canvas ficaria com
                 `hidden` "grudado" para sempre, quebrando os eventos de desenho. */}
             <div className={isLoading ? "hidden" : undefined}>
-              <canvas ref={setCanvasElement}className="mx-auto max-w-full" />
+              <canvas ref={setCanvasElement} className="mx-auto max-w-full" />
             </div>
             {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
           </div>
