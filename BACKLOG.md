@@ -2522,7 +2522,7 @@ Siga a 'Regra de pronto' do BACKLOG.md. Registre em 00_docs/backlog-auto/seg-ia-
 ```
 
 ### T140 · Card da foto: avisar que editar desfaz a aprovação e bloquear remoção pelo auxiliar
-- **Status:** todo
+- **Status:** doing
 - **Origem:** T34
 - **Papel:** Engenheiro Frontend
 - **Depende:** T139, T138
