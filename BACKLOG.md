@@ -2453,3 +2453,110 @@ Esta tarefa é de medição: não altere código nem testes. Para cada falha, re
 Pronto: 00_docs/backlog-auto/suite-completa-backend.md cobre 100% dos arquivos de teste, com contagens, totais, falhas classificadas, resultado de 'ruff check .' e o que não rodou.
 Siga a 'Regra de pronto' do BACKLOG.md. Não edite backlog-tarefas.md, backlog-kanban.md, status.md, decisoes.md nem riscos.md. Commit ex.: 'docs(backend): registra suíte completa em fatias (R-11)' com rodapé 'Refs R-11'. Não faça push nem toque em main_back, main_front, staging_back ou staging_front. Nunca commite .env ou segredos. Não crie pastas na raiz. Ninguém vai intervir.
 ```
+
+---
+
+## Bloco L — Validações finais e proteção da legenda aprovada
+
+### T137 · Corrigir a falha de event loop em test_fotos_storage_key_unico.py
+- **Status:** todo
+- **Origem:** T136
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/tests/test_fotos_storage_key_unico.py, 04_backend/tests/test_fotos.py, 00_docs/backlog-auto/fotos-event-loop-teste.md
+- **Doc:** 00_docs/backlog-auto/fotos-event-loop-teste.md
+- **Pronto:** pytest tests/test_fotos.py tests/test_fotos_storage_key_unico.py tests/test_fotos_lacunas.py passa sem falha nem erro em duas execuções seguidas, na mesma sessão de pytest; ruff check . limpo; Doc registra causa confirmada, versões de pytest e pytest-asyncio usadas e a saída.
+- **Prompt:**
+```text
+Contexto: em 00_docs/backlog-auto/suite-completa-backend.md (falha 1), o teste 04_backend/tests/test_fotos_storage_key_unico.py::test_banco_rejeita_storage_key_duplicada falha com 'RuntimeError: There is no current event loop in thread MainThread'. Causa provável, ainda não confirmada: o teste síncrono anterior chama _cleanup_foto (04_backend/tests/test_fotos.py), que usa asyncio.run e remove o event loop de sessão do pytest-asyncio. O mesmo padrão foi corrigido antes: leia 00_docs/backlog-auto/validacao-banco-t118-t119.md (defeito 2).
+
+Faça: (1) reproduza a falha rodando o arquivo inteiro e depois só o teste assíncrono, para confirmar a causa; (2) corrija só código de teste, usando o loop de sessão (por exemplo, fixture assíncrona com await) em vez de asyncio.run, sem skip nem xfail e sem enfraquecer as asserções; _cleanup_foto é importado por outros testes, então procure todos os usos antes de mudar a assinatura e, se mudar, mantenha-os funcionando (se precisar editar arquivo fora do campo Toca, prefira uma solução que não exija isso); (3) se existir a imagem local garra-t122-backend:latest (pytest-asyncio 1.4.1), valide também nela com o repositório montado somente leitura na rede garra-net; se não der, registre que não rodou.
+
+Ambiente: PostgreSQL e MinIO de 05_infra/docker-compose.yml (localhost:5433); comandos a partir de 04_backend com o venv 04_backend/.venv; banco garra_engenharia_test com alembic upgrade head, nunca o garra_engenharia. O venv do host pode estar fora do requirements.txt: registre as versões usadas. Se os serviços não estiverem no ar, registre que não rodou em vez de inventar resultado. Um pytest por vez (o PC já ficou sem memória); derrube containers descartáveis ao terminar e nunca apague imagens Docker.
+
+Siga a 'Regra de pronto' do BACKLOG.md. Registre no Doc 00_docs/backlog-auto/fotos-event-loop-teste.md. Não edite backlog-tarefas.md, backlog-kanban.md, status.md, decisoes.md nem riscos.md. Commit em Conventional Commits, ex.: 'test(backend): corrige event loop na limpeza dos testes de fotos (T136)' com rodapé 'Refs T136'. Não faça push nem toque em main_back, main_front, staging_back ou staging_front. Nunca commite .env ou segredos. Não crie pastas na raiz. Ninguém vai intervir.
+```
+
+### T138 · Concluir E2E offline (duas execuções), lint e build que a T133 não terminou
+- **Status:** todo
+- **Origem:** T133
+- **Papel:** Engenheiro Frontend
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** 03_frontend/playwright.offline.config.ts, 03_frontend/e2e/offline-dec26.spec.ts, 03_frontend/e2e/build-e-servir.mjs, 03_frontend/e2e/README.md, 00_docs/backlog-auto/e2e-offline-conclusao.md
+- **Doc:** 00_docs/backlog-auto/e2e-offline-conclusao.md
+- **Pronto:** Duas execuções seguidas de playwright.offline.config.ts com CI=1 terminam com exit 0 na mesma porta, a porta fica livre entre elas, npm run lint e npm run build saem com exit 0, e o Doc traz o resumo e o exit code de cada passo. Se algum passo não rodar, o Doc diz qual, por quê e a memória livre medida.
+- **Prompt:**
+```text
+Contexto: leia 00_docs/backlog-auto/e2e-offline-validacao-final.md (seções 2 a 5), 00_docs/backlog-auto/e2e-offline-servidor.md e DEC-65 em 00_docs/projeto/decisoes.md. A validação do E2E offline não terminou por falta de memória e por porta ocupada por processo de outra sessão; lint e build não rodaram.
+
+Faça, a partir de 03_frontend, um comando por vez e com a saída em arquivo de log fora do repositório: (0) meça a memória física livre e rode npm ci se não houver node_modules; (1) escolha uma porta livre (confira com Get-NetTCPConnection) e rode CI=1 E2E_OFFLINE_PORTA=<porta> npx playwright test -c playwright.offline.config.ts; (2) confira que a porta ficou livre e repita o mesmo comando; (3) confira que não sobrou build-e-servir.mjs nem servir-out.mjs do SEU run; (4) npm run lint; (5) npm run build. Não encerre processos de outras sessões ou worktrees: só os que o seu próprio run criou, identificados por PID e linha de comando.
+
+Só altere config, spec ou script se um passo falhar por defeito deles; nunca desative nem enfraqueça teste. Acrescente em 03_frontend/e2e/README.md que worktree novo precisa de npm ci e como usar E2E_OFFLINE_PORTA. Se a memória não permitir, registre o que não rodou em vez de inventar resultado.
+
+Siga a 'Regra de pronto' do BACKLOG.md. Registre em 00_docs/backlog-auto/e2e-offline-conclusao.md. Não edite backlog-tarefas.md, backlog-kanban.md, status.md, decisoes.md nem riscos.md. Commit em Conventional Commits, ex.: 'docs(frontend): conclui validação do E2E offline (T133)' com rodapé 'Refs T133'. Não faça push nem toque em main_back, main_front, staging_back ou staging_front. Nunca commite .env ou segredos. Não crie pastas na raiz. Ninguém vai intervir.
+```
+
+### T139 · SEG-IA-06: auxiliar não remove foto com legenda IA aprovada
+- **Status:** todo
+- **Origem:** SEG-IA-06
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/app/services/foto_service.py, 04_backend/app/api/v1/fotos.py, 04_backend/tests/test_seguranca_legenda_ia.py, 00_docs/backlog-auto/seg-ia-06-remocao-foto-aprovada.md
+- **Doc:** 00_docs/backlog-auto/seg-ia-06-remocao-foto-aprovada.md
+- **Pronto:** DELETE /api/v1/fotos/{id} por auxiliar em foto com status_validacao_ia='aprovada' devolve 403 (RFC 7807) sem apagar registro nem objeto; auditor remove normalmente; auxiliar remove foto não aprovada; a remoção de foto aprovada gera log com ids da foto e do usuário; o xfail SEG-IA-06 vira teste normal; pytest de test_seguranca_legenda_ia.py e test_fotos.py passa e ruff check . fica limpo.
+- **Prompt:**
+```text
+Contexto: o achado SEG-IA-06 (00_docs/backlog-auto/seguranca-legenda-ia.md) diz que o auxiliar remove foto com legenda IA já aprovada, sem bloqueio nem registro. O teste 04_backend/tests/test_seguranca_legenda_ia.py::test_auxiliar_nao_remove_foto_com_legenda_aprovada está xfail(strict=True) e aceita 403 ou 409. A rota é remover_foto em 04_backend/app/api/v1/fotos.py (require_equipe) e a regra fica em remover() de 04_backend/app/services/foto_service.py. Siga .github/agents (arquivo .agent.md de backend) e leia DEC-42 em 00_docs/projeto/decisoes.md.
+
+Faça: (1) em remover(), quando a foto tiver status_validacao_ia='aprovada' e o usuário não for auditor, levante o erro de domínio que produz 403, ANTES de storage.delete e do delete no banco; use os erros e o formato RFC 7807 já existentes em app/core; (2) auditor continua removendo; registre em log (logger do projeto) a remoção de foto aprovada, só com id da foto e id do usuário, sem dado pessoal; (3) procure outros chamadores de foto_service.remover e outros caminhos que apaguem a foto (por exemplo cascata ao excluir ocorrência ou visita) e documente-os no Doc, sem ampliar o escopo; (4) remova o xfail do SEG-IA-06 e acrescente testes: 403 mantém registro e objeto, auditor remove (204), auxiliar remove foto em rascunho (204). Sem migration. Registre no Doc, como decisão proposta, que a remoção de foto aprovada passa a exigir auditor. O frontend é tratado em outra tarefa: não o altere.
+
+Ambiente: PostgreSQL e MinIO de 05_infra/docker-compose.yml (localhost:5433); a partir de 04_backend com o venv .venv; banco garra_engenharia_test com alembic upgrade head. Se não estiverem no ar, registre que não rodou. Um pytest por vez; nunca apague imagens Docker.
+
+Siga a 'Regra de pronto' do BACKLOG.md. Registre em 00_docs/backlog-auto/seg-ia-06-remocao-foto-aprovada.md. Não edite backlog-tarefas.md, backlog-kanban.md, status.md, decisoes.md nem riscos.md. Commit em Conventional Commits, ex.: 'fix(backend): exige auditor para remover foto com legenda aprovada (SEG-IA-06)' com rodapé 'Refs SEG-IA-06'. Não faça push nem toque em main_back, main_front, staging_back ou staging_front. Nunca commite .env ou segredos. Não crie pastas na raiz. Ninguém vai intervir.
+```
+
+### T140 · Card da foto: avisar que editar desfaz a aprovação e bloquear remoção pelo auxiliar
+- **Status:** todo
+- **Origem:** T34
+- **Papel:** Engenheiro Frontend
+- **Depende:** T139, T138
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** 03_frontend/components/foto-upload.tsx, 03_frontend/e2e/legenda-card-aprovada.spec.ts, 00_docs/backlog-auto/legenda-card-aprovada.md
+- **Doc:** 00_docs/backlog-auto/legenda-card-aprovada.md
+- **Pronto:** Spec novo com API mockada passa e cobre: aviso visível em foto aprovada antes de editar; após salvar a legenda pelo card, com resposta 'rascunho', aparece o aviso de aprovação desfeita; auxiliar não consegue acionar Remover em foto aprovada e vê o motivo; auditor consegue. npm run lint e npm run build passam.
+- **Prompt:**
+```text
+Contexto: o campo 'Legenda da foto' do card em 03_frontend/components/foto-upload.tsx é uma segunda porta de edição da legenda, sem o aviso que o painel de legenda IA já dá (lacuna registrada na T34, ver 00_docs/backlog-auto/legenda-ia-aprovacao-frontend.md). O backend desfaz a aprovação quando a legenda muda (DEC-42 B), mas a função updateLegenda não avisa. Além disso, o backend passou a recusar com 403 a remoção, por auxiliar, de foto com status_validacao_ia='aprovada' (leia 00_docs/backlog-auto/seg-ia-06-remocao-foto-aprovada.md). Siga o .agent.md de frontend em .github/agents.
+
+Faça: (1) em foto aprovada, mostre no card um texto curto, ligado ao input por aria-describedby, dizendo que editar desfaz a aprovação; (2) em updateLegenda, quando a foto estava 'aprovada' e a resposta veio 'rascunho', use o mesmo aviso (setAvisoLegenda) do caminho da anotação, sem duplicar o texto no código; (3) para perfil auxiliar (useUsuarioAtual), desabilite o botão Remover em foto aprovada e explique em texto visível ou acessível que só o auditor remove; (4) crie 03_frontend/e2e/legenda-card-aprovada.spec.ts com API mockada, reaproveitando o padrão de e2e/legenda-ia-aprovacao.spec.ts. Preserve o modo leitura (bloquearEscrita). Não altere o backend.
+
+Validação a partir de 03_frontend, um comando por vez (o PC já ficou sem memória): npm ci se necessário, npx playwright test e2e/legenda-card-aprovada.spec.ts e2e/legenda-ia-aprovacao.spec.ts e2e/anotacao-legenda-ia.spec.ts, depois npm run lint e npm run build. Se algo não puder rodar, registre no Doc.
+
+Siga a 'Regra de pronto' do BACKLOG.md. Registre em 00_docs/backlog-auto/legenda-card-aprovada.md. Não edite backlog-tarefas.md, backlog-kanban.md, status.md, decisoes.md nem riscos.md. Commit em Conventional Commits, ex.: 'fix(frontend): avisa e protege legenda aprovada no card da foto (T34)' com rodapé 'Refs T34'. Não faça push nem toque em main_back, main_front, staging_back ou staging_front. Nunca commite .env ou segredos. Não crie pastas na raiz. Ninguém vai intervir.
+```
+
+### T141 · Rodar os 18 arquivos de teste restantes do backend e a passada em container (WeasyPrint)
+- **Status:** todo
+- **Origem:** T136
+- **Papel:** Engenheiro Backend
+- **Depende:** T137, T139
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 00_docs/backlog-auto/suite-completa-backend-conclusao.md
+- **Doc:** 00_docs/backlog-auto/suite-completa-backend-conclusao.md
+- **Pronto:** Doc com uma linha por arquivo para os 18 que faltavam, mais test_rfo_contexto.py e os 5 arquivos com testes pulados em container (passed, failed, errors, skipped); cada falha classificada em produto, teste ou ambiente; banco e bucket descartáveis removidos; arquivos não executados listados com o motivo.
+- **Prompt:**
+```text
+Contexto: leia 00_docs/backlog-auto/suite-completa-backend.md. Só 60 dos 78 arquivos de teste rodaram; a seção 'Não rodou' lista os 18 restantes e a seção 'Para concluir' o procedimento. Esta é uma tarefa de medição: não altere código nem testes.
+
+Faça: (1) meça a memória livre; (2) crie banco e bucket descartáveis nos serviços de 05_infra/docker-compose.yml (PostgreSQL localhost:5433 e MinIO) e rode alembic upgrade head neles; não use o banco garra_engenharia; leia de 05_infra/.env só as credenciais necessárias, sem imprimi-las e sem carregar a chave da DeepSeek; (3) a partir de 04_backend, rode um processo pytest por arquivo, em sequência, com log fora do repositório: python -m pytest tests/<arquivo> -q -p no:cacheprovider -rfEsxX --tb=short; (4) em container com a imagem de dev já existente (por exemplo garra-t122-backend:latest, na rede garra-net, repositório montado somente leitura porque há testes que leem 00_docs/), rode test_rfo_contexto.py, os 5 arquivos com testes pulados e os que, dos 18, falharem ou pularem por WeasyPrint; (5) rode ruff check . em 04_backend; (6) remova só o banco, o bucket e os containers que você criou. Nunca apague imagens Docker nem use prune. Se faltar memória, pare, registre o que não rodou e não invente totais. Não some resultados de versões diferentes sem dizer qual ambiente produziu cada número.
+
+Siga a 'Regra de pronto' do BACKLOG.md. Registre em 00_docs/backlog-auto/suite-completa-backend-conclusao.md, com propostas de correção para as falhas encontradas. Não edite backlog-tarefas.md, backlog-kanban.md, status.md, decisoes.md nem riscos.md. Commit em Conventional Commits, ex.: 'docs(backend): conclui a suíte em fatias (T136)' com rodapé 'Refs T136'. Não faça push nem toque em main_back, main_front, staging_back ou staging_front. Nunca commite .env ou segredos. Não crie pastas na raiz. Ninguém vai intervir.
+```
