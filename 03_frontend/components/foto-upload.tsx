@@ -69,6 +69,8 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
     fotoId: null,
   });
   const [avisoLegenda, setAvisoLegenda] = useState<string | null>(null);
+  // Fotos com edição de legenda do card em gravação: o painel de IA não aprova enquanto isso (R-30).
+  const [gravandoLegenda, setGravandoLegenda] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const fotosRef = useRef(fotos);
   // Legenda por IA (BL-35, RF-15): só a equipe (auditor/auxiliar) gera e aprova, como no backend
@@ -107,6 +109,19 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
     [onChange, linkEndpoint]
   );
 
+  /** `PUT` da legenda feito fora do painel de IA (campo do card ou anotação), sinalizado a ele. */
+  const gravarLegenda = useCallback(async (fotoId: string, legenda: string) => {
+    setGravandoLegenda((ids) => [...ids, fotoId]);
+    try {
+      return await api.put<Foto>(`/fotos/${fotoId}`, { legenda });
+    } finally {
+      setGravandoLegenda((ids) => {
+        const posicao = ids.indexOf(fotoId);
+        return ids.filter((_, indice) => indice !== posicao);
+      });
+    }
+  }, []);
+
   const uploadAnnotatedFile = useCallback(
     async (file: File, origin: "upload" | "clipboard", fotoId?: string | null, legenda?: string) => {
       setError(null);
@@ -116,7 +131,7 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
         if (fotoId && legenda !== undefined) {
           const original = fotosRef.current.find((item) => item.id === fotoId);
           if (original && legenda !== (original.legenda ?? "").trim()) {
-            const atualizada = await api.put<Foto>(`/fotos/${fotoId}`, { legenda });
+            const atualizada = await gravarLegenda(fotoId, legenda);
             const proximas = fotosRef.current.map((item) => (item.id === fotoId ? atualizada : item));
             fotosRef.current = proximas;
             onChange(proximas);
@@ -135,7 +150,7 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
         setIsUploading(false);
       }
     },
-    [linkFoto, onChange, avisarSeDesfezAprovacao]
+    [linkFoto, onChange, avisarSeDesfezAprovacao, gravarLegenda]
   );
 
   const openAnnotationEditor = useCallback((source: Blob | File, origin: "upload" | "clipboard") => {
@@ -218,7 +233,8 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
     async (foto: Foto, legenda: string) => {
       setAvisoLegenda(null);
       try {
-        const updated = await api.put<Foto>(`/fotos/${foto.id}`, { legenda });
+        // Chamado no `blur`: o botão do painel já está desabilitado quando o clique chega.
+        const updated = await gravarLegenda(foto.id, legenda);
         const nextFotos = fotosRef.current.map((item) => (item.id === foto.id ? updated : item));
         fotosRef.current = nextFotos;
         onChange(nextFotos);
@@ -227,7 +243,7 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
         setError(err instanceof Error ? err : new Error("Falha ao atualizar legenda."));
       }
     },
-    [onChange, avisarSeDesfezAprovacao]
+    [onChange, avisarSeDesfezAprovacao, gravarLegenda]
   );
 
   const substituirFoto = useCallback(
@@ -508,7 +524,14 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
         <p className="text-xs text-muted-foreground">Nenhuma foto vinculada ainda.</p>
       )}
 
-      {fotoLegendaIA ? <LegendaIAPainel foto={fotoLegendaIA} onFotoAtualizada={substituirFoto} /> : null}
+      {fotoLegendaIA ? (
+        <LegendaIAPainel
+          key={fotoLegendaIA.id}
+          foto={fotoLegendaIA}
+          onFotoAtualizada={substituirFoto}
+          gravandoNoCard={gravandoLegenda.includes(fotoLegendaIA.id)}
+        />
+      ) : null}
     </div>
   );
 }
