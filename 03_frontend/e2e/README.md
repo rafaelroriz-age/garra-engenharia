@@ -14,6 +14,42 @@ PostgreSQL e MinIO), exceto os specs que mockam a API com `page.route`/`context.
 
 Os três configs dedicados reescrevem `03_frontend/out/`.
 
+## Worktree ou clone novo
+
+Rode `npm ci` em `03_frontend/` antes de qualquer E2E, lint ou build: o worktree nasce sem
+`node_modules`, e o Playwright falha com `Cannot find module '@playwright/test'`.
+
+## Porta do E2E offline (`E2E_OFFLINE_PORTA`)
+
+O padrão é 3120. O config não reaproveita servidor (DEC-65): se a porta estiver ocupada (por exemplo,
+por outro worktree), o run falha com `... is already used`. Escolha uma porta livre.
+
+```bash
+# Git Bash, a partir de 03_frontend/
+CI=1 E2E_OFFLINE_PORTA=3141 npx playwright test -c playwright.offline.config.ts
+```
+
+```powershell
+# PowerShell: a porta está livre se o comando não devolver nada
+Get-NetTCPConnection -LocalPort 3141 -State Listen -ErrorAction SilentlyContinue
+$env:CI='1'; $env:E2E_OFFLINE_PORTA='3141'; npx playwright test -c playwright.offline.config.ts
+```
+
+**Windows: `C:\Windows\System32` precisa estar no `PATH`.** O Playwright encerra o `webServer` com
+`taskkill`. Sem ele no `PATH`, os testes passam, mas o runner fica parado e o servidor continua na
+porta. Confira com `Get-Command taskkill`; se faltar, acrescente só para a sessão:
+
+```bash
+export PATH="$PATH:/c/Windows/System32"      # Git Bash
+```
+
+```powershell
+$env:Path += ';C:\Windows\System32'          # PowerShell
+```
+
+Se o runner for morto à força (por exemplo, por falta de memória), o `build-e-servir.mjs` pode
+continuar ouvindo na porta. Confira o PID e a linha de comando e encerre só o processo do seu run.
+
 ## Stack isolada para o E2E (sem tocar no banco de dev)
 
 O `05_infra/docker-compose.yml` fixa `container_name`, nomes de volume e de rede (`garra-*`). Para
@@ -65,9 +101,5 @@ Ao terminar: `docker compose -p garra-e2e ... down`. Os volumes `e2e_*` só saem
 
 - Em máquina com pouca memória, rode um arquivo por vez. A suíte inteira de uma vez já foi morta por
   falta de memória (T114).
-- `reuseExistingServer` (fora do CI): se já houver algo escutando na porta do `webServer` (3120), o
-  Playwright usa esse servidor, que pode ser de outro worktree. Confira a porta ou passe
-  `E2E_OFFLINE_PORTA`. No Windows, ao fim do `playwright.offline.config.ts` o processo pode não
-  encerrar o `npm run build && node e2e/servir-out.mjs`. Nesse caso, encerre o servidor pela porta.
 - Os specs criam dados com nomes únicos (`nomeUnico`). A API não tem DELETE para edificação,
   contrato, inspeção nem visita, então esses registros ficam no banco usado.
