@@ -2399,7 +2399,7 @@ Siga a 'Regra de pronto' do BACKLOG.md. Não edite backlog-tarefas.md, backlog-k
 ## Bloco K — Pendências de retenção, segurança e suíte de testes
 
 ### T134 · Agendar no agente local o expurgo semanal da resposta da IA, desligado por padrão
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-10
 - **Papel:** devops
 - **Depende:** —
