@@ -117,7 +117,7 @@ Variáveis `LEGENDA_IA_*` (T40, DEC-42): as 8 de limite e teto da legenda por IA
 
 Variáveis `DEEPSEEK_*` (T63, 2026-11-11, DEC-49 proposta): `LEGENDA_IA_PROVEDOR` (`fake` ou `deepseek`), `DEEPSEEK_API_KEY` (segredo), `DEEPSEEK_BASE_URL`, `DEEPSEEK_MODELO` e `DEEPSEEK_TIMEOUT_S` estão nos `.env.example`, no `docker-compose.yml`. Fora de desenvolvimento, `fake` e `deepseek` sem chave resultam em 503 (ou falha na inicialização). `DEEPSEEK_ENVIAR_IMAGEM` (padrão `false`) também está nos três. Ver [v1-legenda-ia-deepseek.md](../00_docs/backlog-auto/v1-legenda-ia-deepseek.md). O banco local ainda precisa de `alembic upgrade head` (head `a9c3e5f7b1d2`) e a imagem `05_infra-backend` de `docker compose build backend` (R-19).
 
-Variáveis do RAG da legenda IA (T69, DEC-53 proposta): `LEGENDA_IA_RAG_ATIVO` (padrão `true`) e `LEGENDA_IA_RAG_K` (padrão `3`) estão no `environment:` do backend em `docker-compose.yml`, em `.env.example`. Depois do deploy, rode `alembic upgrade head` e, uma vez, `python -m app.scripts.ingerir_conhecimento_ia` (revise antes o `--dry-run --amostras 20`); sem isso as referências ficam vazias.
+Variáveis do RAG da legenda IA (T69, DEC-53 proposta): `LEGENDA_IA_RAG_ATIVO` (padrão `false`, T118, R-21) e `LEGENDA_IA_RAG_K` (padrão `3`) estão no `environment:` do backend em `docker-compose.yml`, em `.env.example`. Depois do deploy, rode `alembic upgrade head` e, uma vez, `python -m app.scripts.ingerir_conhecimento_ia` (revise antes o `--dry-run --amostras 20`); sem isso as referências ficam vazias.
 
 ## Frontend no GitHub Pages (DEC-55)
 
@@ -267,11 +267,12 @@ Alvo atual do go-live. Enquanto a DEC-60 não for aprovada, vale como proposta; 
 
 - Passo a passo e rollback: [golive-runbook.md](../00_docs/backlog-auto/golive-runbook.md). Variáveis: §5 de [golive-backend.md](../00_docs/backlog-auto/golive-backend.md) e [.env.render.example](.env.render.example).
 - Backend: `04_backend/Dockerfile.render` + `render-start.sh`; Render Disk em `/var/data` e `STORAGE_LOCAL_DIR=/var/data/storage`.
-- Recomendado: `SEED_ON_STARTUP=true` com `ADMIN_SENHA` (12+ caracteres), ambas listadas no `.env.render.example` (T115). O exemplo ainda traz `LEGENDA_IA_RAG_ATIVO=true`: no painel, definir `false` (R-21, R-27).
+- Recomendado: `SEED_ON_STARTUP=true` com `ADMIN_SENHA` (12+ caracteres), ambas listadas no `.env.render.example` (T115). O exemplo traz `LEGENDA_IA_RAG_ATIVO=false` (T118): conferir que o painel não tem `true`, que prevalece (R-21, R-27).
 - Front: a URL da API vem da variável de repositório `API_URL_PROD` (com `/api/v1`); não é mais preciso editar o `deploy-pages.yml`.
 - `sync-deploy-branches.yml` propaga `main` para `main_back` só depois do CI verde (`workflow_run`, DEC-61); o disparo manual (`workflow_dispatch`) não confere o CI.
 - O deploy do front (Pages) não depende desse sync: pode publicar antes do backend (R-28).
 - Em 2026-11-25 `origin/main` está em `4855e52` (já com este lote); o CI desse commit falhou no passo «Subir MinIO e criar o bucket», E2E e Trivy foram pulados, o sync foi pulado e `origin/main_back` segue em `e2fe2e5`; o deploy do GitHub Pages teve sucesso (R-26).
 - O job de backend do `ci.yml` aplica `alembic upgrade head` e sobe o MinIO antes do `pytest` (T113; no GitHub Actions o passo do MinIO falhou em 2026-11-25, ver `00_docs/backlog-auto/habilitar-minio.md`).
 - `docker-build-scan` (T114): `trivy-action` fixada por SHA (0.35.0), Trivy v0.69.3; reproduzido localmente com 0 achados. `e2e` reproduzido só em parte. Ambos dependem do job de backend e ainda não rodaram no GitHub Actions: [golive-ci-e2e-trivy.md](../00_docs/backlog-auto/golive-ci-e2e-trivy.md).
+- T121: o `docker-build-scan` também constrói e escaneia `04_backend/Dockerfile.render` (entrada `backend-render`), que agora faz `apt-get upgrade`; local com 0 achados: [dockerfile-render-trivy.md](../00_docs/backlog-auto/dockerfile-render-trivy.md). T122: suíte E2E completa verde localmente.
 - Pós-deploy: `API_URL=<raiz do backend> ADMIN_EMAIL=... ADMIN_SENHA=... bash 05_infra/smoke/smoke.sh`.
