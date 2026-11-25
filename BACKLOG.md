@@ -2501,7 +2501,7 @@ Siga a 'Regra de pronto' do BACKLOG.md. Registre em 00_docs/backlog-auto/e2e-off
 ```
 
 ### T139 · SEG-IA-06: auxiliar não remove foto com legenda IA aprovada
-- **Status:** doing
+- **Status:** done
 - **Origem:** SEG-IA-06
 - **Papel:** Engenheiro Backend
 - **Depende:** —
