@@ -1409,7 +1409,7 @@ Tarefa humana. Só iniciar quando o export de IA-06 tiver ≥500 legendas aprova
 ```
 
 ### T124 · Completar a T66: teste e Doc do seed do prompt compacto de `legenda_foto`
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-18
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -1424,7 +1424,7 @@ Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro
 ```
 
 ### T127 · Completar a T67: extrator, golden set de legendas e testes do harness de avaliação
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-18
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -2247,7 +2247,7 @@ Commit: fix(frontend): ... ou test(frontend): ... com rodapé 'Refs R-29'. Não 
 ```
 
 ### T123 · E2E offline: nunca reaproveitar servidor alheio e encerrar o webServer no Windows
-- **Status:** todo
+- **Status:** doing
 - **Origem:** DEC-65
 - **Papel:** Engenheiro Frontend
 - **Depende:** —
@@ -2277,7 +2277,7 @@ Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro
 ```
 
 ### T126 · Diagnosticar e corrigir as duas falhas persistentes dos testes de legenda IA
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-26
 - **Papel:** Engenheiro Backend
 - **Depende:** —
