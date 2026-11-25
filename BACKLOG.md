@@ -2035,7 +2035,7 @@ Siga a 'Regra de pronto' do BACKLOG.md. Papel: Engenheiro DevOps. O DONO AUTORIZ
 ```
 
 ### T114 · Go-live: reproduzir e deixar verdes os jobs E2E e Trivy do CI
-- **Status:** doing
+- **Status:** done
 - **Origem:** T113
 - **Papel:** Engenheiro DevOps
 - **Depende:** —
