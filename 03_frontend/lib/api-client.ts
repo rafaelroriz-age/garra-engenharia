@@ -27,6 +27,7 @@ import type {
   RelatorioVersao,
   Responsavel,
   ResponsavelInput,
+  ResponsavelUpdateInput,
 } from "@/lib/types";
 
 import {
@@ -330,10 +331,11 @@ export const conteudo = {
     }),
 };
 
-/** Responsáveis (fiscal, RTE, responsável legal). A API não tem rota de edição (só criar/listar/obter). */
+/** Responsáveis (fiscal, RTE, responsável legal). `criar` e `atualizar` são só do auditor. */
 export const responsaveis = {
   listar: () => api.get<Responsavel[]>("/responsaveis"),
   criar: (input: ResponsavelInput) => api.post<Responsavel>("/responsaveis", input),
+  atualizar: (id: string, input: ResponsavelUpdateInput) => api.put<Responsavel>(`/responsaveis/${id}`, input),
 };
 
 /** Upload bruto de imagem (`POST /fotos/upload`, multipart): devolve a chave no storage, sem vincular. */

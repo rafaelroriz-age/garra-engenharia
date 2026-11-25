@@ -142,8 +142,14 @@ jobs:
         include:
           - nome: backend
             contexto: 04_backend
+            dockerfile: 04_backend/Dockerfile
+          # Imagem de produção (Render): mesmo contexto e Dockerfile do deploy (R-29).
+          - nome: backend-render
+            contexto: 04_backend
+            dockerfile: 04_backend/Dockerfile.render
           - nome: frontend
             contexto: 03_frontend
+            dockerfile: 03_frontend/Dockerfile
     steps:
       - uses: actions/checkout@v4
 
@@ -151,15 +157,21 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.contexto }}
+          file: ${{ matrix.dockerfile }}
           push: false
           load: true
           tags: garra-${{ matrix.nome }}:ci
           cache-from: type=gha,scope=${{ matrix.nome }}
           cache-to: type=gha,mode=max,scope=${{ matrix.nome }}
 
+      # Fixada por SHA (T114): a tag `0.24.0` deixou de existir depois do incidente de supply
+      # chain da trivy-action (CVE-2026-33634, mar/2026: 76 tags reescritas e depois apagadas),
+      # e o job falhava ao resolver a action. 57a97c7 = 0.35.0 (release imutável, não afetada).
+      # `version` fixa o binário do Trivy numa versão íntegra (v0.69.4 foi a maliciosa).
       - name: Scan Trivy — garra-${{ matrix.nome }}:ci
-        uses: aquasecurity/trivy-action@0.24.0
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
         with:
+          version: v0.69.3
           image-ref: garra-${{ matrix.nome }}:ci
           format: table
           severity: HIGH,CRITICAL
@@ -221,12 +233,28 @@ jobs:
           E2E_API_BASE_URL: http://localhost:8000/api/v1
         run: npx playwright test
 
+      # Configs dedicados (DEC-62, item 5): cada um faz o próprio build de produção no runner,
+      # serve `out/` em porta própria (3110 e 3120) e mocka a API. As variáveis NEXT_PUBLIC_* do
+      # build são definidas pelo spec (sw) e pelo `webServer` do config (offline), não aqui.
+      # Um passo por config, em sequência: os dois escrevem em `03_frontend/out/`.
+      - name: Rodar E2E do Service Worker sob basePath (R-22)
+        working-directory: 03_frontend
+        run: npx playwright test -c playwright.sw.config.ts
+
+      - name: Rodar E2E offline (DEC-26)
+        working-directory: 03_frontend
+        run: npx playwright test -c playwright.offline.config.ts
+
+      # `test-results/` guarda trace e screenshot das falhas; os configs dedicados usam só o
+      # reporter `list` e não geram `playwright-report/`.
       - name: Publicar relatório do Playwright (em caso de falha)
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: 03_frontend/playwright-report/
+          path: |
+            03_frontend/playwright-report/
+            03_frontend/test-results/
           retention-days: 7
 
       - name: Derrubar a stack local

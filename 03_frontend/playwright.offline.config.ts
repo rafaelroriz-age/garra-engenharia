@@ -9,6 +9,7 @@ import { defineConfig, devices } from "@playwright/test";
  * backend. Descoberta de API desligada (NEXT_PUBLIC_API_DISCOVERY_URL vazio) para que a falha de
  * rede apareça como erro explícito, não como modo leitura (DEC-57).
  *
+ * O `webServer` roda `e2e/build-e-servir.mjs` (build + servidor num só processo, DEC-65).
  * Execução (a partir de 03_frontend/):  npx playwright test -c playwright.offline.config.ts
  */
 export const PORTA_OFFLINE = Number(process.env.E2E_OFFLINE_PORTA ?? 3120);
@@ -28,9 +29,11 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "npm run build && node e2e/servir-out.mjs",
+    // Um único processo Node: build + servidor (DEC-65). Não reaproveita servidor: se a porta já
+    // estiver ocupada, o Playwright falha com erro explícito em vez de testar build alheio.
+    command: "node e2e/build-e-servir.mjs",
     url: `http://localhost:${PORTA_OFFLINE}/login/`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 600_000,
     env: {
       E2E_OFFLINE_PORTA: String(PORTA_OFFLINE),

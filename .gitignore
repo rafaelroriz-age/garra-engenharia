@@ -63,3 +63,4 @@ Thumbs.db
 .claude/logs/
 .claude/settings.local.json
 PROGRESSO.md
+04_backend/tests/fixtures/ia/resumos/

@@ -3,7 +3,7 @@ title: Registro de Decisões — Sistema de Automação de Relatórios Prediais
 type: gestao
 status: ativo
 owner: Garra Engenharia
-last_updated: 2026-11-24
+last_updated: 2026-11-25
 ---
 
 # Registro de Decisões (Decision Log)
@@ -480,6 +480,7 @@ last_updated: 2026-11-24
 | **Contexto** | `npm audit` em `03_frontend`: 30 pacotes (2 críticos, 11 altos, 17 moderados); em produção (`--omit=dev`), 13 pacotes. O risco real concentra-se no `next` 14.2.35 (crítico, em runtime, sem correção em 14.x); `fabric` 6.9.1 e a cadeia `canvas`/`tar` têm exposição baixa/média. Ver [npm-audit.md](../backlog-auto/npm-audit.md). |
 | **Alternativas** | (a) só `npm audit fix` sem `--force`; (b) upgrade do Next para 15.5.28+ ou 16.x (provável React 19) e do fabric para 7.4.0; (c) `npm audit fix --force` (descartada: propõe downgrades inválidos de eslint e eslint-config-next). |
 | **Decisão proposta** | (1) Rodar `npm audit fix` sem `--force` nos 5 pacotes sem major (brace-expansion, js-yaml, nanoid, postcss-selector-parser, source-map-js). (2) Tratar o upgrade do Next como prioridade antes do próximo deploy de produção, em tarefa própria. (3) Fabric 7 junto ou depois, com teste do editor de fotos (RF-14). (4) Nunca usar `--force`. (5) Opcional: gate de CI com `npm audit --omit=dev --audit-level=critical`. |
+| **Atualização (T114, 2026-11-25)** | Itens (2) e (3) executados na `main` local: `next` 15.5.29 e `fabric` ^7.4.0 (DEC-62). O editor de fotos não foi verificado por E2E (R-29); `npm audit` não foi rodado de novo. |
 | **Consequências** | A T03 não alterou nenhum arquivo do frontend (só análise). Os upgrades majors exigem teste de todas as rotas e do editor de anotação. Risco associado: R-12. | **Atualização (T07, 2026-11-04):** o item 1 foi aplicado (`package-lock.json`, 19 pacotes, sem major): achados 30 → 26, produção 13 → 10. Exceção: a cópia `brace-expansion` 1.1.16 permanece (eslint 8 e cadeia fabric 6 → canvas) até os itens 2–4. Ver [npm-audit-fix.md](../backlog-auto/npm-audit-fix.md).
 | **Referência** | `00_docs/backlog-auto/npm-audit.md`, `03_frontend/package.json`, `03_frontend/Dockerfile.render` |
 
@@ -811,8 +812,100 @@ last_updated: 2026-11-24
 | Campo | Valor |
 |---|---|
 | **Data** | 2026-11-24 |
-| **Status** | Proposta (aguarda aprovação do dono; não implementada) |
+| **Status** | Implementada em `3893dad` (2026-11-24); aprovação formal do dono não registrada |
 | **Contexto** | O P5 da DEC-60 propaga todo push da `main` para `main_back`. O sync não espera o CI, que falhava em `4ce09c3`; o Render pode publicar código não validado (R-28). |
 | **Decisão proposta** | `sync-deploy-branches.yml` passa a disparar por `workflow_run` do CI, só com sucesso na `main`, mantendo o `workflow_dispatch`. Ajusta o P5 da DEC-60. |
 | **Consequências** | O deploy espera o CI inteiro; um job instável (E2E, Trivy) atrasa a publicação. Exige tarefa própria de DevOps. |
+| **Verificação (2026-11-25)** | Nos commits `fe6f406` e `4855e52` o CI falhou e o sync foi `skipped`; `origin/main_back` ficou em `e2fe2e5`. O caminho com CI verde ainda não foi observado. O `workflow_dispatch` não confere o CI. |
 | **Referência** | `00_docs/backlog-auto/golive-envio.md` |
+
+---
+
+## DEC-62 — Atualização de dependências e imagens para o scan Trivy passar (proposta de T114)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Itens (1) a (4) implementados em `6394ebf`, aguardando aprovação do dono; item (5) não aplicado |
+| **Contexto** | `docker-build-scan` nunca tinha rodado. Reproduzido localmente, o Trivy (HIGH/CRITICAL com correção disponível) achava 39 itens no backend e 49 no frontend, e a tag `0.24.0` da `trivy-action` não existia. |
+| **Decisão proposta** | (1) Corrigir os achados, sem `.trivyignore`: `pillow>=13,<14`, `next` 15.5.29, `fabric` ^7.4.0, imagem `node:24-alpine` com npm 12.2.3 e `npm ci`. (2) `apt-get upgrade` / `apk upgrade` nos Dockerfiles. (3) `trivy-action` fixada por SHA (0.35.0) e Trivy v0.69.3. (4) Next 15 no lugar do Next 14 da DEC-06. (5) Acrescentar ao job `e2e` os configs dedicados `sw` e `offline`; `modo-leitura` em tarefa própria. |
+| **Consequências** | Build menos reprodutível por causa dos upgrades de sistema. `next lint` está obsoleto e sai no Next 16. CI e Pages seguem em Node 20 (fim de vida) e a imagem usa Node 24. O `Dockerfile.render` ficou de fora na T114; a T121 (2026-11-25) aplicou o `apt-get upgrade` e o incluiu no scan do CI. |
+| **Referência** | `00_docs/backlog-auto/golive-ci-e2e-trivy.md` |
+
+---
+
+## DEC-63 — RAG da legenda IA desligado por padrão até a decisão de LGPD (proposta de T118)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono |
+| **Contexto** | O RAG envia texto de outros clientes ao provedor de IA (R-21; DEC-53) e vinha ligado por padrão. |
+| **Decisão proposta** | `LEGENDA_IA_RAG_ATIVO=false` em código, exemplos de env e compose até a decisão de LGPD. |
+| **Consequências** | Sem a variável, a legenda IA segue sem few-shots nem referências. Ligar exige ação explícita por ambiente; um valor já definido no Render prevalece. |
+| **Referência** | `00_docs/backlog-auto/ia-rag-desligado-padrao.md` |
+
+---
+
+## DEC-64 — Validação da `assinatura_storage_key` do responsável (proposta de T119)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono; validada no PostgreSQL com storage falso pela T131 |
+| **Contexto** | A assinatura sobe por `/fotos/upload`, não é `Foto`, aparecia como órfã e não era validada (R-20). |
+| **Decisão proposta** | (1) Validar formato e existência no storage, sem exigir ausência de vínculo. (2) No `PUT`, validar só quando a chave muda; chaves antigas não são revalidadas. (3) O relatório de órfãos considera a chave como vinculada. (4) Complemento (T131): o storage só é aberto quando há chave nova a validar; cadastro e edição sem assinatura não dependem dele. |
+| **Consequências** | Dados antigos não quebram, mas uma chave antiga inválida permanece até ser trocada. |
+| **Referência** | `00_docs/backlog-auto/T119-assinatura-storage-key.md`, `00_docs/backlog-auto/validacao-banco-t118-t119.md` |
+
+---
+
+## DEC-65 — Não reaproveitar servidor no E2E offline (proposta de T122)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Implementada na `main` local (T123), aguardando aprovação do dono; validação parcial (segunda execução, `lint` e `build` isolado não rodados) |
+| **Contexto** | `reuseExistingServer: !process.env.CI` em `playwright.offline.config.ts` reaproveitou um servidor de outro worktree, e no Windows o `webServer` com `&&` não é encerrado. |
+| **Decisão proposta** | `reuseExistingServer: false`, ou um script Node único que faça o build e sirva. |
+| **Consequências** | Execução local mais lenta, porém sem falso verde contra build alheio. Exige tarefa de frontend. |
+| **Referência** | `00_docs/backlog-auto/e2e-pos-upgrade.md`, `00_docs/backlog-auto/e2e-offline-servidor.md` |
+
+---
+
+## DEC-66 — Tamanho do prompt compacto de `legenda_foto` (proposta de T124)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Proposta, aguardando aprovação do dono |
+| **Contexto** | O alvo da T66 era ≤35% do original. O compacto ficou em 38,1% (≈2.673 tokens estimados por caracteres ÷ 3,5) depois de restaurar regras que tinham sido resumidas demais. |
+| **Decisão proposta** | Aceitar ~38% e preservar as regras, em vez de cortar até o alvo. |
+| **Consequências** | Mais tokens de entrada por chamada que o planejado. Não autoriza ativar o prompt: falta a comparação no harness e a leitura do responsável técnico (R-18). |
+| **Referência** | `00_docs/backlog-auto/ia-prompt-compacto.md` |
+
+---
+
+## DEC-67 — Chave da legenda pedida pelo adapter DeepSeek (proposta de T128)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono; efeito na qualidade não medido |
+| **Contexto** | Os prompts original e compacto pedem `legenda_tecnica`, mas a instrução JSON do adapter, anexada depois, pedia `legenda_sugerida`. |
+| **Decisão proposta** | A instrução pede `legenda_tecnica`, informa que os exemplos usam `legenda_sugerida` com o mesmo sentido e lista os campos de apoio. Contrato, parser e few-shots não mudam. |
+| **Consequências** | O cache local não é invalidado: respostas antigas são servidas até o TTL. Em aberto para a rodada `live` (IA-07): trocar o alias nos few-shots e limpar o cache ao ativar o compacto. |
+| **Referência** | `00_docs/backlog-auto/ia-instrucao-json-alinhada.md` |
+
+---
+
+## DEC-68 — Expurgo agendado da resposta da IA no agente local, desligado por padrão (proposta de T134)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Implementada na `main` local, desligada; aguardando aprovação do dono |
+| **Contexto** | O script de expurgo de `chamadas_ia.resposta` (T94, DEC-59) existia sem agendamento (R-10). O expurgo grava no banco de produção e o TTL definitivo não foi aprovado. |
+| **Decisão proposta** | O agente local roda `limpar_chamadas_ia --aplicar` no máximo a cada 7 dias, só com `IA_EXPURGO_AGENDADO=true`. Antes de ligar: aprovar o TTL (720 h hoje, DEC-52) e conferir o dry-run. Falha vira WARN, com nova tentativa em 24 h. |
+| **Consequências** | Nada muda até o dono ligar e reiniciar o agente. Só vale para o runtime no PC (DEC-57); o agente espera o expurgo terminar (até 900 s). |
+| **Referência** | `00_docs/backlog-auto/ia-expurgo-agendado.md` |

@@ -24,14 +24,27 @@ IDADE_MINIMA_HORAS_PADRAO = 24
 PREFIXO_PADRAO = "fotos/"
 
 
+def unir_chaves_registradas(*grupos: Iterable[str | None]) -> set[str]:
+    """Une as chaves de todas as tabelas que referenciam o storage, descartando vazios."""
+    return {chave for grupo in grupos for chave in grupo if chave}
+
+
 async def consultar_chaves_vinculadas() -> set[str]:
-    """Chaves de foto registradas no banco (`Foto.storage_key`)."""
+    """Chaves registradas no banco: `Foto.storage_key` e `Responsavel.assinatura_storage_key`.
+
+    A assinatura do responsável sobe por `POST /fotos/upload` (prefixo `fotos/`) e não é
+    uma Foto; sem esta consulta o relatório a listaria como órfã (R-20).
+    """
     from app.core.database import AsyncSessionLocal
-    from app.models import Foto
+    from app.models import Foto, Responsavel
 
     async with AsyncSessionLocal() as db:
-        rows = await db.execute(select(Foto.storage_key))
-        return {k for (k,) in rows.all() if k}
+        fotos = await db.execute(select(Foto.storage_key))
+        assinaturas = await db.execute(select(Responsavel.assinatura_storage_key))
+        return unir_chaves_registradas(
+            (k for (k,) in fotos.all()),
+            (k for (k,) in assinaturas.all()),
+        )
 
 
 def calcular_orfaos(

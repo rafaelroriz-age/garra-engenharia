@@ -1,6 +1,6 @@
 # 03_frontend
 
-Aplicação **Next.js 14 (App Router) PWA** que funciona como interface web/mobile-first do sistema de automação de relatórios prediais.
+Aplicação **Next.js 15 (App Router) PWA** que funciona como interface web/mobile-first do sistema de automação de relatórios prediais.
 
 > O frontend já está em uma fase funcional para o fluxo principal do produto: autenticação, dashboard, CRUD de edificações e contratos, gestão de inspeções/visitas/ocorrências, upload e anotação de fotos, além do portal do cliente. O que ainda depende de integração e do recebimento de templates originais do cliente é a geração final de relatórios em PDF/DOCX com fidelidade total.
 
@@ -80,9 +80,11 @@ npm run lint    # ESLint
 
 ## PWA / Service Worker (T77, DEC-26)
 
-E2E offline (T101): `npx playwright test -c playwright.offline.config.ts` (a partir de `03_frontend/`) faz o build de produção, serve `out/` com `e2e/servir-out.mjs` e roda `e2e/offline-dec26.spec.ts` (leitura do cache e escrita sem rede com erro explícito, sem fila local). API mockada; fora do CI. Doc: [e2e-offline-dec26.md](../00_docs/backlog-auto/e2e-offline-dec26.md).
+E2E offline (T101): `npx playwright test -c playwright.offline.config.ts` (a partir de `03_frontend/`) faz o build de produção, serve `out/` com `e2e/build-e-servir.mjs` (T123, DEC-65: não reaproveita servidor; a porta 3120, ou `E2E_OFFLINE_PORTA`, precisa estar livre) e roda `e2e/offline-dec26.spec.ts` (leitura do cache e escrita sem rede com erro explícito, sem fila local). API mockada; no job `e2e` do CI desde a T125, ainda sem execução no GitHub; a validação local da T129 não concluiu este config (memória), e o de Service Worker passou ([ci-e2e-configs-dedicados.md](../00_docs/backlog-auto/ci-e2e-configs-dedicados.md)). Doc: [e2e-offline-dec26.md](../00_docs/backlog-auto/e2e-offline-dec26.md). A T133 (2026-11-25) também não concluiu (memória e porta ocupada); em worktree novo rode `npm ci` antes e, se a 3120/3121 estiver em uso, escolha outra em `E2E_OFFLINE_PORTA` ([e2e-offline-validacao-final.md](../00_docs/backlog-auto/e2e-offline-validacao-final.md)).
 
 Edificação (T98, DEC-50): o formulário envia `cidade` e `uf` (UF com 2 letras, em maiúsculas); lista e detalhe exibem. Tela de relatório (T100, BL-38): `emissao-versoes.tsx` avisa quando `fotos_ia_em_rascunho` vem preenchido.
+
+Portal (T116): a lista de documentos (`app/portal/documentos`) mostra o selo «Vigente» quando `vigente` vem `true` de `GET /portal/relatorios` (T109); sem o campo ou `false`, não há selo. Doc: [portal-selo-vigente.md](../00_docs/backlog-auto/portal-selo-vigente.md).
 
 `public/sw.js` (registrado por `components/sw-register.tsx` só em produção) cacheia apenas GETs de leitura: dados mestre (24 h) e contratos (5 min, por usuário); entrada vencida não é servida. Escritas não são interceptadas e falham sem rede, sem fila. Navegação sem rede cai em `/offline.html`; o logout limpa o cache. Regras puras em `lib/sw-cache.ts`, testadas com `npm run test:unit` (`node --test`). Detalhes e limitações: [pwa-service-worker.md](../00_docs/backlog-auto/pwa-service-worker.md). Pendente: `basePath` do GitHub Pages no registro e teste em navegador real (R-22).
 
@@ -108,7 +110,7 @@ Logout em uma aba limpa o cache de dados do SW nas demais (T96): `sw-register.ts
 ## Tela de relatório e responsáveis (T62, V1-06)
 
 - `/inspecoes/[id]/relatorio`: textos do relatório por tipo (agrupados), salvar (auditor), emitir nova versão (auditor), lista de versões e download de PDF e DOCX por URL pré-assinada. O auxiliar vê tudo em leitura. Um 422 de contexto incompleto aparece como lista de campos faltantes. Componentes em `components/relatorio/` (`conteudo-form.tsx`, `emissao-versoes.tsx`, `rotulos.ts`).
-- `/responsaveis`: lista e cadastro (só auditor), com título profissional, qualificações e imagem de assinatura. Ainda não edita responsável existente (falta rota no backend, R-20).
+- `/responsaveis`: lista e cadastro (só auditor), com título profissional, qualificações e imagem de assinatura. Cada item tem «Editar» (só auditor, desabilitado em modo leitura; T120): o `PUT` envia só os campos alterados, campo esvaziado vai como `null` e a assinatura pode ser substituída, não removida. Spec `e2e/responsaveis-editar.spec.ts` (API mockada); doc: [responsaveis-editar-frontend.md](../00_docs/backlog-auto/responsaveis-editar-frontend.md).
 - Helpers novos em `lib/api-client.ts`: `relatorios`, `conteudo`, `responsaveis`, `uploadImagem`.
 - `e2e/relatorio.spec.ts`: 9 testes com a API mockada, rodam sem backend. Doc: [v1-frontend-relatorio.md](../00_docs/backlog-auto/v1-frontend-relatorio.md).
 
@@ -144,6 +146,8 @@ npm run test:e2e:report                       # abre o último relatório HTML
 ```
 
 Variáveis opcionais (default já apontam para o `docker-compose.yml` local): `E2E_BASE_URL` (frontend, default `http://localhost:3000`) e `E2E_API_BASE_URL` (backend, default `http://localhost:8000/api/v1`).
+
+Dependências e imagem (T114, DEC-62 proposta): `next` 15.5.29, `fabric` 7, imagem `node:24-alpine` com `npm ci`. O config padrão ignora `modo-leitura-dec57`, `offline-dec26` e `sw-basepath`, que rodam só com `playwright.{modo-leitura,offline,sw}.config.ts`. Desde a T125, `sw` e `offline` também estão no job `e2e` do CI (sem execução no GitHub; localmente, na T129, só `sw` passou); `modo-leitura` segue fora. Depois do upgrade, a suíte inteira e os 3 configs dedicados passaram localmente (T122, ainda sem execução no CI); configs, stack isolada e cuidados em [e2e/README.md](e2e/README.md). `next lint` está obsoleto. Detalhes: [golive-ci-e2e-trivy.md](../00_docs/backlog-auto/golive-ci-e2e-trivy.md).
 
 ### O que cada teste cobre
 

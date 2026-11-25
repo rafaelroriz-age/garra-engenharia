@@ -6,6 +6,7 @@ reprocessamento. Uploads nunca aceitam URL fornecida pelo cliente (A10).
 """
 import base64
 import binascii
+import logging
 import re
 import time
 import uuid
@@ -21,6 +22,8 @@ from app.services import image_processing, prompt_ia_service
 from app.services.legenda_ia import LegendaIAClient, montar_contexto, recuperacao, telemetria
 from app.services.storage.base import StorageClient
 from app.services.storage.s3_client import MAX_UPLOAD_SIZE_BYTES, ObjectNotFoundError
+
+logger = logging.getLogger(__name__)
 
 _PRESIGNED_URL_EXPIRES_IN_SECONDS = 15 * 60
 
@@ -43,6 +46,18 @@ def _validar_storage_key(storage_key: str) -> None:
             "storage_key inválida: use a chave devolvida por /fotos/upload ou /fotos/upload-clipboard.",
             type_suffix="storage-key-invalida",
             title="Foto inválida",
+        )
+
+
+def validar_assinatura_storage_key(storage_key: str, storage: StorageClient) -> None:
+    """Assinatura do responsável (V1-01): mesma regra de formato e existência no bucket do
+    vínculo de foto. Não exige ausência de vínculo, pois a imagem não é uma `Foto`."""
+    _validar_storage_key(storage_key)
+    if not storage.exists(storage_key):
+        raise DomainError(
+            "A imagem da assinatura não existe no storage; envie-a antes de vincular.",
+            type_suffix="assinatura-storage-key-inexistente",
+            title="Assinatura inválida",
         )
 
 
@@ -276,12 +291,24 @@ async def gerar_legenda_ia(
     return foto
 
 
-async def remover(db: AsyncSession, foto_id: uuid.UUID, storage: StorageClient) -> None:
+async def remover(db: AsyncSession, foto_id: uuid.UUID, storage: StorageClient, *, usuario: Usuario) -> None:
+    """Remove o registro e o objeto; foto com legenda IA aprovada só sai por `auditor` (SEG-IA-06)."""
     foto = await foto_repository.get_by_id(db, foto_id)
     if foto is None:
         raise NotFoundError(f"Foto '{foto_id}' não encontrada.", type_suffix="foto-nao-encontrada")
+    aprovada = foto.status_validacao_ia == STATUS_APROVADA
+    # Antes de qualquer efeito: a recusa preserva o objeto no storage e o registro.
+    if aprovada and usuario.role != "auditor":
+        raise DomainError(
+            "Somente o auditor pode remover uma foto com legenda aprovada.",
+            type_suffix="acesso-negado", title="Acesso negado", status_code=403,
+        )
+    usuario_id = usuario.id  # lido antes do commit, que pode expirar objetos da sessão
     storage.delete(foto.storage_key)
     await foto_repository.delete(db, foto)
+    if aprovada:
+        # Trilha da remoção: só ids, sem legenda, chave de storage ou dado pessoal.
+        logger.info("Foto com legenda aprovada removida: foto_id=%s usuario_id=%s", foto_id, usuario_id)
 
 
 async def descartar_upload(db: AsyncSession, storage_key: str, storage: StorageClient) -> None:

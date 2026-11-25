@@ -84,7 +84,7 @@ test("Fluxo LTIP: edificação, contrato, ocorrências em múltiplos sistemas co
   await linkContrato.click();
 
   // 3. Navega para Ocorrências da Inspeção (1:1 com o Contrato)
-  await page.getByRole("link", { name: "Ocorrências (RF-04)" }).click();
+  await page.getByRole("link", { name: "Ocorrências", exact: true }).click();
   await expect(page).toHaveURL(/\/inspecoes\/ocorrencias\/\?id=[0-9a-f-]+$/);
   const inspecaoId = page.url().match(/\/inspecoes\/ocorrencias\/\?id=([0-9a-f-]+)$/)?.[1];
   if (!inspecaoId) throw new Error("Não foi possível extrair o id da inspeção da URL.");
@@ -119,12 +119,16 @@ test("Fluxo LTIP: edificação, contrato, ocorrências em múltiplos sistemas co
   await expect(totalCard.getByText("2", { exact: true })).toBeVisible();
   await expect(page.getByText("Ocorrências em Grau Crítico")).toBeVisible();
 
-  // 6. Dispara geração de laudo — bloqueada por B-02 (BL-17, RN-11): valida
-  // que o sistema informa corretamente o estado "em construção" em vez de
-  // simular um job de geração que ainda não existe no backend.
+  // 6. Relatório da inspeção (RF-06, V1-06). A tela deixou de ser o aviso "em construção" de
+  // BL-12/BL-13 (R-29, T122): agora carrega, do backend real, a inspeção, os textos e as versões.
+  // O usuário do teste é auditor (padrão do registro), então pode emitir. A emissão em si é
+  // coberta com API mockada em `relatorio.spec.ts` e, no backend, pelo pytest.
   await page.goto(`/inspecoes/relatorio/?id=${inspecaoId}`);
-  await expect(page.getByText(/em construção/i)).toBeVisible();
-  await expect(page.getByText(/BL-12\/BL-13/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Relatório da inspeção" })).toBeVisible();
+  await expect(page.getByText("Laudo Técnico de Inspeção Predial (LTIP)", { exact: false })).toBeVisible();
+  await expect(page.getByText("Nenhuma versão emitida ainda.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Emitir nova versão" })).toBeEnabled();
+  await expect(page.getByText("Usando os textos padrão (ainda não salvos).")).toBeVisible();
 });
 
 interface OcorrenciaInputTeste {

@@ -54,11 +54,13 @@ type FabricCanvasLike = {
   on: (eventName: string, handler: unknown) => void;
   add: (object: FabricObjectLike) => void;
   setActiveObject: (object: FabricObjectLike) => void;
-  getPointer: (event: MouseEvent) => { x: number; y: number };
+  /** Fabric.js v6+/v7: `getPointer` foi removido no v7; `getScenePoint` existe desde o v6. */
+  getScenePoint: (event: MouseEvent) => { x: number; y: number };
   isDrawingMode: boolean;
   freeDrawingBrush?: { color: string; width: number };
   toDataURL: (options: { format: string; multiplier: number }) => string;
-  setBackgroundImage: (image: FabricImageLike, callback: () => void, options: { originX: string; originY: string }) => void;
+  /** Fabric.js v6+: a imagem de fundo é uma propriedade (o `setBackgroundImage` do v5 não existe mais). */
+  backgroundImage?: FabricImageLike;
 };
 
 type FabricModuleLike = {
@@ -85,6 +87,12 @@ const TOOL_OPTIONS: Array<{ value: AnnotationTool; label: string; icon: Componen
   { value: "pencil", label: "Traço livre", icon: Pencil },
 ];
 
+/**
+ * Fabric.js v7 mudou a origem padrão dos objetos de left/top para center/center. As marcações
+ * são posicionadas pelo canto superior esquerdo (ponto do clique), então a origem é explícita.
+ */
+const ORIGEM_CANTO = { originX: "left", originY: "top" } as const;
+
 const COLOR_OPTIONS = ["#ef4444", "#f59e0b", "#3b82f6", "#111827", "#16a34a"];
 
 function createImageFileFromBlob(blob: Blob, defaultName: string): File {
@@ -104,7 +112,14 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
     }
   }, [isOpen, legendaOriginal]);
 
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  /**
+   * O <canvas> fica dentro do Portal do Radix, que só monta o conteúdo no render seguinte ao da
+   * abertura. Com um `useRef`, o efeito que cria o Fabric.Canvas rodava com o ref ainda nulo e não
+   * rodava de novo quando o Fabric já estava carregado (2ª abertura do editor): o "Salvar" usava o
+   * canvas descartado da abertura anterior (T114). Guardar o elemento em estado (callback ref)
+   * faz o efeito rodar quando o <canvas> de fato existe.
+   */
+  const [canvasElement, setCanvasElement] = useState<HTMLCanvasElement | null>(null);
   const fabricCanvasRef = useRef<FabricCanvasLike | null>(null);
   const drawingStateRef = useRef<{ object: FabricObjectLike; start: { x: number; y: number } } | null>(null);
   const activeToolRef = useRef<AnnotationTool>("arrow");
@@ -151,12 +166,11 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen || !fabricLib || !canvasRef.current || !imageSource) {
+    if (!isOpen || !fabricLib || !canvasElement || !imageSource) {
       return;
     }
 
     let disposed = false;
-    const canvasElement = canvasRef.current;
 
     const loadImageIntoCanvas = async () => {
       try {
@@ -177,28 +191,34 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
         }
 
         if (disposed) {
+          // Efeito já desfeito durante o carregamento: libera o canvas criado acima.
+          if (fabricCanvasRef.current === canvas) {
+            fabricCanvasRef.current = null;
+          }
+          canvas.dispose();
+          if (typeof imageSource !== "string") {
+            URL.revokeObjectURL(imageUrl);
+          }
           return;
         }
 
         const width = Math.max(320, image.width ?? 800);
         const height = Math.max(240, image.height ?? 600);
         canvas.setDimensions({ width, height });
-        image.set({ left: 0, top: 0, selectable: false, evented: false });
-        canvas.setBackgroundImage(image, () => {
-          if (!disposed) {
-            canvas.renderAll();
-            setIsLoading(false);
-          }
-        }, { originX: "left", originY: "top" });
+        image.set({ ...ORIGEM_CANTO, left: 0, top: 0, selectable: false, evented: false });
+        canvas.backgroundImage = image;
+        canvas.renderAll();
+        setIsLoading(false);
 
         const handleMouseDown = (event: FabricEventLike) => {
           if (!canvas || !fabricCanvasRef.current) {
             return;
           }
-          const pointer = canvas.getPointer(event.e);
+          const pointer = canvas.getScenePoint(event.e);
 
           if (activeToolRef.current === "text") {
             const textbox = new fabricLib.Textbox("Texto", {
+              ...ORIGEM_CANTO,
               left: pointer.x,
               top: pointer.y,
               fontSize: 24,
@@ -228,6 +248,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
           switch (activeToolRef.current) {
             case "rectangle":
               object = new fabricLib.Rect({
+                ...ORIGEM_CANTO,
                 left: start.x,
                 top: start.y,
                 width: 1,
@@ -254,6 +275,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
               break;
             case "arrow":
               object = new fabricLib.Line([start.x, start.y, start.x, start.y], {
+                ...ORIGEM_CANTO,
                 stroke: colorRef.current,
                 strokeWidth: 3,
                 fill: colorRef.current,
@@ -273,7 +295,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
           if (!drawingStateRef.current || !canvas) {
             return;
           }
-          const pointer = canvas.getPointer(event.e);
+          const pointer = canvas.getScenePoint(event.e);
           const { object, start } = drawingStateRef.current;
           if (activeToolRef.current === "rectangle") {
             object.set({
@@ -314,6 +336,10 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
           canvas.off("mouse:down", handleMouseDown as unknown);
           canvas.off("mouse:move", handleMouseMove as unknown);
           canvas.off("mouse:up", handleMouseUp as unknown);
+          // Não deixa o "Salvar" de uma próxima abertura apontar para um canvas descartado.
+          if (fabricCanvasRef.current === canvas) {
+            fabricCanvasRef.current = null;
+          }
           canvas.dispose();
           if (typeof imageSource !== "string") {
             URL.revokeObjectURL(imageUrl);
@@ -342,7 +368,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
       disposed = true;
       void cleanupPromise.then((cleanup) => cleanup?.());
     };
-  }, [fabricLib, imageSource, isOpen]);
+  }, [canvasElement, fabricLib, imageSource, isOpen]);
 
   useEffect(() => {
     if (!fabricCanvasRef.current) {
@@ -453,7 +479,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
 
           <div className="relative overflow-auto rounded-lg border border-border bg-background/80 p-2">
             {/* O <canvas> precisa continuar montado mesmo durante o carregamento — o
-                efeito que anexa o Fabric.Canvas depende de `canvasRef.current` já
+                efeito que anexa o Fabric.Canvas depende de `canvasElement` já
                 existir (ver useEffect abaixo). Escondê-lo via `hidden` (sem remover
                 do DOM) evita o deadlock de "Preparando editor..." para sempre que
                 existia quando o `<canvas>` só era renderizado após `isLoading` virar
@@ -472,7 +498,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
                 mudasse depois no próprio <canvas>, a upper-canvas ficaria com
                 `hidden` "grudado" para sempre, quebrando os eventos de desenho. */}
             <div className={isLoading ? "hidden" : undefined}>
-              <canvas ref={canvasRef} className="mx-auto max-w-full" />
+              <canvas ref={setCanvasElement} className="mx-auto max-w-full" />
             </div>
             {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
           </div>

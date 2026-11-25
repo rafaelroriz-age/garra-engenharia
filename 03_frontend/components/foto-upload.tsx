@@ -15,6 +15,8 @@ import { TEXTO_INDISPONIVEL, useModoLeitura } from "@/lib/modo-leitura";
 
 const MAX_FILE_SIZE_BYTES = 15 * 1024 * 1024; // 15MB — alinhado ao limite validado no backend (BL-11)
 const ACCEPTED_MIME_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const AVISO_APROVACAO_DESFEITA =
+  "Legenda alterada: a aprovação foi desfeita e a legenda voltou a pendente. Ela só entra no relatório depois de nova aprovação do auditor.";
 
 interface FotoUploadProps {
   /** Vincula as fotos a uma Visita de fiscalização (`POST /visitas/{id}/fotos`, RF-05, BL-11). */
@@ -76,6 +78,13 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
   const podeUsarLegendaIA = isAuditor || isAuxiliar;
   const [fotoLegendaIAId, setFotoLegendaIAId] = useState<string | null>(null);
 
+  /** O backend decide se a edição invalida a aprovação (DEC-42 B); o aviso segue a RESPOSTA dele. */
+  const avisarSeDesfezAprovacao = useCallback((original: Foto, atualizada: Foto) => {
+    if (original.status_validacao_ia === "aprovada" && atualizada.status_validacao_ia === "rascunho") {
+      setAvisoLegenda(AVISO_APROVACAO_DESFEITA);
+    }
+  }, []);
+
   useEffect(() => {
     fotosRef.current = fotos;
   }, [fotos]);
@@ -104,7 +113,6 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
       setIsUploading(true);
       try {
         // BL-39: anotando uma foto existente, o texto da legenda é gravado na foto original.
-        // O backend (DEC-42 B) decide se a aprovação é invalidada; o aviso segue a RESPOSTA dele.
         if (fotoId && legenda !== undefined) {
           const original = fotosRef.current.find((item) => item.id === fotoId);
           if (original && legenda !== (original.legenda ?? "").trim()) {
@@ -112,11 +120,7 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
             const proximas = fotosRef.current.map((item) => (item.id === fotoId ? atualizada : item));
             fotosRef.current = proximas;
             onChange(proximas);
-            if (original.status_validacao_ia === "aprovada" && atualizada.status_validacao_ia === "rascunho") {
-              setAvisoLegenda(
-                "Legenda alterada: a aprovação foi desfeita e a legenda voltou a pendente. Ela só entra no relatório depois de nova aprovação do auditor."
-              );
-            }
+            avisarSeDesfezAprovacao(original, atualizada);
           }
         }
         const formData = new FormData();
@@ -131,7 +135,7 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
         setIsUploading(false);
       }
     },
-    [linkFoto, onChange]
+    [linkFoto, onChange, avisarSeDesfezAprovacao]
   );
 
   const openAnnotationEditor = useCallback((source: Blob | File, origin: "upload" | "clipboard") => {
@@ -212,16 +216,18 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
 
   const updateLegenda = useCallback(
     async (foto: Foto, legenda: string) => {
+      setAvisoLegenda(null);
       try {
         const updated = await api.put<Foto>(`/fotos/${foto.id}`, { legenda });
         const nextFotos = fotosRef.current.map((item) => (item.id === foto.id ? updated : item));
         fotosRef.current = nextFotos;
         onChange(nextFotos);
+        avisarSeDesfezAprovacao(foto, updated);
       } catch (err) {
         setError(err instanceof Error ? err : new Error("Falha ao atualizar legenda."));
       }
     },
-    [onChange]
+    [onChange, avisarSeDesfezAprovacao]
   );
 
   const substituirFoto = useCallback(
@@ -382,101 +388,121 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
           {fotos
             .slice()
             .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))
-            .map((foto, index) => (
-              <li key={foto.id} className="space-y-1.5 rounded-md border p-2">
-                {bloquearEscrita ? (
-                  // Modo leitura (DEC-57): o snapshot não traz os bytes das fotos.
-                  <div className="flex h-24 w-full items-center justify-center rounded bg-muted px-2 text-center text-xs text-muted-foreground">
-                    {TEXTO_INDISPONIVEL}
-                  </div>
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={foto.url_publica ?? undefined}
-                    alt={foto.legenda || "Foto vinculada à visita"}
-                    className="h-24 w-full rounded object-cover"
-                  />
-                )}
-                <label className="sr-only" htmlFor={`legenda-${foto.id}`}>
-                  Legenda da foto
-                </label>
-                <Input
-                  key={`legenda-${foto.id}-${foto.legenda ?? ""}`}
-                  id={`legenda-${foto.id}`}
-                  defaultValue={foto.legenda ?? ""}
-                  placeholder="Legenda técnica"
-                  className="h-7 text-xs"
-                  disabled={bloquearEscrita}
-                  onBlur={(event) => {
-                    if (event.target.value !== (foto.legenda ?? "")) {
-                      void updateLegenda(foto, event.target.value);
-                    }
-                  }}
-                />
-                {podeUsarLegendaIA && foto.status_validacao_ia ? (
-                  <p className="text-[11px] text-muted-foreground">
-                    {foto.status_validacao_ia === "aprovada"
-                      ? "Legenda IA: aprovada"
-                      : "Legenda IA: pendente de aprovação"}
-                  </p>
-                ) : null}
-                <div className="flex items-center justify-between">
-                  <div className="flex gap-0.5">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6"
-                      onClick={() => void moveFoto(index, -1)}
-                      disabled={index === 0 || bloquearEscrita}
-                      aria-label="Mover foto para cima na ordem"
-                    >
-                      <GripVertical className="h-3.5 w-3.5 rotate-90" aria-hidden="true" />
-                    </Button>
-                  </div>
-                  {foto.url_publica ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6"
-                      onClick={() => abrirAnotacaoDeFoto(foto)}
-                      disabled={bloquearEscrita}
-                      aria-label="Anotar foto"
-                      title="Anotar foto"
-                    >
-                      <PencilRuler className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Button>
-                  ) : null}
-                  {podeUsarLegendaIA ? (
-                    <Button
-                      type="button"
-                      variant={fotoLegendaIAId === foto.id ? "secondary" : "ghost"}
-                      size="icon"
-                      className="h-6 w-6"
-                      onClick={() => setFotoLegendaIAId((atual) => (atual === foto.id ? null : foto.id))}
-                      disabled={bloquearEscrita}
-                      aria-label="Legenda com IA"
-                      aria-pressed={fotoLegendaIAId === foto.id}
-                      title="Legenda com IA"
-                    >
-                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Button>
-                  ) : null}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 text-destructive hover:text-destructive"
-                    onClick={() => void removeFoto(foto)}
+            .map((foto, index) => {
+              // Modo leitura já desabilita tudo: os textos sobre editar/remover não se aplicam.
+              const aprovadaEditavel = foto.status_validacao_ia === "aprovada" && !bloquearEscrita;
+              // Usabilidade apenas: o backend recusa com 403 (SEG-IA-06).
+              const remocaoSoAuditor = aprovadaEditavel && isAuxiliar;
+              const avisoEdicaoId = `legenda-${foto.id}-aviso-edicao`;
+              const avisoRemocaoId = `foto-${foto.id}-aviso-remocao`;
+              return (
+                <li key={foto.id} className="space-y-1.5 rounded-md border p-2">
+                  {bloquearEscrita ? (
+                    // Modo leitura (DEC-57): o snapshot não traz os bytes das fotos.
+                    <div className="flex h-24 w-full items-center justify-center rounded bg-muted px-2 text-center text-xs text-muted-foreground">
+                      {TEXTO_INDISPONIVEL}
+                    </div>
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={foto.url_publica ?? undefined}
+                      alt={foto.legenda || "Foto vinculada à visita"}
+                      className="h-24 w-full rounded object-cover"
+                    />
+                  )}
+                  <label className="sr-only" htmlFor={`legenda-${foto.id}`}>
+                    Legenda da foto
+                  </label>
+                  <Input
+                    key={`legenda-${foto.id}-${foto.legenda ?? ""}`}
+                    id={`legenda-${foto.id}`}
+                    defaultValue={foto.legenda ?? ""}
+                    placeholder="Legenda técnica"
+                    className="h-7 text-xs"
                     disabled={bloquearEscrita}
-                    aria-label="Remover foto"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Button>
-                </div>
-              </li>
-            ))}
+                    aria-describedby={aprovadaEditavel ? avisoEdicaoId : undefined}
+                    onBlur={(event) => {
+                      if (event.target.value !== (foto.legenda ?? "")) {
+                        void updateLegenda(foto, event.target.value);
+                      }
+                    }}
+                  />
+                  {aprovadaEditavel ? (
+                    <p id={avisoEdicaoId} className="text-[11px] text-muted-foreground">
+                      Editar a legenda desfaz a aprovação.
+                    </p>
+                  ) : null}
+                  {podeUsarLegendaIA && foto.status_validacao_ia ? (
+                    <p className="text-[11px] text-muted-foreground">
+                      {foto.status_validacao_ia === "aprovada"
+                        ? "Legenda IA: aprovada"
+                        : "Legenda IA: pendente de aprovação"}
+                    </p>
+                  ) : null}
+                  <div className="flex items-center justify-between">
+                    <div className="flex gap-0.5">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6"
+                        onClick={() => void moveFoto(index, -1)}
+                        disabled={index === 0 || bloquearEscrita}
+                        aria-label="Mover foto para cima na ordem"
+                      >
+                        <GripVertical className="h-3.5 w-3.5 rotate-90" aria-hidden="true" />
+                      </Button>
+                    </div>
+                    {foto.url_publica ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6"
+                        onClick={() => abrirAnotacaoDeFoto(foto)}
+                        disabled={bloquearEscrita}
+                        aria-label="Anotar foto"
+                        title="Anotar foto"
+                      >
+                        <PencilRuler className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Button>
+                    ) : null}
+                    {podeUsarLegendaIA ? (
+                      <Button
+                        type="button"
+                        variant={fotoLegendaIAId === foto.id ? "secondary" : "ghost"}
+                        size="icon"
+                        className="h-6 w-6"
+                        onClick={() => setFotoLegendaIAId((atual) => (atual === foto.id ? null : foto.id))}
+                        disabled={bloquearEscrita}
+                        aria-label="Legenda com IA"
+                        aria-pressed={fotoLegendaIAId === foto.id}
+                        title="Legenda com IA"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Button>
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 text-destructive hover:text-destructive"
+                      onClick={() => void removeFoto(foto)}
+                      disabled={bloquearEscrita || remocaoSoAuditor}
+                      aria-label="Remover foto"
+                      aria-describedby={remocaoSoAuditor ? avisoRemocaoId : undefined}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
+                  </div>
+                  {remocaoSoAuditor ? (
+                    <p id={avisoRemocaoId} className="text-[11px] text-muted-foreground">
+                      Só o auditor remove foto com legenda aprovada.
+                    </p>
+                  ) : null}
+                </li>
+              );
+            })}
         </ul>
       ) : (
         <p className="text-xs text-muted-foreground">Nenhuma foto vinculada ainda.</p>

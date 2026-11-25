@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { ApiError, uploadImagem } from "@/lib/api-client";
-import type { ResponsavelInput } from "@/lib/types";
+import type { Responsavel, ResponsavelInput, ResponsavelUpdateInput } from "@/lib/types";
 
 export const TIPOS_RESPONSAVEL = [
   { value: "fiscal", label: "Fiscal / responsável técnico" },
@@ -26,32 +26,118 @@ const QUALIFICACOES_MAX_ITENS = 20;
 
 const vazioParaNull = (valor: string) => (valor.trim() ? valor.trim() : null);
 
-interface ResponsavelFormProps {
-  onSubmit: (input: ResponsavelInput) => Promise<void>;
-  onCancel: () => void;
-}
+const limparQualificacoes = (lista: string[]) => {
+  const limpas = lista.map((q) => q.trim()).filter(Boolean);
+  return limpas.length > 0 ? limpas : null;
+};
 
 /**
- * Cadastro de Responsável com o bloco de assinatura dos laudos (V1-06): título
- * profissional, qualificações e imagem da assinatura.
+ * Campos que diferem do cadastro atual, para o `PUT` parcial. Os dois lados passam
+ * pela mesma normalização, então campo não tocado nunca é enviado.
+ * `assinatura_storage_key` só entra quando há imagem nova.
+ */
+function camposAlterados(atual: Responsavel, novo: ResponsavelInput): ResponsavelUpdateInput {
+  const anterior: ResponsavelUpdateInput = {
+    nome: atual.nome.trim(),
+    tipo: atual.tipo,
+    crea: vazioParaNull(atual.crea ?? ""),
+    cpf_cnpj: vazioParaNull(atual.cpf_cnpj ?? ""),
+    email: vazioParaNull(atual.email ?? ""),
+    telefone: vazioParaNull(atual.telefone ?? ""),
+    titulo_profissional: vazioParaNull(atual.titulo_profissional ?? ""),
+    qualificacoes: limparQualificacoes(atual.qualificacoes ?? []),
+  };
+  return Object.fromEntries(
+    Object.entries(novo).filter(([campo, valor]) => {
+      if (campo === "assinatura_storage_key") return valor !== null;
+      return JSON.stringify(valor) !== JSON.stringify(anterior[campo as keyof ResponsavelUpdateInput]);
+    })
+  );
+}
+
+const ROTULOS_CAMPO: Record<string, string> = {
+  nome: "Nome",
+  tipo: "Tipo",
+  crea: "CREA",
+  cpf_cnpj: "CPF/CNPJ",
+  email: "E-mail",
+  telefone: "Telefone",
+  titulo_profissional: "Título profissional",
+  qualificacoes: "Qualificações",
+  assinatura_storage_key: "Imagem da assinatura",
+};
+
+/**
+ * Título e mensagem em português por status. As mensagens de validação do backend
+ * (Pydantic) vêm em inglês, por isso viram só o nome do campo com um aviso.
+ */
+function erroEmPortugues(err: unknown): Error {
+  if (!(err instanceof ApiError)) {
+    return err instanceof Error ? err : new Error("Falha ao salvar o responsável.");
+  }
+  const { status, detail } = err;
+  if (status === 403) {
+    return new ApiError({ status, title: "Acesso negado", detail: "Só o auditor pode salvar responsáveis." });
+  }
+  if (status === 404) {
+    return new ApiError({
+      status,
+      title: "Responsável não encontrado",
+      detail: "Este cadastro não existe mais. Feche a janela e recarregue a página.",
+    });
+  }
+  if (status === 409) {
+    return new ApiError({ status, title: "Conflito de cadastro", detail });
+  }
+  if (status === 422) {
+    return new ApiError({
+      status,
+      title: "Dados inválidos",
+      detail: err.errors.length > 0 ? "Revise os campos abaixo e tente novamente." : detail,
+      errors: err.errors.map(({ field }) => {
+        const campo = field.split(".")[0];
+        return { field: ROTULOS_CAMPO[campo] ?? campo, message: "valor inválido." };
+      }),
+    });
+  }
+  return err;
+}
+
+type ResponsavelFormProps = { onCancel: () => void } & (
+  | { responsavel?: undefined; onSubmit: (input: ResponsavelInput) => Promise<void> }
+  | { responsavel: Responsavel; onSubmit: (input: ResponsavelUpdateInput) => Promise<void> }
+);
+
+/**
+ * Cadastro e edição de Responsável com o bloco de assinatura dos laudos (V1-06):
+ * título profissional, qualificações e imagem da assinatura. Com `responsavel`,
+ * entra em modo de edição e entrega a `onSubmit` só o que mudou.
  *
  * A imagem sobe pelo upload bruto de fotos (`POST /fotos/upload`, revalidado com
  * Pillow no backend) e só a `storage_key` devolvida é gravada no responsável.
  */
-export function ResponsavelForm({ onSubmit, onCancel }: ResponsavelFormProps) {
-  const [nome, setNome] = useState("");
-  const [tipo, setTipo] = useState("fiscal");
-  const [crea, setCrea] = useState("");
-  const [cpfCnpj, setCpfCnpj] = useState("");
-  const [email, setEmail] = useState("");
-  const [telefone, setTelefone] = useState("");
-  const [titulo, setTitulo] = useState("");
-  const [qualificacoes, setQualificacoes] = useState<string[]>([]);
+export function ResponsavelForm(props: ResponsavelFormProps) {
+  const { responsavel, onCancel } = props;
+  const [nome, setNome] = useState(responsavel?.nome ?? "");
+  const [tipo, setTipo] = useState(responsavel?.tipo ?? "fiscal");
+  const [crea, setCrea] = useState(responsavel?.crea ?? "");
+  const [cpfCnpj, setCpfCnpj] = useState(responsavel?.cpf_cnpj ?? "");
+  const [email, setEmail] = useState(responsavel?.email ?? "");
+  const [telefone, setTelefone] = useState(responsavel?.telefone ?? "");
+  const [titulo, setTitulo] = useState(responsavel?.titulo_profissional ?? "");
+  const [qualificacoes, setQualificacoes] = useState<string[]>(responsavel?.qualificacoes ?? []);
   const [assinatura, setAssinatura] = useState<{ storage_key: string; url: string } | null>(null);
   const [enviandoAssinatura, setEnviandoAssinatura] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erroNome, setErroNome] = useState<string | null>(null);
   const [erro, setErro] = useState<ApiError | Error | null>(null);
+
+  // `tipo` é texto livre no backend: um valor fora da lista continua visível e selecionado.
+  const opcoesTipo =
+    responsavel && !TIPOS_RESPONSAVEL.some((t) => t.value === responsavel.tipo)
+      ? [...TIPOS_RESPONSAVEL, { value: responsavel.tipo, label: responsavel.tipo }]
+      : TIPOS_RESPONSAVEL;
+  const mantemAssinatura = Boolean(responsavel?.assinatura_storage_key) && !assinatura;
 
   async function enviarAssinatura(arquivo: File | undefined) {
     if (!arquivo) return;
@@ -76,8 +162,7 @@ export function ResponsavelForm({ onSubmit, onCancel }: ResponsavelFormProps) {
     setSalvando(true);
     setErro(null);
     try {
-      const listaQualificacoes = qualificacoes.map((q) => q.trim()).filter(Boolean);
-      await onSubmit({
+      const input: ResponsavelInput = {
         nome: nome.trim(),
         tipo,
         crea: vazioParaNull(crea),
@@ -85,11 +170,16 @@ export function ResponsavelForm({ onSubmit, onCancel }: ResponsavelFormProps) {
         email: vazioParaNull(email),
         telefone: vazioParaNull(telefone),
         titulo_profissional: vazioParaNull(titulo),
-        qualificacoes: listaQualificacoes.length > 0 ? listaQualificacoes : null,
+        qualificacoes: limparQualificacoes(qualificacoes),
         assinatura_storage_key: assinatura?.storage_key ?? null,
-      });
+      };
+      if (props.responsavel) {
+        await props.onSubmit(camposAlterados(props.responsavel, input));
+      } else {
+        await props.onSubmit(input);
+      }
     } catch (err) {
-      setErro(err instanceof Error ? err : new Error("Falha ao cadastrar o responsável."));
+      setErro(erroEmPortugues(err));
     } finally {
       setSalvando(false);
     }
@@ -116,7 +206,7 @@ export function ResponsavelForm({ onSubmit, onCancel }: ResponsavelFormProps) {
         <div className="space-y-1.5">
           <Label htmlFor="resp-tipo">Tipo *</Label>
           <Select id="resp-tipo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
-            {TIPOS_RESPONSAVEL.map((opcao) => (
+            {opcoesTipo.map((opcao) => (
               <option key={opcao.value} value={opcao.value}>
                 {opcao.label}
               </option>
@@ -201,8 +291,14 @@ export function ResponsavelForm({ onSubmit, onCancel }: ResponsavelFormProps) {
 
         <div className="space-y-2">
           <Label htmlFor="resp-assinatura">Imagem da assinatura (PNG ou JPEG)</Label>
+          {mantemAssinatura ? (
+            <p id="resp-assinatura-atual" className="text-sm text-muted-foreground">
+              Assinatura já cadastrada. Escolha outra imagem apenas se quiser substituí-la.
+            </p>
+          ) : null}
           <Input
             id="resp-assinatura"
+            aria-describedby={mantemAssinatura ? "resp-assinatura-atual" : undefined}
             type="file"
             accept="image/png,image/jpeg"
             disabled={enviandoAssinatura}
@@ -241,7 +337,7 @@ export function ResponsavelForm({ onSubmit, onCancel }: ResponsavelFormProps) {
         </Button>
         <Button type="submit" disabled={salvando || enviandoAssinatura}>
           {salvando ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-          Cadastrar responsável
+          {responsavel ? "Salvar alterações" : "Cadastrar responsável"}
         </Button>
       </div>
     </form>

@@ -37,7 +37,9 @@ openpyxl>=3.1,<4.0
 # PDF recebido é executado ou reescrito.
 pdfplumber>=0.11,<1.0
 pypdf>=5.0,<7.0
-pillow>=10.3,<11.0
+# >=13.0: corrige 38 CVEs HIGH/CRITICAL que o Trivy acusava no 10.4.0 (job
+# docker-build-scan do CI, T114: 00_docs/backlog-auto/golive-ci-e2e-trivy.md).
+pillow>=13.0,<14.0
 python-multipart>=0.0.9,<1.0
 
 # --- Testes ------------------------------------------------------------------
