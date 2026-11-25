@@ -38,12 +38,15 @@ GOLDEN_PADRAO = BACKEND_DIR / "tests" / "fixtures" / "ia" / "golden_legenda.json
 RESPOSTAS_PADRAO = BACKEND_DIR / "tests" / "fixtures" / "ia" / "respostas"
 SAIDA_PADRAO = BACKEND_DIR / "tests" / "fixtures" / "ia" / "resumos"
 
+ROTULO_REPLAY_PADRAO = "sintetico"  # respostas feitas à mão e versionadas: o replay roda no CI sem chave
+ROTULO_LIVE_PADRAO = "baseline"
 LIMITE_CARACTERES = 481  # prompt do cliente: legenda com no máximo 481 caracteres (com ponto final)
 NOME_PROMPT = "legenda_foto"  # mesmo nome usado por foto_service (PROMPT_LEGENDA_IA_NOME)
+# Mesmas variáveis da telemetria (app/core/config.py, .env.example): US$ por 1M de tokens.
 ENV_PRECOS = {
-    "hit": "DEEPSEEK_PRECO_ENTRADA_CACHE_HIT",
-    "miss": "DEEPSEEK_PRECO_ENTRADA_CACHE_MISS",
-    "saida": "DEEPSEEK_PRECO_SAIDA",
+    "hit": "DEEPSEEK_PRECO_ENTRADA_CACHE_HIT_USD",
+    "miss": "DEEPSEEK_PRECO_ENTRADA_CACHE_MISS_USD",
+    "saida": "DEEPSEEK_PRECO_SAIDA_USD",
 }
 
 
@@ -504,12 +507,12 @@ def _fmt(valor, casas: int = 2) -> str:
 
 
 def imprimir_tabela(rotulo: str, resultados: list[ResultadoCaso], agregado: dict) -> None:
-    cab = f"{'caso':<14}{'json':>5}{'tam':>5}{'≤481':>5}{'termos':>8}{'grau':>6}{'tipo':>6}{'dist':>6}  certeza"
+    cab = f"{'caso':<14}{'json':>5}{'tam':>5}{'<=481':>6}{'termos':>8}{'grau':>6}{'tipo':>6}{'dist':>6}  certeza"
     print(f"\nAvaliação da legenda IA — rótulo «{rotulo}»\n{cab}\n{'-' * len(cab)}")
     for r in resultados:
         termos = f"{len(r.termos_presentes)}/{len(r.termos_presentes) + len(r.termos_faltando)}"
         print(
-            f"{r.id:<14}{_fmt(r.json_valido):>5}{_fmt(r.tamanho):>5}{_fmt(r.tamanho_ok):>5}"
+            f"{r.id:<14}{_fmt(r.json_valido):>5}{_fmt(r.tamanho):>5}{_fmt(r.tamanho_ok):>6}"
             f"{termos if r.json_valido else '-':>8}{_fmt(r.grau_risco_coerente):>6}"
             f"{_fmt(r.tipo_anomalia_coerente):>6}{_fmt(r.distancia_edicao):>6}  "
             f"{r.nivel_certeza or r.erro or '-'}"
@@ -522,7 +525,10 @@ def imprimir_tabela(rotulo: str, resultados: list[ResultadoCaso], agregado: dict
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--modo", choices=("replay", "live"), default="replay")
-    p.add_argument("--rotulo", default="baseline", help="nome da rodada (arquivo de respostas e resumo)")
+    p.add_argument(
+        "--rotulo",
+        help="nome da rodada (arquivo de respostas e resumo); padrão: 'sintetico' no replay, 'baseline' no live",
+    )
     p.add_argument("--prompt", help="arquivo de texto com o prompt ou 'ativo' (prompt ativo no banco)")
     p.add_argument("--limite", type=int, help="avalia só os N primeiros casos")
     p.add_argument("--saida", type=Path, default=SAIDA_PADRAO, help="diretório do JSON de resumo")
@@ -547,8 +553,10 @@ def get_settings():
 
 def executar(argv: list[str] | None = None) -> dict:
     args = _parser().parse_args(argv)
+    if args.rotulo is None:
+        args.rotulo = ROTULO_REPLAY_PADRAO if args.modo == "replay" else ROTULO_LIVE_PADRAO
     if args.limite is not None and args.limite < 1:
-        raise ErroAvaliacao("--limite deve ser ≥ 1.")
+        raise ErroAvaliacao("--limite deve ser >= 1.")
     if not re.fullmatch(r"[\w.-]+", args.rotulo):
         raise ErroAvaliacao("--rotulo aceita só letras, números, '.', '_' e '-'.")
     precos = resolver_precos(args)
