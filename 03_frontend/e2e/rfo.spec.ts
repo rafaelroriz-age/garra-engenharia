@@ -109,10 +109,16 @@ test("Fluxo RFO: edificação, contrato, visita com equipe/medições/foto", asy
   await enviarFotoViaEditor(page, fotosSection);
   await expect(fotosSection.getByRole("img").first()).toBeVisible();
 
-  // 6. Dispara geração de relatório — bloqueada por B-02 (BL-12/BL-13): valida
-  // que o sistema informa corretamente o estado "em construção" em vez de
-  // simular um job de geração que ainda não existe no backend.
-  await page.goto(page.url().replace(/\/visitas$/, "/relatorio"));
-  await expect(page.getByText(/em construção/i)).toBeVisible();
-  await expect(page.getByText(/BL-12\/BL-13/i)).toBeVisible();
+  // 6. Relatório da inspeção (RF-06, V1-06). A tela deixou de ser o aviso "em construção" de
+  // BL-12/BL-13 (R-29, T122): agora carrega, do backend real, a inspeção, os textos e as versões.
+  // O usuário do teste é auditor (padrão do registro), então pode emitir. A emissão em si é
+  // coberta com API mockada em `relatorio.spec.ts` e, no backend, pelo pytest.
+  // A URL atual é `/inspecoes/visitas/?id=…`: a regex antiga (`/\/visitas$/`) nunca casava.
+  await page.goto(page.url().replace("/inspecoes/visitas/", "/inspecoes/relatorio/"));
+  await expect(page).toHaveURL(/\/inspecoes\/relatorio\/\?id=[0-9a-f-]+$/);
+  await expect(page.getByRole("heading", { name: "Relatório da inspeção" })).toBeVisible();
+  await expect(page.getByText("Relatório de Fiscalização de Obra (RFO)", { exact: false })).toBeVisible();
+  await expect(page.getByText("Nenhuma versão emitida ainda.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Emitir nova versão" })).toBeEnabled();
+  await expect(page.getByText("Usando os textos padrão (ainda não salvos).")).toBeVisible();
 });

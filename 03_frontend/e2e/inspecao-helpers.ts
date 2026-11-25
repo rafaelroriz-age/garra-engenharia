@@ -67,12 +67,15 @@ export async function prepararInspecao(
   await page.getByLabel("Edificação").selectOption({ label: nomeEdificacao });
   const linkContrato = page.getByRole("link", { name: numeroContrato });
   await expect(linkContrato).toBeVisible();
+  // Navegações client-side: no `next dev` da stack (CI), a 1ª visita a uma rota a compila sob
+  // demanda e passou dos 5 s padrão (T122). O destino exigido é o mesmo; só a espera é maior.
+  const NAVEGACAO = { timeout: 30_000 };
   await linkContrato.click();
-  await expect(page).toHaveURL(/\/contratos\/detalhe\/\?id=[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/contratos\/detalhe\/\?id=[0-9a-f-]+$/, NAVEGACAO);
 
   const alvo = tipo === "RFO" ? "visitas" : "ocorrencias";
   await page.getByRole("link", { name: tipo === "RFO" ? "Visitas" : "Ocorrências", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/inspecoes/${alvo}/\\?id=[0-9a-f-]+$`));
+  await expect(page).toHaveURL(new RegExp(`/inspecoes/${alvo}/\\?id=[0-9a-f-]+$`), NAVEGACAO);
   const inspecaoId = page.url().match(new RegExp(`/inspecoes/${alvo}/\\?id=([0-9a-f-]+)$`))?.[1];
   if (!inspecaoId) throw new Error("Não foi possível extrair o id da inspeção da URL.");
   return { auth, inspecaoId };
