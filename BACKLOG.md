@@ -2247,7 +2247,7 @@ Commit: fix(frontend): ... ou test(frontend): ... com rodapé 'Refs R-29'. Não 
 ```
 
 ### T123 · E2E offline: nunca reaproveitar servidor alheio e encerrar o webServer no Windows
-- **Status:** doing
+- **Status:** done
 - **Origem:** DEC-65
 - **Papel:** Engenheiro Frontend
 - **Depende:** —
