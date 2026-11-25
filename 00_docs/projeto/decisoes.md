@@ -3,7 +3,7 @@ title: Registro de Decisões — Sistema de Automação de Relatórios Prediais
 type: gestao
 status: ativo
 owner: Garra Engenharia
-last_updated: 2026-11-24
+last_updated: 2026-11-25
 ---
 
 # Registro de Decisões (Decision Log)
@@ -811,8 +811,9 @@ last_updated: 2026-11-24
 | Campo | Valor |
 |---|---|
 | **Data** | 2026-11-24 |
-| **Status** | Proposta (aguarda aprovação do dono; não implementada) |
+| **Status** | Implementada em `3893dad` (2026-11-24); aprovação formal do dono não registrada |
 | **Contexto** | O P5 da DEC-60 propaga todo push da `main` para `main_back`. O sync não espera o CI, que falhava em `4ce09c3`; o Render pode publicar código não validado (R-28). |
 | **Decisão proposta** | `sync-deploy-branches.yml` passa a disparar por `workflow_run` do CI, só com sucesso na `main`, mantendo o `workflow_dispatch`. Ajusta o P5 da DEC-60. |
 | **Consequências** | O deploy espera o CI inteiro; um job instável (E2E, Trivy) atrasa a publicação. Exige tarefa própria de DevOps. |
+| **Verificação (2026-11-25)** | Nos commits `fe6f406` e `4855e52` o CI falhou e o sync foi `skipped`; `origin/main_back` ficou em `e2fe2e5`. O caminho com CI verde ainda não foi observado. O `workflow_dispatch` não confere o CI. |
 | **Referência** | `00_docs/backlog-auto/golive-envio.md` |

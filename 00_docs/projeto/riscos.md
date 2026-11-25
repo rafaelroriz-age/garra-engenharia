@@ -3,7 +3,7 @@ title: Registro de Riscos — Sistema de Automação de Relatórios Prediais
 type: gestao
 status: ativo
 owner: Garra Engenharia
-last_updated: 2026-11-24
+last_updated: 2026-11-25
 ---
 
 # Registro de Riscos
@@ -259,6 +259,7 @@ last_updated: 2026-11-24
 |---|---|
 | **Origem** | Lote T39–T42 (2026-11-07), em [legenda-ia-env-deploy.md](../backlog-auto/legenda-ia-env-deploy.md), [backup-verificacao.md](../backlog-auto/backup-verificacao.md) e [ci-lint-bloqueante.md](../backlog-auto/ci-lint-bloqueante.md) |
 | **Descrição** | (1) `05_infra/docker-compose.prod.yml` linha 89 (`image:` do backend, `${IMAGE_TAG:?… ex.: …}`) não é YAML válido; o compose de produção por VPS não sobe até corrigir (o Render não é afetado). (2) O script de restore segue para o `pg_restore --clean` mesmo se o dump `pre-restore` falhar (DEC-45). (3) O lint do backend não bloqueia o CI (`continue-on-error: true`); os erros foram zerados em 2026-11-10 pela T43, falta a aprovação da DEC-46 para torná-lo bloqueante. (4) `docker compose config` e `shellcheck` não rodaram por falta de Docker/ferramenta; as 8 variáveis `LEGENDA_IA_*` talvez precisem ser definidas à mão no serviço real do Render. |
+| **Atualização (T117, 2026-11-24)** | Item (1) resolvido: `image:` entre aspas, `docker compose config -q` exit 0 (sem puxar imagem nem subir containers). Item (4) parcial: `config` rodou; `shellcheck` e as variáveis no Render seguem pendentes. Item (3) segue: `ci.yml` mantém `continue-on-error: true` no ruff. Item (2) não foi tratado. Risco aberto. |
 | **Probabilidade / Impacto** | Média / Alta (restore sem rede de segurança); Média / Média (demais) |
 | **Mitigação** | Pôr a `image:` entre aspas e validar com `docker compose config`; aprovar DEC-45 antes de qualquer uso real do restore; tarefa de limpeza do ruff e DEC-46; conferir as variáveis no Dashboard do Render. |
 | **Gatilho de escalada** | Primeiro restore em produção, ou primeiro deploy por VPS, sem as correções acima. |
@@ -326,6 +327,7 @@ last_updated: 2026-11-24
 | **Origem** | T110 e T108 (2026-11-24), em [golive-backend.md](../backlog-auto/golive-backend.md) |
 | **Descrição** | Última rodada completa em banco limpo: 865 passed, 24 failed, 7 skipped, 4 xfailed. Houve correções depois e a suíte não foi rodada inteira de novo (falta de memória); esperam-se cerca de 19 falhas (16 de ordem/event loop, 2 do volume do container, 1 de versão do zlib). O CI usa `--maxfail=1` e pode parar na primeira. `garra_engenharia_test` está poluído. |
 | **Atualização (T113, 2026-11-24)** | Causas do CI vermelho corrigidas na `main` local (migrations e MinIO no job, `NullPool`, vetor de snapshot, foto truncada). Reprodução do CI em Linux: 897 passed, 3 skipped, 4 xfailed, 0 falhas; substitui os números acima. Segue aberto: nada rodou no GitHub Actions, e `docker-build-scan` (Trivy) e `e2e` não foram verificados. |
+| **Atualização (fechamento, 2026-11-25)** | **Gatilho atingido:** a `main` foi enviada e o CI de `4855e52` falhou no job de backend, passo «Subir MinIO e criar o bucket»; os testes não chegaram a rodar no Actions; E2E e Trivy foram pulados. MinIO é ação humana (`00_docs/backlog-auto/habilitar-minio.md`). T114 em andamento. |
 | **Probabilidade / Impacto** | Alta / Média |
 | **Mitigação** | Corrigir o event loop entre módulos (engine por loop ou `NullPool` nos testes), comparar o texto decifrado no vetor de `test_snapshot`, recriar o banco de teste e acompanhar o CI na T113. |
 | **Gatilho de escalada** | CI vermelho após o envio da `main` |
@@ -337,6 +339,7 @@ last_updated: 2026-11-24
 |---|---|
 | **Origem** | T110, T111, T112 (2026-11-24) |
 | **Descrição** | Permissão do Render Disk testada só com volume Docker; `smoke.sh` validado só com `bash -n`; login e rotas sob o basePath conferidos só no build estático. `05_infra/.env.render.example` não lista `SEED_ON_STARTUP`/`ADMIN_SENHA`, trata o seed como comando manual e traz `LEGENDA_IA_RAG_ATIVO=true` (também o padrão do código), contra a mitigação do R-21. |
+| **Atualização (T115, 2026-11-24)** | `.env.render.example` agora lista `SEED_ON_STARTUP`, `ADMIN_SENHA` e `ADMIN_EMAIL`. Segue aberto: o exemplo ainda traz `LEGENDA_IA_RAG_ATIVO=true`; nada validado no Render real. |
 | **Probabilidade / Impacto** | Média / Alta |
 | **Mitigação** | No Render, definir `LEGENDA_IA_RAG_ATIVO=false` até a decisão de LGPD; seguir a §5 de `golive-backend.md` para as variáveis; corrigir o `.env.render.example` em tarefa própria; conferir `GET /health` com `storage: ok` e rodar o smoke-test após o deploy. |
 | **Gatilho de escalada** | `storage: unavailable`, smoke-test com falha ou dados reais com RAG ligado |
@@ -348,6 +351,7 @@ last_updated: 2026-11-24
 |---|---|
 | **Origem** | T113 (2026-11-24), em [golive-envio.md](../backlog-auto/golive-envio.md) |
 | **Descrição** | `sync-deploy-branches.yml` dispara em todo push na `main` e propaga para `main_back`, observada pelo Render, sem depender do `ci.yml`. Código com CI vermelho pode ser publicado. Além disso, o backlog-auto marca a T113 como `done` sem nada ter sido enviado (mesmo padrão do R-23). |
+| **Atualização (2026-11-25)** | Parte do sync **mitigada** (`3893dad`, DEC-61): com CI vermelho o sync foi pulado. Resta: `workflow_dispatch` não confere o CI; o `deploy-pages.yml` publicou o front de `4855e52` apesar do CI vermelho, enquanto `main_back` está em `e2fe2e5`, então o front público pode estar à frente do backend (a versão em execução no Render não foi conferida). |
 | **Probabilidade / Impacto** | Média / Alta |
 | **Mitigação** | Disparar o sync só após CI verde (`workflow_run`, DEC-61 proposta). Até lá, conferir o CI e o `GET /health` logo após o envio. Não tratar a T113 como concluída até `origin/main_back` conter a `main`. |
 | **Gatilho de escalada** | CI vermelho num commit já presente em `main_back` |
