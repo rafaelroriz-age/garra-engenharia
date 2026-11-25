@@ -20,6 +20,7 @@ Leitura liberada à equipe (`auditor`/`auxiliar`); criação restrita ao `audito
 (RN-18, DEC-27) — responsável técnico/legal é dado contratual, não de campo.
 """
 import uuid
+from collections.abc import Callable
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import select
@@ -70,12 +71,21 @@ async def _validar_vinculo_usuario(
         raise ConflictError(f"O usuário {usuario_id} já está vinculado a outro Responsável.")
 
 
+def get_storage_factory() -> Callable[[], StorageClient]:
+    """Adia a criação do cliente de storage: só uma chave de assinatura nova precisa dele.
+
+    `Depends(get_storage_client)` abriria o bucket em todo POST/PUT, e o cadastro falharia
+    com 500 quando o storage estivesse indisponível, mesmo sem assinatura.
+    """
+    return get_storage_client
+
+
 @router.post("", response_model=ResponsavelRead, status_code=status.HTTP_201_CREATED)
 async def criar_responsavel(
     dados: ResponsavelCreate,
     db: AsyncSession = Depends(get_db),
     _usuario: Usuario = Depends(require_auditor),
-    storage: StorageClient = Depends(get_storage_client),
+    abrir_storage: Callable[[], StorageClient] = Depends(get_storage_factory),
 ) -> Responsavel:
     """Cria um novo Responsável (fiscal, responsável legal, RTE ou contratante).
 
@@ -87,7 +97,7 @@ async def criar_responsavel(
     if dados.usuario_id is not None:
         await _validar_vinculo_usuario(db, dados.usuario_id, responsavel_id=None)
     if dados.assinatura_storage_key is not None:
-        validar_assinatura_storage_key(dados.assinatura_storage_key, storage)
+        validar_assinatura_storage_key(dados.assinatura_storage_key, abrir_storage())
     responsavel = Responsavel(**dados.model_dump())
     db.add(responsavel)
     try:
@@ -105,7 +115,7 @@ async def atualizar_responsavel(
     dados: ResponsavelUpdate,
     db: AsyncSession = Depends(get_db),
     _usuario: Usuario = Depends(require_auditor),
-    storage: StorageClient = Depends(get_storage_client),
+    abrir_storage: Callable[[], StorageClient] = Depends(get_storage_factory),
 ) -> Responsavel:
     """Atualização parcial de um Responsável (DEC-50). Só o auditor.
 
@@ -132,7 +142,7 @@ async def atualizar_responsavel(
 
     nova_assinatura = alteracoes.get("assinatura_storage_key")
     if nova_assinatura is not None and nova_assinatura != responsavel.assinatura_storage_key:
-        validar_assinatura_storage_key(nova_assinatura, storage)
+        validar_assinatura_storage_key(nova_assinatura, abrir_storage())
 
     for campo, valor in alteracoes.items():
         setattr(responsavel, campo, valor)
