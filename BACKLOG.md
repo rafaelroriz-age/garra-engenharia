@@ -1408,6 +1408,36 @@ Tarefa humana (pode ser feita com o Claude Code interativo). Contexto: 00_docs/i
 Tarefa humana. Só iniciar quando o export de IA-06 tiver ≥500 legendas aprovadas (até lá, deixe em todo). Contexto: 00_docs/ia/plano-deepseek.md, 00_docs/backlog-auto/ia-dataset-feedback.md e ia-deepseek-avaliacao.md. Passos: (1) Exportar o dataset (IA-06) para fora do repositório e olhar a % de legendas aceitas sem edição e a distância média por sistema: se o few-shot (RAG) já entrega ≥85% aceitas com edição leve, provavelmente não compensa fine-tuning. (2) Levantar as opções da época: fine-tuning oferecido pela própria DeepSeek (se houver), LoRA/QLoRA num modelo aberto menor (ex.: destilado de 7–14B) hospedado em GPU sob demanda, e o custo de manter isso. (3) Separar 20% do dataset como teste, treinar/avaliar a opção mais promissora fora do sistema (com dados anonimizados) e comparar no harness IA-03 com a configuração vencedora de IA-07: acurácia, US$/relatório de 150 fotos, latência, privacidade (dados ficam no Brasil?) e esforço de operação. (4) Decidir go/no-go; se go, escrever no Doc as tarefas propostas (adapter do novo provedor, roteamento por sistema, retreino periódico). Commit só do Doc: `docs: gate de fine-tuning da legenda IA (BL-34)`.
 ```
 
+### T124 · Completar a T66: teste e Doc do seed do prompt compacto de `legenda_foto`
+- **Status:** todo
+- **Origem:** R-18
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** 00_docs/ia/prompt-legenda-compacto.md, 04_backend/app/scripts/seed_prompt_legenda.py, 04_backend/tests/test_seed_prompt_legenda.py, 00_docs/backlog-auto/ia-prompt-compacto.md
+- **Doc:** 00_docs/backlog-auto/ia-prompt-compacto.md
+- **Pronto:** `pytest tests/test_seed_prompt_legenda.py` passa sem banco (extrai o bloco, não duplica com o mesmo hash, ativa versão nova quando muda, `--dry-run` não grava); `ruff check` dos arquivos tocados limpo; o Doc existe com tokens antes/depois, o método de contagem, a tabela de rastreabilidade conferida e se o alvo de ≤35% foi atingido.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro Backend (.github/agents/backend.agent.md). Contexto: a tarefa T66 foi marcada done com entrega parcial (R-18 em 00_docs/projeto/riscos.md). Já existem 00_docs/ia/prompt-legenda-compacto.md e 04_backend/app/scripts/seed_prompt_legenda.py; faltam 04_backend/tests/test_seed_prompt_legenda.py, a passada de ruff e o Doc. Leia também o bloco da T66 no BACKLOG.md, 00_docs/ia/plano-deepseek.md (itens 3 e 4), o 'PROMPT-SISTEMA UNIVERSAL' em 00_docs/cliente/prompt-lado-cliente.md (somente leitura) e app/services/prompt_ia_service.py. Faça: (1) revise o seed: cria nova versão de `legenda_foto` só se o hash diferir do ativo, ativa, idempotente, com `--dry-run`; (2) escreva os testes sem banco real (monkeypatch do prompt_ia_service); (3) meça tokens do original e do compacto (caracteres/3,5 se não houver tokenizer). A última medição foi 37,3% do original, alvo ≤35%: reduza redundância só se nenhuma regra normativa, proibição, o limite de 481 caracteres ou o formato JSON de saída se perder, e atualize a tabela de rastreabilidade. Se não der para atingir sem perda, mantenha e registre. O texto do prompt não pode ter nada variável. NÃO execute o seed contra banco compartilhado ou de dev (gatilho do R-18). A partir de 04_backend, com o venv .venv: `pytest tests/test_seed_prompt_legenda.py` (e tests/test_prompt_ia_service.py se o PostgreSQL de 05_infra em localhost:5433 estiver no ar, no banco garra_engenharia_test; senão registre que não rodou) e `ruff check` dos arquivos tocados. Registre em 00_docs/backlog-auto/ia-prompt-compacto.md, incluindo o que ainda precisa ser comparado no harness antes de ativar o prompt. Não edite 00_docs/projeto/*, 00_docs/cliente/* nem BACKLOG.md; não faça push. Commit: `test(backend): seed do prompt compacto de legenda_foto (BL-34)` com rodapé `Refs BL-34`.
+```
+
+### T127 · Completar a T67: extrator, golden set de legendas e testes do harness de avaliação
+- **Status:** todo
+- **Origem:** R-18
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** alta
+- **Toca:** 04_backend/app/scripts/extrair_golden_legenda.py, 04_backend/app/scripts/avaliar_legenda_ia.py, 04_backend/tests/fixtures/ia, 04_backend/tests/test_avaliar_legenda_ia.py, 00_docs/backlog-auto/ia-avaliacao-harness.md
+- **Doc:** 00_docs/backlog-auto/ia-avaliacao-harness.md
+- **Pronto:** tests/fixtures/ia/golden_legenda.jsonl com ≥60 casos anonimizados; `python -m app.scripts.avaliar_legenda_ia --modo replay` roda offline sobre respostas sintéticas versionadas e imprime as métricas; `pytest tests/test_avaliar_legenda_ia.py` passa (inclui live abortando sem chave e verificação de anonimização); `ruff check` dos arquivos tocados limpo; o Doc existe.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro Backend (.github/agents/backend.agent.md). Contexto: a tarefa T67 foi marcada done com entrega parcial (R-18 em 00_docs/projeto/riscos.md): existe só 04_backend/app/scripts/avaliar_legenda_ia.py (modos live e replay). Faltam o extrator, o golden set, as respostas sintéticas, os testes e o Doc. Leia o bloco da T67 no BACKLOG.md (especificação completa de entradas e métricas), 00_docs/ia/plano-deepseek.md (item 7), 00_docs/backlog-auto/ia-contexto-legenda.md (`ContextoLegenda`) e o harness existente. Faça: (1) app/scripts/extrair_golden_legenda.py, que gera tests/fixtures/ia/golden_legenda.jsonl com ≥60 casos variados por sistema e grau de risco a partir de 00_docs/convertidos/Relatorio_Fotografico_de_Inspecao_Predial_-_CORTINA_DAMPAREZZO_-_Versao_Final.md (complemente com o LTIP convertido quando houver correspondência): `entrada` = ContextoLegenda com legenda_bruta curta e informal sintetizada da situação descrita; `esperado` = legenda de referência, grau_risco, tipo_anomalia e termos obrigatórios. Anonimize: sem nome do condomínio, endereço, pessoas, CPF/CNPJ, e-mail ou telefone, inclusive nos nomes de campos e na procedência. Se a fonte não render 60 casos legítimos, não invente: registre o número real. 00_docs/convertidos é somente leitura e 01_output-context/ não deve ser lido. (2) respostas sintéticas de 5 casos em tests/fixtures/ia/respostas/ para o replay. (3) revise e corrija o harness no que os testes revelarem. (4) tests/test_avaliar_legenda_ia.py: métricas em casos controlados, replay com o arquivo sintético, live abortando sem chave, golden set válido e sem padrões de dado pessoal. Não faça chamada real à DeepSeek. A partir de 04_backend, com o venv .venv: `pytest tests/test_avaliar_legenda_ia.py` e `ruff check` dos arquivos tocados. Registre em 00_docs/backlog-auto/ia-avaliacao-harness.md como gerar e rodar, a definição das métricas, as limitações e saídas. Não edite 00_docs/projeto/* nem BACKLOG.md; não faça push. Commit: `feat(backend): golden set e testes do harness de legenda IA (BL-34)` com rodapé `Refs BL-34`.
+```
+
 ---
 
 ## Bloco F — Validação ponta a ponta da interface (E2E)
@@ -2214,4 +2244,49 @@ Rode os specs um arquivo por vez (workers=1), por causa da memória do PC; rode 
 Ao final rode npm run lint e npm run build em 03_frontend, e derrube os containers descartáveis que criou. Nunca rode docker image prune nem system prune. Não altere o CI nem nada de MinIO no CI. Se o Docker não estiver disponível, registre que não rodou.
 
 Commit: fix(frontend): ... ou test(frontend): ... com rodapé 'Refs R-29'. Não faça push.
+```
+
+### T123 · E2E offline: nunca reaproveitar servidor alheio e encerrar o webServer no Windows
+- **Status:** todo
+- **Origem:** DEC-65
+- **Papel:** Engenheiro Frontend
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** baixa
+- **Toca:** 03_frontend/playwright.offline.config.ts, 03_frontend/e2e/servir-out.mjs, 03_frontend/e2e/build-e-servir.mjs, 00_docs/backlog-auto/e2e-offline-servidor.md
+- **Doc:** 00_docs/backlog-auto/e2e-offline-servidor.md
+- **Pronto:** `npx playwright test -c playwright.offline.config.ts` passa duas vezes seguidas em 03_frontend sem processo órfão na porta 3120 entre as rodadas; com a porta já ocupada por outro processo, a execução falha com erro explícito em vez de reaproveitá-lo; `npm run lint` e `npm run build` passam; as saídas estão no Doc.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro Frontend (.github/agents/frontend.agent.md). Contexto: leia a DEC-65 em 00_docs/projeto/decisoes.md e 00_docs/backlog-auto/e2e-pos-upgrade.md (§3.3 e §7). Em 03_frontend/playwright.offline.config.ts, `reuseExistingServer: !process.env.CI` já reaproveitou um servidor de outro worktree (falso verde contra build alheio), e no Windows o `webServer.command` com `&&` (`npm run build && node e2e/servir-out.mjs`) não é encerrado, deixando processo órfão na porta 3120. Faça: (1) `reuseExistingServer: false`; (2) troque o comando composto por um único script Node (ex.: e2e/build-e-servir.mjs) que roda o build e depois serve `out/` no mesmo processo, ou de forma que o encerramento do Playwright mate toda a árvore; preserve as variáveis de ambiente do config. Verifique, a partir de 03_frontend: rode `npx playwright test -c playwright.offline.config.ts` duas vezes seguidas e confirme que a porta fica livre entre elas; ocupe a porta com um processo seu e confirme que a execução falha com erro claro; encerre esse processo depois. Não mate processos que você não iniciou: se a porta 3120 já estiver ocupada por outro, use E2E_OFFLINE_PORTA e registre. Rode `npm run lint` e `npm run build`, um de cada vez (o PC tem pouca memória). Registre fatos e saídas em 00_docs/backlog-auto/e2e-offline-servidor.md. Não edite 00_docs/projeto/* nem BACKLOG.md; não faça push. Commit: `test(frontend): E2E offline sem reaproveitar servidor (DEC-65)` com rodapé `Refs DEC-65`.
+```
+
+### T125 · Acrescentar os E2E de Service Worker e offline ao job `e2e` do CI
+- **Status:** todo
+- **Origem:** DEC-62
+- **Papel:** Engenheiro DevOps
+- **Depende:** T123
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** .github/workflows/ci.yml, 00_docs/backlog-auto/ci-e2e-configs-dedicados.md
+- **Doc:** 00_docs/backlog-auto/ci-e2e-configs-dedicados.md
+- **Pronto:** O job `e2e` de .github/workflows/ci.yml tem passos que rodam `playwright.sw.config.ts` e `playwright.offline.config.ts`; o YAML é parseado sem erro; os dois comandos passam localmente em 03_frontend com as variáveis que o CI usará; o Doc registra as saídas e que nada foi executado no GitHub Actions.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro DevOps (.github/agents/devops.agent.md). Contexto: DEC-62 item (5), em 00_docs/projeto/decisoes.md, ficou sem aplicar: acrescentar ao job `e2e` do CI os configs dedicados `sw` e `offline` (03_frontend/playwright.sw.config.ts e playwright.offline.config.ts). O config `modo-leitura` fica fora (tarefa própria). Leia 00_docs/backlog-auto/golive-ci-e2e-trivy.md, e2e-pos-upgrade.md e e2e-offline-servidor.md. Em .github/workflows/ci.yml, adicione passos no job `e2e` depois do `npx playwright test`, com as variáveis de ambiente que cada config exige, e garanta que o upload do relatório continue cobrindo falhas desses passos. NÃO altere os passos de MinIO (ação humana, 00_docs/backlog-auto/habilitar-minio.md), nem outros jobs. Valide localmente: parse do YAML e, a partir de 03_frontend, `npx playwright test -c playwright.sw.config.ts` e depois `-c playwright.offline.config.ts`, um de cada vez (pouca memória), com CI=1. Rode `npm run lint` e `npm run build`. Se algum config falhar por causa do próprio spec, não o desative: registre a falha e não acrescente esse passo sem correção. Registre em 00_docs/backlog-auto/ci-e2e-configs-dedicados.md, deixando claro que o CI não foi executado no GitHub. Não edite 00_docs/projeto/* nem BACKLOG.md; não faça push. Commit: `ci: roda E2E de Service Worker e offline no job e2e (DEC-62)` com rodapé `Refs DEC-62`.
+```
+
+### T126 · Diagnosticar e corrigir as duas falhas persistentes dos testes de legenda IA
+- **Status:** todo
+- **Origem:** R-26
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/tests/test_legenda_ia_endpoints.py, 04_backend/tests/test_seguranca_legenda_ia.py, 04_backend/tests/conftest.py, 04_backend/app/services/foto_service.py, 04_backend/app/services/legenda_ia, 00_docs/backlog-auto/legenda-ia-testes-persistentes.md
+- **Doc:** 00_docs/backlog-auto/legenda-ia-testes-persistentes.md
+- **Pronto:** `test_gerar_escreve_apenas_campos_de_sugestao` e `test_erro_do_provedor_nao_vaza_detalhe_nem_grava_sugestao` passam em banco recém-criado e também numa segunda execução sobre o mesmo banco; os dois arquivos de teste completos passam; `ruff check .` limpo; o Doc registra a causa raiz com evidência (defeito de teste ou de produto).
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md (raiz do repositório). Papel: Engenheiro Backend (.github/agents/backend.agent.md). Contexto: R-26 em 00_docs/projeto/riscos.md e 00_docs/backlog-auto/dockerfile-render-trivy.md (perto da linha 90). Persistem duas falhas: `test_legenda_ia_endpoints.py::test_gerar_escreve_apenas_campos_de_sugestao` (resposta 200, mas `fake_ia.chamadas == 0`; hipótese NÃO verificada: o cache local por hash da tabela `chamadas_ia` reaproveita sugestão gravada por execução anterior) e `test_seguranca_legenda_ia.py::test_erro_do_provedor_nao_vaza_detalhe_nem_grava_sugestao` (causa não determinada). Reproduza em um banco NOVO e descartável criado por você no PostgreSQL de 05_infra/docker-compose.yml (localhost:5433), via POSTGRES_DB e `alembic upgrade head`; não limpe nem apague bancos existentes. Rode cada teste isolado, repetido e junto dos arquivos. Os testes podem exigir storage: veja como o conftest o configura; se uma dependência não estiver disponível, registre em vez de inventar resultado. Corrija a causa: se for contaminação, isole o teste (ex.: conteúdo de imagem único ou cache desligado no teste); se for defeito do produto (ex.: detalhe do provedor vazando na resposta, ou cache servindo sugestão a outra foto/usuário indevidamente), corrija o código em app/services com teste e registre como achado de segurança. Não afrouxe asserções nem use skip/xfail para ficar verde. A partir de 04_backend: `pytest tests/test_legenda_ia_endpoints.py tests/test_seguranca_legenda_ia.py` e `ruff check .`. Não altere o CI nem nada de MinIO; derrube containers descartáveis ao terminar e nunca apague imagens. Registre em 00_docs/backlog-auto/legenda-ia-testes-persistentes.md. Não edite 00_docs/projeto/* nem BACKLOG.md; não faça push. Commit: `fix(backend): falhas persistentes dos testes de legenda IA (BL-34)` com rodapé `Refs BL-34`.
 ```
