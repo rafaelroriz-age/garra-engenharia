@@ -2094,3 +2094,124 @@ Siga a 'Regra de pronto' do BACKLOG.md. Papel: Engenheiro Frontend. GET /portal/
 ```text
 Siga a 'Regra de pronto' do BACKLOG.md. Papel: Engenheiro DevOps. Leia o R-16 em 00_docs/projeto/riscos.md. Valide 05_infra/docker-compose.prod.yml com `docker compose ... config -q` usando variáveis de teste fora do repositório, sem subir containers. Corrija se preciso e ajuste a nota correspondente no 05_infra/README.md. Não edite riscos.md. Registre no Doc.
 ```
+
+---
+
+## Bloco I — Pendências do go-live e do frontend de relatório
+
+### T118 · RAG da legenda IA desligado por padrão até a decisão de LGPD
+- **Status:** todo
+- **Origem:** R-27
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/app/core/config.py, 04_backend/.env.example, 04_backend/tests/test_legenda_ia_recuperacao.py, 05_infra/.env.example, 05_infra/.env.render.example, 05_infra/docker-compose.yml, 00_docs/backlog-auto/ia-rag-desligado-padrao.md
+- **Doc:** 00_docs/backlog-auto/ia-rag-desligado-padrao.md
+- **Pronto:** O padrão de legenda_ia_rag_ativo é False em config.py, nos três .env*.example e no fallback do docker-compose.yml; há teste provando o padrão False e a ativação explícita por env; pytest tests/test_legenda_ia_recuperacao.py (os que precisam de banco, rodados ou declarados como não rodados) e ruff check . registrados no Doc.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md. Papel: backend (.github/agents/backend.agent.md).
+
+Contexto: os riscos R-21 (RAG envia texto de outros clientes ao provedor de IA) e R-27, em 00_docs/projeto/riscos.md, pedem LEGENDA_IA_RAG_ATIVO=false em ambientes com dados reais até a decisão de LGPD. Hoje o padrão é true em 04_backend/app/core/config.py (legenda_ia_rag_ativo), em 04_backend/.env.example, 05_infra/.env.example, 05_infra/.env.render.example e no fallback ${LEGENDA_IA_RAG_ATIVO:-true} de 05_infra/docker-compose.yml.
+
+Faça: mude o padrão para false em todos esses pontos, com comentário curto citando R-21 e como ligar. Confira com busca se há outro lugar com o padrão (ex.: compose de produção) e relate no Doc; se estiver fora do toca, só registre. Ajuste em 04_backend/tests/test_legenda_ia_recuperacao.py a asserção do padrão (hoje espera True) e os testes que dependiam do RAG ligado por padrão, ligando-o explicitamente neles. Não apague nem altere dados e não mexa na lógica de recuperação.
+
+Verificação (em 04_backend, com POSTGRES_DB=garra_engenharia_test e alembic upgrade head): pytest tests/test_legenda_ia_recuperacao.py e ruff check . Se o PostgreSQL em localhost:5433 não estiver no ar, registre que não rodou. No Doc, anote que o valor definido no painel do Render prevalece sobre o padrão e precisa ser conferido por uma pessoa. Registre a mudança de padrão como decisão proposta no Doc, não em decisoes.md.
+
+Commit em Conventional Commits, ex.: fix(backend): RAG da legenda IA desligado por padrão, rodapé 'Refs R-21, R-27'. Não faça push.
+```
+
+### T119 · Assinatura de responsável deixa de aparecer como órfã e a chave passa a ser validada
+- **Status:** todo
+- **Origem:** R-20
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/app/scripts/relatorio_orfaos.py, 04_backend/app/services, 04_backend/app/schemas, 04_backend/app/api/v1, 04_backend/tests/test_relatorio_orfaos.py, 04_backend/tests/test_assinatura_storage_key.py, 00_docs/backlog-auto/assinatura-orfa.md
+- **Doc:** 00_docs/backlog-auto/assinatura-orfa.md
+- **Pronto:** relatorio_orfaos não lista como órfã uma chave referenciada em assinatura_storage_key de um responsável (teste novo); POST/PUT de responsável com chave fora do padrão do servidor ou inexistente no storage devolve 422 (testes novos); o script continua só em dry-run; pytest dos arquivos tocados e ruff check . registrados no Doc.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md. Papel: backend (.github/agents/backend.agent.md).
+
+Contexto: risco R-20 item 2 (00_docs/projeto/riscos.md) e 00_docs/backlog-auto/v1-frontend-relatorio.md. A imagem da assinatura do responsável sobe por POST /fotos/upload, fica sob o prefixo fotos/ e não é uma Foto. Por isso o relatório de órfãos (04_backend/app/scripts/relatorio_orfaos.py, DEC-44) a lista como órfã, e o backend não valida assinatura_storage_key.
+
+Faça: (1) inclua as chaves de assinatura_storage_key no conjunto de chaves vinculadas usado pelo cálculo de órfãos (procure listar_orfaos em 04_backend/app/services/storage/ e no script), cobrindo também outros pontos que persistam essa chave; (2) no POST e no PUT /responsaveis, valide que a chave informada segue o padrão gerado pelo servidor e existe no storage, respondendo 422 caso contrário, reaproveitando a validação já usada no vínculo de fotos (04_backend/app/api/v1/fotos.py e o serviço de fotos). Não revalide uma chave que não mudou, para não quebrar registros antigos; null continua limpando. Não crie rota nova nem mude o prefixo (o frontend não é tocado). O script permanece sem exclusão. Nunca apague objetos nem dados existentes.
+
+Testes com storage falso, em 04_backend/tests/test_relatorio_orfaos.py e em um arquivo novo test_assinatura_storage_key.py. Rode, em 04_backend com POSTGRES_DB=garra_engenharia_test e alembic upgrade head: pytest nos testes de órfãos, responsáveis e assinatura, depois ruff check . Se o PostgreSQL de 05_infra/docker-compose.yml não estiver no ar, registre que não rodou.
+
+Commit: fix(backend): ... com rodapé 'Refs R-20'. Não faça push.
+```
+
+### T120 · Frontend: editar responsável já cadastrado (título, qualificações, assinatura)
+- **Status:** todo
+- **Origem:** R-20
+- **Papel:** Engenheiro Frontend
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** 03_frontend/app/responsaveis, 03_frontend/lib, 03_frontend/e2e/responsaveis-editar.spec.ts, 00_docs/backlog-auto/responsaveis-editar-frontend.md
+- **Doc:** 00_docs/backlog-auto/responsaveis-editar-frontend.md
+- **Pronto:** Na tela /responsaveis, o auditor abre um responsável existente, altera os campos e salva via PUT /responsaveis/{id}; o auxiliar não vê a ação; erros 403/404/409/422 viram mensagem em português; spec Playwright com API mockada cobre edição e ocultação; npm run lint e npm run build passam.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md. Papel: frontend (.github/agents/frontend.agent.md).
+
+Contexto: risco R-20 item 1 (00_docs/projeto/riscos.md). A rota PUT /api/v1/responsaveis/{id} já existe (só auditor, atualização parcial; ver 00_docs/backlog-auto/responsaveis-update.md e 00_docs/backlog-auto/responsaveis-409-usuario.md), mas a tela 03_frontend/app/responsaveis/ (page.tsx e responsavel-form.tsx) só cadastra.
+
+Faça: acrescente a ação Editar na lista, reaproveitando responsavel-form.tsx em modo de edição, preenchido com os dados atuais, inclusive título, qualificações e assinatura. Leia o schema de atualização no backend (04_backend/app/schemas) para respeitar a semântica parcial: envie só o que mudou e não apague a assinatura quando o usuário não a trocar. Oculte a ação para quem não é auditor, usando 03_frontend/lib/use-usuario-atual.ts. Mensagens de erro em português. Siga o padrão visual existente. O app é output: export, então não crie rota dinâmica que exija servidor (use diálogo ou estado na própria página).
+
+Crie 03_frontend/e2e/responsaveis-editar.spec.ts com API mockada via page.route (veja e2e/portal.spec.ts). Em 03_frontend rode npm run lint, depois npm run build, e o spec novo se houver servidor disponível; um processo de cada vez, por causa da memória do PC. Se o spec não rodar, registre no Doc. Não altere o backend.
+
+Commit: feat(frontend): ... com rodapé 'Refs R-20'. Não faça push.
+```
+
+### T121 · Construir e escanear o Dockerfile.render do backend e incluí-lo no CI
+- **Status:** todo
+- **Origem:** R-29
+- **Papel:** Engenheiro DevOps
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/Dockerfile.render, .github/workflows/ci.yml, 00_docs/backlog-auto/dockerfile-render-trivy.md
+- **Doc:** 00_docs/backlog-auto/dockerfile-render-trivy.md
+- **Pronto:** A imagem de 04_backend/Dockerfile.render é construída localmente com Pillow 13, um scan Trivy HIGH,CRITICAL com ignore-unfixed termina com 0 achados (ou os restantes estão listados no Doc com justificativa) e o job docker-build-scan do ci.yml inclui essa imagem; saída dos comandos registrada no Doc.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md. Papel: devops (.github/agents/devops.agent.md).
+
+Contexto: risco R-29 (00_docs/projeto/riscos.md), DEC-62 e 00_docs/backlog-auto/golive-ci-e2e-trivy.md. 04_backend/Dockerfile.render é a imagem usada em produção, mas o CI não a escaneia, ela não recebeu o apt-get upgrade aplicado ao 04_backend/Dockerfile e não foi construída com o Pillow 13.
+
+Faça: (1) compare os dois Dockerfiles e aplique ao Dockerfile.render as mesmas correções de segurança, preservando o que é específico do Render (entrypoint, disco, porta); (2) construa a imagem com uma tag própria, usando o mesmo contexto de build que o Render usa (descubra no cabeçalho do Dockerfile e em 05_infra/README.md); o Docker fica em C:/Program Files/Docker/Docker/resources/bin; (3) faça um teste de fumaça no container descartável: import de WeasyPrint e PIL e versão do Pillow; (4) rode o Trivy com severity HIGH,CRITICAL, ignore-unfixed e exit-code 1, como em .github/workflows/ci.yml; (5) acrescente a imagem à matriz do job docker-build-scan, mantendo as actions fixadas por SHA.
+
+Não mexa nos passos de MinIO do CI (ação humana, 00_docs/backlog-auto/habilitar-minio.md). Nunca rode docker image prune nem system prune; remova apenas o container descartável que criar. Rode um build de cada vez. Se o Docker ou o Trivy não estiverem disponíveis, registre que não rodou. O CI do GitHub não será executado: não espere por ele.
+
+Commit: ci: ... ou fix(backend): ... com rodapé 'Refs R-29'. Não faça push.
+```
+
+### T122 · Rodar a suíte E2E que ficou sem execução após o Next 15 e o Fabric 7 e corrigir as falhas
+- **Status:** todo
+- **Origem:** R-29
+- **Papel:** Engenheiro Frontend
+- **Depende:** T120
+- **Ambiente:** docker
+- **Dificuldade:** alta
+- **Toca:** 03_frontend/e2e, 03_frontend/components, 03_frontend/app, 03_frontend/lib, 00_docs/backlog-auto/e2e-pos-upgrade.md
+- **Doc:** 00_docs/backlog-auto/e2e-pos-upgrade.md
+- **Pronto:** Cada spec de 03_frontend/e2e tem resultado registrado no Doc (passou, falhou com causa, ou não rodou com motivo), incluindo legenda-ia*, ltip, portal, portal-perfil, relatorio, rfo, visitas-ocorrencias e fotos-upload; o editor de anotação é verificado abrindo duas vezes seguidas; falhas de código corrigidas e rerodadas; npm run lint e npm run build passam.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md. Papel: frontend (.github/agents/frontend.agent.md).
+
+Contexto: risco R-29 (00_docs/projeto/riscos.md) e 00_docs/backlog-auto/golive-ci-e2e-trivy.md. Depois do upgrade para Next 15.5.29 e Fabric 7, só 7 testes E2E passaram. Não rodaram legenda-ia*, ltip, portal, portal-perfil, relatorio, rfo e visitas-ocorrencias. fotos-upload falhou, e a correção do editor de anotação (RF-14) não foi verificada por E2E.
+
+Leia 03_frontend/e2e/README.md, 03_frontend/playwright.config.ts e os configs dedicados (playwright.*.config.ts). Suba a stack de 05_infra/docker-compose.yml em um projeto compose e volumes próprios para o E2E, sem usar nem alterar o banco de dev (garra_engenharia) ou volumes existentes; se portas ou nomes fixos impedirem o isolamento, use um banco descartável novo, como descrito em 00_docs/backlog-auto/e2e-visitas-ocorrencias-fotos.md. Aplique migrations e seeds nele.
+
+Rode os specs um arquivo por vez (workers=1), por causa da memória do PC; rode também os que têm config dedicado (modo-leitura-dec57, offline-dec26, sw-basepath). Para cada falha, separe causa de código, de teste e de ambiente. Corrija código ou spec sem enfraquecer asserções nem marcar skip para esconder falha, e rerode. Verifique o editor de anotação abrindo-o duas vezes seguidas, com spec que cubra isso. Falha que exija mudar o backend: registre como proposta no Doc.
+
+Ao final rode npm run lint e npm run build em 03_frontend, e derrube os containers descartáveis que criou. Nunca rode docker image prune nem system prune. Não altere o CI nem nada de MinIO no CI. Se o Docker não estiver disponível, registre que não rodou.
+
+Commit: fix(frontend): ... ou test(frontend): ... com rodapé 'Refs R-29'. Não faça push.
+```
