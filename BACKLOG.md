@@ -3058,7 +3058,7 @@ Registre em 00_docs/backlog-auto/testes-provedor-fake.md. Siga a "Regra de pront
 ```
 
 ### T164 · Runner da suíte por arquivo com limite de tempo que encerra o pytest no Windows
-- **Status:** doing
+- **Status:** done
 - **Origem:** status-0.12(bb)
 - **Papel:** backend
 - **Depende:** T163
