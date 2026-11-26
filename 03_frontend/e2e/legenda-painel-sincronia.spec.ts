@@ -155,7 +155,7 @@ test.describe("Painel de IA acompanha a edição feita no card (R-30)", () => {
     await page.getByRole("button", { name: "Aprovar legenda" }).click();
     await page.getByRole("button", { name: "Confirmar aprovação" }).click();
     await expect(page.getByText(/^Aprovada em /)).toBeVisible();
-    expect(corpos[1]).toEqual({ legenda: DO_CARD, aprovar_legenda_ia: true });
+    expect(corpos[1]).toEqual({ legenda: DO_CARD, aprovar_legenda_ia: true, versao_lida: { legenda: DO_CARD, legenda_ia_gerada_em: "2026-11-05T12:05:00Z" } });
     await expect(page.getByText(AVISO_SINCRONIZADO)).toHaveCount(0);
   });
 
@@ -191,7 +191,7 @@ test.describe("Painel de IA acompanha a edição feita no card (R-30)", () => {
     await page.getByRole("button", { name: "Confirmar aprovação" }).click();
 
     await expect(page.getByText(/^Aprovada em /)).toBeVisible();
-    expect(corpos[1]).toEqual({ legenda: RASCUNHO, aprovar_legenda_ia: true });
+    expect(corpos[1]).toEqual({ legenda: RASCUNHO, aprovar_legenda_ia: true, versao_lida: { legenda: DO_CARD, legenda_ia_gerada_em: "2026-11-05T12:05:00Z" } });
   });
 
   test("confirmação aberta é fechada quando a legenda muda no card", async ({ page }) => {

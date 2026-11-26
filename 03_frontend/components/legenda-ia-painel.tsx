@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { CheckCircle2, Info, Loader2, Sparkles, TriangleAlert } from "lucide-react";
 
-import { ApiError, api, legendaIA } from "@/lib/api-client";
+import { ApiError, api, isLegendaIADesatualizada, legendaIA } from "@/lib/api-client";
 import { useUsuarioAtual } from "@/lib/use-usuario-atual";
 import {
   LEGENDA_BRUTA_MAX_LENGTH,
@@ -80,6 +80,9 @@ function formatarDataHora(iso: string | null | undefined): string | null {
  *
  * Se a foto mudar fora do painel (campo do card, anotação), o campo passa a mostrar a legenda atual;
  * havendo texto digitado e não salvo, ele é mantido e o usuário escolhe antes de aprovar (R-30).
+ * Mudança feita em outra aba ou por outro usuário só aparece na aprovação: o `PUT` leva a versão que
+ * a tela mostrava (`versao_lida`, T144); se ela venceu, o backend responde 409 sem gravar, o painel
+ * recarrega a foto, avisa e mantém o texto digitado.
  * O pai usa `key={foto.id}`: trocar de foto reinicia o estado.
  *
  * Exibido apenas para a equipe (auditor/auxiliar) — o controle de acesso real é do backend.
@@ -94,6 +97,8 @@ export function LegendaIAPainel({ foto, onFotoAtualizada, gravandoNoCard = false
   const [textoBase, setTextoBase] = useState(texto);
   const [conflito, setConflito] = useState(false);
   const [avisoSincronizado, setAvisoSincronizado] = useState(false);
+  // A aprovação foi recusada (409) porque a foto mudou fora desta tela; a foto já foi recarregada.
+  const [versaoVencida, setVersaoVencida] = useState(false);
   const vistaRef = useRef(retrato(foto));
   const [isGerando, setIsGerando] = useState(false);
   const [isAprovando, setIsAprovando] = useState(false);
@@ -108,6 +113,7 @@ export function LegendaIAPainel({ foto, onFotoAtualizada, gravandoNoCard = false
     setTextoBase(valor);
     setConflito(false);
     setAvisoSincronizado(false);
+    setVersaoVencida(false);
   };
 
   /** Mudança feita pelo próprio painel: registra antes de repassar, para não tratá-la como externa. */
@@ -174,19 +180,41 @@ export function LegendaIAPainel({ foto, onFotoAtualizada, gravandoNoCard = false
     }
   };
 
+  /** 409 na aprovação: nada foi gravado. Recarrega a foto e mantém o texto do campo (T144). */
+  const recarregarAposConflito = async () => {
+    setConfirmando(false);
+    setVersaoVencida(true);
+    try {
+      const atual = await legendaIA.obter(foto.id);
+      // O texto digitado passa a contar como rascunho diante da legenda recarregada.
+      setTextoBase(atual.legenda ?? "");
+      aplicarRespostaPropria(atual);
+    } catch (err) {
+      setErro(err instanceof Error ? err : new Error("Falha ao recarregar a foto."));
+    }
+  };
+
   const aprovar = async () => {
     if (!podeAprovar) return;
     setErro(null);
     setMensagemSucesso(null);
     setIsAprovando(true);
     try {
-      const atualizada = await legendaIA.aprovar(foto.id, textoLimpo);
+      // O que esta tela mostra; o backend recusa (409) se a foto mudou desde então (T144).
+      const atualizada = await legendaIA.aprovar(foto.id, textoLimpo, {
+        legenda: foto.legenda ?? null,
+        legenda_ia_gerada_em: foto.legenda_ia_gerada_em ?? null,
+      });
       sincronizarCampo(atualizada.legenda ?? textoLimpo);
       aplicarRespostaPropria(atualizada);
       setConfirmando(false);
       setMensagemSucesso("Legenda aprovada. Ela passa a ser usada no relatório.");
     } catch (err) {
-      setErro(err instanceof Error ? err : new Error("Falha ao aprovar a legenda."));
+      if (isLegendaIADesatualizada(err)) {
+        await recarregarAposConflito();
+      } else {
+        setErro(err instanceof Error ? err : new Error("Falha ao aprovar a legenda."));
+      }
     } finally {
       setIsAprovando(false);
     }
@@ -276,6 +304,46 @@ export function LegendaIAPainel({ foto, onFotoAtualizada, gravandoNoCard = false
         <p role="status" className="text-xs text-muted-foreground">
           A legenda foi alterada fora deste painel. O campo mostra o texto atual.
         </p>
+      ) : null}
+
+      {versaoVencida ? (
+        <Alert>
+          <TriangleAlert aria-hidden="true" />
+          <AlertTitle>A foto mudou em outra aba ou por outro usuário</AlertTitle>
+          <AlertDescription className="space-y-2">
+            <p>
+              Nada foi aprovado. A foto foi recarregada e seu texto foi mantido no campo. Confira a
+              versão atual antes de aprovar de novo.
+            </p>
+            <p>
+              Legenda atual: <span className="italic">{legendaAtual || "(vazia)"}</span>
+            </p>
+            <p>
+              Sugestão atual da IA: <span className="italic">{foto.legenda_ia_sugerida || "(nenhuma)"}</span>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {foto.legenda_ia_sugerida ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => sincronizarCampo(foto.legenda_ia_sugerida ?? "")}
+                  disabled={ocupado}
+                >
+                  Usar a sugestão atual
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => sincronizarCampo(foto.legenda ?? "")}
+                disabled={ocupado}
+              >
+                Usar a legenda atual
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
       ) : null}
 
       {temSugestao ? (

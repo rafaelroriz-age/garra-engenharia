@@ -162,6 +162,22 @@ def _invalidar_aprovacao(foto: Foto) -> None:
     foto.aprovado_em = None
 
 
+def _versao_divergente(foto: Foto, versao_lida) -> bool:
+    """True se a foto travada não é mais a que o cliente viu (`legenda` e instante da sugestão)."""
+    lida = versao_lida if isinstance(versao_lida, dict) else versao_lida.model_dump()
+    if (foto.legenda or "") != (lida.get("legenda") or ""):
+        return True
+    return foto.legenda_ia_gerada_em != lida.get("legenda_ia_gerada_em")
+
+
+async def obter(db: AsyncSession, foto_id: uuid.UUID) -> Foto:
+    """Lê uma foto (o painel recarrega após 409 `legenda-ia-desatualizada`, T144)."""
+    foto = await foto_repository.get_by_id(db, foto_id)
+    if foto is None:
+        raise NotFoundError(f"Foto '{foto_id}' não encontrada.", type_suffix="foto-nao-encontrada")
+    return foto
+
+
 async def atualizar(
     db: AsyncSession, foto_id: uuid.UUID, campos: dict, *, usuario: Usuario | None = None
 ) -> Foto:
@@ -171,14 +187,25 @@ async def atualizar(
     texto enviado ou, se ausente, a própria sugestão; `aprovado_por_id`/`aprovado_em` vêm de
     `usuario` (token), nunca do payload. Sem aprovação, os campos de IA não mudam.
     A linha fica travada até o commit, serializando com `remover` (R-30).
+
+    `versao_lida` (T144, opcional): o que o cliente viu (`legenda`, `legenda_ia_gerada_em`). Na
+    aprovação, é comparado com a linha já travada; divergência = 409 `legenda-ia-desatualizada`
+    e nada é gravado. Ausente, a aprovação segue sem conferir (clientes antigos).
     """
     foto = await foto_repository.get_by_id_para_atualizacao(db, foto_id)
     if foto is None:
         raise NotFoundError(f"Foto '{foto_id}' não encontrada.", type_suffix="foto-nao-encontrada")
     campos = dict(campos)
+    versao_lida = campos.pop("versao_lida", None)
     if campos.pop("aprovar_legenda_ia", False):
         if usuario is None:
             raise ValueError("A aprovação exige o usuário autenticado.")
+        if versao_lida is not None and _versao_divergente(foto, versao_lida):
+            raise ConflictError(
+                "A legenda ou a sugestão da IA mudou depois que você abriu a foto. "
+                "Revise a versão atual antes de aprovar.",
+                type_suffix="legenda-ia-desatualizada",
+            )
         if foto.status_validacao_ia is None:
             raise DomainError(
                 "A foto não tem sugestão de legenda por IA para aprovar.",

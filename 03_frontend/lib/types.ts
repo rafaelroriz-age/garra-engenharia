@@ -265,6 +265,17 @@ export interface FotoUpdateInput {
   legenda?: string | null;
   ordem?: number | null;
   aprovar_legenda_ia?: boolean;
+  /** Só na aprovação: o que a tela mostrava; divergência = 409 `legenda-ia-desatualizada` (T144). */
+  versao_lida?: FotoVersaoLida;
+}
+
+/**
+ * Marcador de controle otimista da aprovação (T144): `legenda` e `legenda_ia_gerada_em` como foram
+ * lidos (sem converter a data). O backend compara com a foto atual; `null` e `""` em `legenda` se equivalem.
+ */
+export interface FotoVersaoLida {
+  legenda: string | null;
+  legenda_ia_gerada_em: string | null;
 }
 
 /** Resposta do upload bruto (`/fotos/upload` e `/fotos/upload-clipboard`), antes da vinculação. */

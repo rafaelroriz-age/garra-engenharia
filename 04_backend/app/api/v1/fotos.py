@@ -4,6 +4,7 @@
 - `POST /fotos/upload-clipboard` — upload via clipboard paste em base64 (Opção A).
 - `POST /ocorrencias/{id}/fotos` — vincula foto (já enviada ao storage) a uma Ocorrência.
 - `POST /visitas/{id}/fotos` — vincula foto a uma Visita.
+- `GET /fotos/{id}` — lê uma foto (recarga do painel após conflito na aprovação, T144).
 - `PUT /fotos/{id}` — atualiza legenda/ordem e aprova a sugestão de IA (DEC-37 DP-3/DP-5).
 - `POST /fotos/{id}/legenda-ia/gerar` — sugestão de legenda por IA em rascunho (BL-34, DP-4).
 - `DELETE /fotos/{id}` — remove vínculo e objeto do storage (legenda aprovada: só auditor).
@@ -110,6 +111,16 @@ async def vincular_foto_a_visita(
         origem=dados.origem,
         criado_por_id=usuario.id,
     )
+
+
+@router.get("/fotos/{foto_id}", response_model=FotoRead)
+async def obter_foto(
+    foto_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    _usuario: Usuario = Depends(require_equipe),
+) -> Foto:
+    """Lê uma foto (mesmo acesso do `PUT`); o painel de IA recarrega por aqui após 409 (T144)."""
+    return await foto_service.obter(db, foto_id)
 
 
 @router.put("/fotos/{foto_id}", response_model=FotoRead)
