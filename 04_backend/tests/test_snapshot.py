@@ -9,6 +9,7 @@
 import json
 import uuid
 
+import httpx
 import pytest
 from sqlalchemy import delete, select
 
@@ -25,11 +26,11 @@ from app.services.snapshot import (
     garantir_usuario_servico,
     hash_rotas,
 )
-from app.services.snapshot.coletor import SnapshotUsuarioInvalido
+from app.services.snapshot.coletor import SnapshotUsuarioInvalido, _coletar, _Coletor
 from tests.conftest import TestSessionLocal
 
-# A listagem de edificações ordena por nome e a tela (e o snapshot) pede só a 1ª página de
-# `page_size=100`: os zeros põem a edificação semeada na frente dos dados acumulados no banco.
+# A listagem de edificações ordena por nome: os zeros põem a edificação semeada na frente dos
+# dados acumulados no banco, ou seja, na 1ª página.
 PREF = Prefixos(base="000SNAPTESTE")
 
 # Vetor de teste fixo (copiado no Doc da tarefa; não altere sem atualizar o Doc e o T83).
@@ -160,7 +161,6 @@ async def test_coleta_contem_rotas_esperadas(semeado):
         "/api/v1/gabarito/tipos-falha",
         "/api/v1/gabarito/localizacoes",
         "/api/v1/responsaveis",
-        "/api/v1/edificacoes",
         "/api/v1/edificacoes?page=1&page_size=100",
         "/api/v1/edificacoes?page=1&page_size=10",
         "/api/v1/contratos?page=1&page_size=10",
@@ -212,6 +212,33 @@ async def test_coleta_contem_rotas_esperadas(semeado):
     conteudo = {"gerado_em": "2026-11-17T00:00:00+00:00", "rotas": rotas}
     envelope = cifrar_snapshot(conteudo, "senha-da-equipe-longa", iteracoes=_ITER_RAPIDO)
     assert decifrar_snapshot(envelope, "senha-da-equipe-longa") == json.loads(json.dumps(conteudo))
+
+
+async def test_coleta_grava_todas_as_paginas_dos_seletores():
+    """R-34: o front lê `page=N&page_size=100` até `total`; todas precisam estar no snapshot.
+
+    API falsa (230 edificações), sem banco: só a paginação do coletor está em teste.
+    """
+    todas = [{"id": f"e{i}"} for i in range(230)]
+
+    def responder(requisicao: httpx.Request) -> httpx.Response:
+        if requisicao.url.path != "/api/v1/edificacoes":
+            return httpx.Response(200, json={"items": [], "total": 0})
+        page = int(requisicao.url.params.get("page", 1))
+        size = int(requisicao.url.params.get("page_size", 20))
+        itens = todas[(page - 1) * size : page * size]
+        return httpx.Response(200, json={"items": itens, "total": len(todas), "page": page, "page_size": size})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(responder), base_url="http://snapshot") as client:
+        coletor = _Coletor(client, concorrencia=4)
+        await _coletar(coletor)
+    rotas = coletor.resultado.rotas
+
+    chaves = [f"/api/v1/edificacoes?page={n}&page_size=100" for n in (1, 2, 3)]
+    assert [e for c in chaves for e in rotas[c]["items"]] == todas
+    assert "/api/v1/edificacoes?page=4&page_size=100" not in rotas
+    assert "/api/v1/edificacoes" not in rotas  # nenhuma tela pede mais sem query
+    assert not coletor.resultado.falhas
 
 
 async def test_usuario_servico_reutilizado_e_nunca_alterado():

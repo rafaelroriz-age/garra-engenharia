@@ -35,7 +35,7 @@ ROLE_SERVICO = "auditor"
 
 # Tamanhos de página usados pelas telas (03_frontend/app/*/page.tsx).
 PAGE_SIZE_TELAS = 10  # edificacoes/page.tsx e contratos/page.tsx
-PAGE_SIZE_SELECT_EDIFICACOES = 100  # contratos/page.tsx (select de edificação)
+PAGE_SIZE_SELECT_EDIFICACOES = 100  # lib/edificacoes.ts (seletores de contratos e dashboard)
 
 # Rotas nunca capturadas, mesmo que alguma regra futura as gere.
 _PROIBIDOS = ("/portal", "/auth/login", "/download/", "/documentos", "/fotos/")
@@ -154,9 +154,8 @@ async def _coletar(c: _Coletor) -> None:
     responsaveis = _itens(await c.get("/responsaveis"))
     await c.varios([f"/responsaveis/{r['id']}" for r in responsaveis])
 
-    # Edificações: dashboard (sem query), select de contratos (page_size=100) e tela paginada.
-    await c.get("/edificacoes")
-    await c.get(f"/edificacoes?{_qs({'page': 1, 'page_size': PAGE_SIZE_SELECT_EDIFICACOES})}")
+    # Edificações: seletores (todas as páginas de page_size=100) e tela paginada.
+    await c.paginar("/edificacoes", PAGE_SIZE_SELECT_EDIFICACOES)
     edificacoes = await c.paginar("/edificacoes", PAGE_SIZE_TELAS)
     edif_ids = [e["id"] for e in edificacoes]
     await c.varios([f"/edificacoes/{i}" for i in edif_ids] + [f"/edificacoes/{i}/dashboard" for i in edif_ids])

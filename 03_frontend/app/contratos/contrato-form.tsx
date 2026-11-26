@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 
 import type { ContratoDetail, ContratoExecutor, ContratoInput, ContratoNbr, Edificacao } from "@/lib/types";
-import { normalizePaginated, type Paginated } from "@/lib/types";
 import { api, ApiError } from "@/lib/api-client";
+import { listarTodasEdificacoes } from "@/lib/edificacoes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -79,9 +79,8 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    api
-      .get<Paginated<Edificacao> | Edificacao[]>("/edificacoes?page=1&page_size=100")
-      .then((response) => setEdificacoes(normalizePaginated(response).items))
+    listarTodasEdificacoes(api.get)
+      .then(setEdificacoes)
       .catch(() => setEdificacoes([]));
   }, []);
 
