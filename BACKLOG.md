@@ -2664,3 +2664,105 @@ Contexto: leia 00_docs/backlog-auto/e2e-offline-conclusao.md. O E2E offline pass
 
 A partir de 03_frontend: `npm ci` se não houver node_modules; escolha uma porta sem listeners; rode `npx playwright test -c playwright.offline.config.ts` com CI=1 e E2E_OFFLINE_PORTA=<porta> duas vezes seguidas, anotando exit code, duração, porta antes e depois e processos da árvore do run. Depois `npm run lint` e `npm run build`, um comando por vez (o PC já ficou sem memória: meça a memória livre antes). Encerre apenas processos iniciados pelo seu run, conferindo linha de comando e PID pai; processos de outras sessões só são listados. Só altere config ou script se a falha for deles e não do ambiente; atualize 03_frontend/e2e/README.md com o passo do PATH que funcionou. Se um comando for interrompido por memória, não o repita em laço: registre. Registre fatos, comandos e saída em 00_docs/backlog-auto/e2e-offline-duas-execucoes.md, propondo ali a atualização de R-31 e DEC-65. Commit em Conventional Commits, ex.: `docs(frontend): ... (DEC-65)` com rodapé `Refs R-31`.
 ```
+
+---
+
+## Bloco N — Corridas de legenda IA e pendências de relatório
+
+### T147 · Import preguiçoso do WeasyPrint no RFO e limpeza robusta da fixture da Cautelar
+- **Status:** todo
+- **Origem:** T142
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/app/services/report_generator/rfo_pipeline.py, 04_backend/tests/test_rfo_contexto.py, 04_backend/tests/test_vistoria_cautelar_contexto.py, 00_docs/backlog-auto/rfo-weasyprint-fixture-cautelar.md
+- **Doc:** 00_docs/backlog-auto/rfo-weasyprint-fixture-cautelar.md
+- **Pronto:** rfo_pipeline.py não importa weasyprint no topo; os testes de HTML de test_rfo_contexto.py rodam no host Windows sem skip por GTK; a fixture de test_vistoria_cautelar_contexto.py não deixa sistemas prediais residuais mesmo com falha no teste ou resíduo de execução anterior; os dois arquivos passam duas vezes seguidas e test_gabarito.py passa depois deles; ruff limpo; Doc com comandos e saídas.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main`). Leia a 'Regra de pronto' do BACKLOG.md e as propostas P1 e P3 de 00_docs/backlog-auto/testes-fragilidades-gabarito-rfo.md.
+
+1. Em 04_backend/app/services/report_generator/rfo_pipeline.py, tire `from weasyprint import HTML` do topo e importe dentro da função que gera o PDF, como já fazem ltip_pipeline.py e rfip_pipeline.py. Procure testes que façam monkeypatch de `rfo_pipeline.HTML` e ajuste-os se houver (se estiverem fora do `toca`, registre no Doc). Em 04_backend/tests/test_rfo_contexto.py, remova o skip que só existia por causa desse import; o que gera PDF de fato continua pulado sem GTK.
+2. Em 04_backend/tests/test_vistoria_cautelar_contexto.py, faça a fixture limpar tudo o que cria (inclusive sistemas prediais e subsistemas) em teardown que rode mesmo com falha, e tolerar resíduo de uma execução interrompida, apagando só registros criados pelo próprio arquivo de teste. Nunca apague dados que não sejam dele.
+
+Testes: PostgreSQL de 05_infra/docker-compose.yml (127.0.0.1:5433), banco isolado `garra_engenharia_test` (`$env:POSTGRES_DB='garra_engenharia_test'`, POSTGRES_HOST=127.0.0.1, POSTGRES_PORT=5433), `alembic upgrade head`, venv 04_backend/.venv. Rode a partir de 04_backend, um arquivo por vez (o PC já ficou sem memória): os dois arquivos duas vezes, depois tests/test_gabarito.py, e `ruff check .`. Se o banco não estiver no ar, registre que não rodou. Siga a 'Regra de pronto' do BACKLOG.md e registre fatos, comandos e saídas em 00_docs/backlog-auto/rfo-weasyprint-fixture-cautelar.md. Não edite 00_docs/projeto/ nem BACKLOG.md; não altere 01_output-context/. Não apague imagens Docker; derrube só os containers descartáveis que você criar. Commit: `fix(backend): import preguiçoso do WeasyPrint no RFO e limpeza de fixture (T142)` com `Refs T142`. Não faça push nem toque em main_back, main_front, staging_back, staging_front.
+```
+
+### T148 · Reduzir as fotos embutidas no DOCX do RFIP, da Vistoria Cautelar e da Residencial
+- **Status:** todo
+- **Origem:** T56
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** 04_backend/app/services/report_generator/rfip_pipeline.py, 04_backend/app/services/report_generator/vistoria_cautelar_pipeline.py, 04_backend/app/services/report_generator/vistoria_residencial_pipeline.py, 04_backend/tests/test_docx_fotos_reduzidas.py, 00_docs/backlog-auto/docx-fotos-reduzidas.md
+- **Doc:** 00_docs/backlog-auto/docx-fotos-reduzidas.md
+- **Pronto:** gerar_docx dos três pipelines embute fotos com lado maior de no máximo 640 px (assinaturas intocadas), com a mesma largura no documento; teste novo abre cada DOCX e confere as dimensões em word/media e o tratamento de foto ausente; testes existentes dos três pipelines e ruff passam; Doc registra o tamanho do DOCX antes e depois.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main`). Leia a 'Regra de pronto' do BACKLOG.md e 00_docs/backlog-auto/ltip-docx-fotos.md (a redução foi feita só no LTIP e os demais ficaram para tarefa própria).
+
+Em 04_backend/app/services/report_generator/, reutilize `reduzir_foto_docx` de ltip_pipeline.py (importe; não altere ltip_pipeline.py) para as FOTOS embutidas no DOCX em rfip_pipeline.py, vistoria_cautelar_pipeline.py e vistoria_residencial_pipeline.py. Veja como o LTIP trata imagem inválida e ausente e mantenha o comportamento atual de cada pipeline nesses casos. Não reduza assinaturas nem logos (PNG com transparência), não mude a largura em Mm, o PDF, os templates nem o RFO. Se o RFIP já herdar a redução, registre isso e não duplique. DOCX e PDF continuam derivando do mesmo layout.json (DEC-25).
+
+Crie 04_backend/tests/test_docx_fotos_reduzidas.py com imagens sintéticas grandes (sem banco e sem rede). A partir de 04_backend, com o venv 04_backend/.venv, rode um por vez: o teste novo, tests/test_rfip_pipeline.py, tests/test_vistoria_cautelar_pipeline.py, tests/test_vistoria_residencial_pipeline.py e `ruff check .`; se algum exigir o PostgreSQL (localhost:5433) e ele não estiver no ar, registre que não rodou. Registre em 00_docs/backlog-auto/docx-fotos-reduzidas.md os tamanhos antes/depois, comandos e saídas, e a decisão como proposta (640 px). Siga a 'Regra de pronto'. Não edite 00_docs/projeto/ nem BACKLOG.md; nunca altere 01_output-context/. Commit: `perf(backend): reduz fotos do DOCX no RFIP e nas vistorias (T56)` com `Refs T56`. Não faça push.
+```
+
+### T149 · Fechar as corridas de gerar_legenda_ia com aprovação e remoção concorrentes
+- **Status:** todo
+- **Origem:** T145
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/app/services/foto_service.py, 04_backend/tests/test_legenda_ia_corridas.py, 00_docs/backlog-auto/legenda-ia-corridas-geracao.md
+- **Doc:** 00_docs/backlog-auto/legenda-ia-corridas-geracao.md
+- **Pronto:** Testes com duas sessões no PostgreSQL reproduzem as duas corridas antes da correção e passam depois, duas vezes seguidas: aprovação durante a geração termina em rascunho, sem aprovado_por_id/aprovado_em; remoção durante a geração responde 404 foto-nao-encontrada em vez de 500; nenhuma trava é mantida durante a chamada ao provedor; testes de legenda IA existentes e ruff passam.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main`). Leia a 'Regra de pronto' do BACKLOG.md, a seção '`gerar_legenda_ia`: corridas que continuam' de 00_docs/backlog-auto/foto-aprovacao-trava-linha.md e DEC-42 em 00_docs/projeto/decisoes.md.
+
+Em 04_backend/app/services/foto_service.py, `gerar_legenda_ia` lê a foto sem trava, chama o provedor e grava. Corridas (levantadas por leitura de código): (1) se outra sessão aprova durante a geração uma foto que estava em rascunho, a sugestão nova é salva e a aprovação concorrente permanece, porque o SQLAlchemy não regrava valores que considera inalterados; (2) se a foto é removida durante a geração, a requisição tende a responder 500 (linha ausente ou FK de chamadas_ia.foto_id).
+
+Primeiro escreva 04_backend/tests/test_legenda_ia_corridas.py reproduzindo as duas com um cliente falso que aprova ou remove em outra sessão dentro de `gerar_legenda`. Depois corrija: após a resposta do provedor (ou o acerto de cache) e antes de gravar, releia com foto_repository.get_by_id_para_atualizacao, garantindo que o estado em sessão seja de fato recarregado, e aplique _invalidar_aprovacao sobre o estado atual. Se a foto sumiu, levante o NotFoundError `foto-nao-encontrada` sem perder o registro de telemetria/custo da chamada já feita (ajuste foto_id nesse caso se a FK exigir). Considere também o caminho em que o provedor falha após a remoção. Não segure trava durante a chamada externa. `legenda` nunca é alterada pela geração.
+
+Testes: PostgreSQL de 05_infra/docker-compose.yml (127.0.0.1:5433), banco `garra_engenharia_test` (`$env:POSTGRES_DB='garra_engenharia_test'`), `alembic upgrade head`, venv 04_backend/.venv. Rode um arquivo por vez a partir de 04_backend: o novo (duas vezes), test_legenda_ia_endpoints.py, test_legenda_ia_aprovacao.py, test_legenda_ia_telemetria.py e `ruff check .`. Se o banco não estiver no ar, registre que não rodou. Siga a 'Regra de pronto' e registre em 00_docs/backlog-auto/legenda-ia-corridas-geracao.md. Não edite 00_docs/projeto/ nem BACKLOG.md. Commit: `fix(backend): corridas na geração de legenda IA (T145)` com `Refs T145`. Não faça push.
+```
+
+### T150 · Recusar a aprovação de legenda IA feita sobre dados desatualizados na tela
+- **Status:** todo
+- **Origem:** T144
+- **Papel:** Engenheiro Backend + Engenheiro Frontend
+- **Depende:** T149
+- **Ambiente:** docker
+- **Dificuldade:** alta
+- **Toca:** 04_backend/app/services/foto_service.py, 04_backend/app/schemas/foto.py, 04_backend/app/api/v1/fotos.py, 04_backend/tests/test_legenda_ia_aprovacao_concorrente.py, 03_frontend/components/legenda-ia-painel.tsx, 03_frontend/lib/api-client.ts, 03_frontend/lib/types.ts, 03_frontend/e2e/legenda-painel-conflito.spec.ts, 00_docs/backlog-auto/legenda-ia-aprovacao-concorrente.md
+- **Doc:** 00_docs/backlog-auto/legenda-ia-aprovacao-concorrente.md
+- **Pronto:** PUT /fotos/{id} com aprovar_legenda_ia e marcador de versão vencido (legenda ou sugestão mudou desde a leitura) responde 409 sem alterar a foto; com marcador atual aprova; o painel envia o marcador, mostra o aviso do conflito, recarrega a foto e preserva o texto digitado; pytest novo e existente de aprovação, ruff, npm run lint, npm run build e o spec Playwright com API mockada passam; DEC proposta no Doc.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main`). Leia a 'Regra de pronto' do BACKLOG.md, a seção 'Não verificado e limitações' de 00_docs/backlog-auto/legenda-painel-sincronia.md ('Outra aba ou outro usuário'), 00_docs/backlog-auto/foto-aprovacao-trava-linha.md e DEC-42 em 00_docs/projeto/decisoes.md. Para o frontend, siga o .agent.md de frontend em .github/agents/; para o backend, o de backend.
+
+Problema: o auditor pode aprovar a partir de uma tela desatualizada (outra aba ou outro usuário editou a legenda ou regerou a sugestão); a trava de linha apenas serializa e a última escrita vence.
+
+Implemente controle otimista só para a aprovação: o cliente envia no PUT /fotos/{id} um marcador do que viu (escolha o mais simples sem migration, por exemplo `legenda_ia_gerada_em` mais a `legenda` atual lida); com a linha já travada em foto_service.atualizar, divergência gera 409 com type_suffix `legenda-ia-desatualizada` e nada é gravado. Verifique como o projeto mapeia erros para 409 e quais consumidores aprovam legenda (grep por aprovar_legenda_ia); trate o campo como opcional para não quebrar clientes antigos e registre essa limitação. No frontend (components/legenda-ia-painel.tsx, lib/api-client.ts, lib/types.ts), envie o marcador, mostre o aviso no 409, recarregue a foto e não descarte o texto digitado; se for preciso mudar outro arquivo, registre no Doc.
+
+Testes: crie 04_backend/tests/test_legenda_ia_aprovacao_concorrente.py e 03_frontend/e2e/legenda-painel-conflito.spec.ts (API mockada, nos moldes de legenda-painel-sincronia.spec.ts). Backend: PostgreSQL em 127.0.0.1:5433, banco `garra_engenharia_test`, `alembic upgrade head`, venv 04_backend/.venv, um arquivo por vez (novo, test_legenda_ia_aprovacao.py, test_legenda_ia_endpoints.py) e `ruff check .`. Frontend a partir de 03_frontend: `npm run lint`, `npm run build`, o spec novo, legenda-ia-aprovacao.spec.ts e legenda-painel-sincronia.spec.ts; leia 03_frontend/e2e/README.md (acrescente System32 ao PATH só da sessão). Rode pytest, build e Playwright um de cada vez. O que não rodar, registre. Documente a regra como decisão proposta em 00_docs/backlog-auto/legenda-ia-aprovacao-concorrente.md. Não edite 00_docs/projeto/ nem BACKLOG.md. Commit: `feat(backend,frontend): conflito na aprovação de legenda IA desatualizada (T144)` com `Refs T144`. Não faça push.
+```
+
+### T151 · Rodar a suíte completa do backend até o fim, arquivo por arquivo, após o lote
+- **Status:** todo
+- **Origem:** R-19
+- **Papel:** Engenheiro Backend
+- **Depende:** T147, T148, T149, T150
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 00_docs/backlog-auto/suite-completa-pos-lote-n.md
+- **Doc:** 00_docs/backlog-auto/suite-completa-pos-lote-n.md
+- **Pronto:** Todos os arquivos 04_backend/tests/test_*.py existentes têm resultado registrado (passed/failed/skipped/xfailed), nenhum marcado como não rodado, inclusive os 22 que ficaram de fora na T145; os de WeasyPrint rodam em container descartável; cada falha tem causa investigada ou é marcada como não determinada; `ruff check .` registrado.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main`). Leia a 'Regra de pronto' do BACKLOG.md, 00_docs/backlog-auto/suite-completa-backend-conclusao.md (método usado antes, incluindo a passada em container para WeasyPrint) e 00_docs/backlog-auto/foto-aprovacao-trava-linha.md (22 arquivos não rodaram na T145).
+
+Esta tarefa é só de verificação: não altere código nem testes. Suba o PostgreSQL de 05_infra/docker-compose.yml (127.0.0.1:5433; MinIO local se a imagem já existir), use o banco `garra_engenharia_test` (`$env:POSTGRES_DB='garra_engenharia_test'`, POSTGRES_HOST=127.0.0.1), `alembic upgrade head`, venv 04_backend/.venv. A partir de 04_backend, rode CADA arquivo tests/test_*.py em um processo separado, um de cada vez (o PC já ficou sem memória), gravando o resultado no Doc conforme avança para não perder o progresso; comece pelos 22 não rodados. Os testes de WeasyPrint rodam em container descartável, como no doc anterior, e o container é removido ao fim; nunca apague imagens (sem docker image prune / system prune). Ao fim, `ruff check .`. Se o banco não estiver no ar, registre que não rodou, sem inventar resultado. Nunca apague dados existentes; resíduo no banco de teste deve ser relatado. Registre em 00_docs/backlog-auto/suite-completa-pos-lote-n.md totais, tabela por arquivo, comandos, falhas e correções propostas. Não edite 00_docs/projeto/ nem BACKLOG.md. Commit: `test(backend): suíte completa após o lote N (R-19)` com `Refs R-19`. Não faça push.
+```
