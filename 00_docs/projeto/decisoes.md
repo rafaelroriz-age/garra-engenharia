@@ -922,3 +922,14 @@ last_updated: 2026-11-25
 | **Decisão proposta** | Remover foto com `status_validacao_ia = 'aprovada'` exige perfil `auditor` (403 aos demais); o `auxiliar` continua removendo as outras fotos. A remoção de foto aprovada é registrada em log com id da foto e do usuário. |
 | **Consequências** | Impede a remoção direta, não a intencional: o `auxiliar` pode editar a legenda (volta a `rascunho`) e então remover; excluir a ocorrência desvincula a foto sem exigir auditor. A trilha é só o log da aplicação. Para o dono decidir: fechar ou aceitar esses caminhos (R-30). Desde a T145 (2026-11-25), aprovar e remover usam trava de linha, então a remoção não passa à frente de uma aprovação em andamento. |
 | **Referência** | `00_docs/backlog-auto/seg-ia-06-remocao-foto-aprovada.md`, `00_docs/backlog-auto/legenda-card-aprovada.md` |
+
+## DEC-70 — Fotos do DOCX do RFIP e das vistorias limitadas a 640 px (proposta de T148)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono; testes com PostgreSQL não rodados |
+| **Contexto** | Só o LTIP reduzia as fotos do DOCX; RFIP, Vistoria Cautelar e Residencial embutiam os bytes originais. |
+| **Decisão proposta** | Os três usam o mesmo limite do LTIP: 640 px de lado maior (JPEG q80), mantendo as larguras em mm. PDF, templates e `layout.json` não mudam (DEC-25). |
+| **Consequências** | Com 40 fotos sintéticas o DOCX caiu de cerca de 7,1 MB para 3,0 MB e a geração ficou 0,4 a 0,9 s mais lenta (uma execução). A resolução impressa cai: foto paisagem 4:3 fica com cerca de 116 dpi na Cautelar e 102 dpi na Residencial (retrato: 87 e 76 dpi), contra cerca de 200 dpi no LTIP. Para o dono decidir: aceitar, ou usar limite próprio nas vistorias (cerca de 1260 px dão 200 dpi em 160 mm, quase sem redução). Conferir um DOCX impresso com fotos reais. |
+| **Referência** | `00_docs/backlog-auto/docx-fotos-reduzidas.md` |
