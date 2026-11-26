@@ -2751,7 +2751,7 @@ Testes: crie 04_backend/tests/test_legenda_ia_aprovacao_concorrente.py e 03_fron
 ```
 
 ### T151 · Rodar a suíte completa do backend até o fim, arquivo por arquivo, após o lote
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-19
 - **Papel:** Engenheiro Backend
 - **Depende:** T147, T148, T149, T150
