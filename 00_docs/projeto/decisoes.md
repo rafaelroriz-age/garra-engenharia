@@ -955,3 +955,14 @@ last_updated: 2026-11-26
 | **Decisão proposta** | Publicar após todo CI de push na `main` concluído com sucesso, com checkout do `head_sha`, mesmo sem mudança em `03_frontend/`. `workflow_dispatch` fica como saída manual e não confere o CI. Alternativa descartada: detectar mudança no front, que exige comparar com o último commit publicado. |
 | **Consequências** | Um build e uma publicação a mais quando o front não mudou; o front passa a esperar o CI inteiro; sem CI verde não há publicação automática. Complementa a DEC-55 e a DEC-61. |
 | **Referência** | `00_docs/backlog-auto/pages-condicionado-ci.md` |
+
+## DEC-73 — Correções de deploy entram pela `main` (proposta de T158)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-26 |
+| **Status** | Proposta, aguardando o dono; nada aplicado |
+| **Contexto** | `origin/main_back` tem 2 commits feitos direto na branch de deploy, um deles com marcadores de conflito gravados, e hoje o merge com a `main` conflita em `config.py` (R-32). |
+| **Decisão proposta** | Correções entram pela `main`; as branches de deploy só recebem merge da `main` (sync ou manual). Commit direto fica proibido, salvo hotfix registrado no Doc da tarefa. |
+| **Consequências** | O primeiro alinhamento exige merge manual, sem force. Se a sincronização automática continua depende de resolver a divergência entre a DEC-57 e a DEC-60 P5 / DEC-61. |
+| **Referência** | `00_docs/backlog-auto/divergencia-main-origem.md` |

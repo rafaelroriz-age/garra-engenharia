@@ -320,6 +320,7 @@ last_updated: 2026-11-26
 | **Descrição** | No Python do Windows, `passlib`×`bcrypt` quebra as fixtures de usuário (`password cannot be longer than 72 bytes`), então de 32 a 38 testes de endpoint de legenda IA (`endpoints`, `aprovacao`, parte de `seguranca`, `fotos`) deram erro de *setup* em T63 e T65 e não rodaram. WeasyPrint sem `libpango` impede coletar `test_rfo_contexto.py`. T57, T58 e T60 rodaram em container descartável da imagem `05_infra-backend`; a tag é compartilhada entre worktrees e a imagem não traz `pytest-asyncio` compatível. Na `main`, a T58 viu 12 falhas e 19 erros pré-existentes na suíte completa. Sem chave, a DeepSeek nunca foi chamada de verdade |
 | **Atualização (T151, 2026-11-26)** | Suíte completa executada em fatias sobre o código de `5148b12`: host 993 passed, **12 failed**, 13 skipped, 1 xfailed; container (só WeasyPrint) 131 passed; `ruff` limpo. Falhas: 11 em `test_legenda_ia_limites.py` e `test_legenda_ia_retry_after.py` (fixture não substitui `get_by_id_para_atualizacao`, introduzida na T149) e 1 em `test_edificacoes.py` (dados antigos no banco); nenhuma apontou defeito de produto. Correções propostas, não aplicadas. Não foi testada como um único processo `pytest`. O risco segue **aberto**: o gatilho (suíte verde) não foi atendido e o `pytest --maxfail=1` do CI deve falhar nas 11 (inferência; CI não executado) ([T151](../backlog-auto/suite-completa-pos-lote-n.md)). |
 | **Atualização (T152–T154, 2026-11-26)** | Corrigidas as três causas apontadas pela T151: fixture `rota` (54 e 2 passed), paginação de edificações (7 passed, duas vezes) e resíduo de `responsaveis` (14 passed) ([T152](../backlog-auto/legenda-ia-fixture-rota.md), [T153](../backlog-auto/edificacoes-paginacao-teste.md), [T154](../backlog-auto/assinatura-teste-residuo.md)). A suíte da T152 (um processo por arquivo, base sem as correções de T153 e T154) deu **999 passed, 6 failed**: 1 de edificações (tratada na T153), 1 em `test_snapshot.py::test_coleta_contem_rotas_esperadas` (causa provável: dados acumulados no banco; **sem correção nem tarefa**) e 4 em `test_legenda_ia_deepseek.py` (instáveis: o arquivo passou isolado, 45). Não há rodada completa sobre o código integrado. Risco **aberto**. |
+| **Atualização (T159, T160, 2026-11-26)** | Tratadas as duas causas que restavam da rodada da T152, só em testes: a edificação semeada pelo teste do snapshot passa a ordenar na primeira página (11 passed, duas vezes, com 152 edificações) e os testes do cliente DeepSeek ignoram ambiente e `.env` (46 passed) ([T159](../backlog-auto/snapshot-coleta-banco.md), [T160](../backlog-auto/legenda-ia-deepseek-instavel.md)). Não foi explicada a falha do snapshot vista com ~51 edificações; duas execuções simultâneas no mesmo banco continuam sem proteção. Risco **aberto** até a suíte completa sobre o código integrado (T161). |
 | **Probabilidade / Impacto** | Alta / Média |
 | **Mitigação** | Rodar a suíte completa em container com `bcrypt<4.1` e `pytest-asyncio` (`docker compose build backend`; uma tag por worktree); reexecutar os testes de endpoint de legenda IA; um teste manual com chave real antes de ligar `deepseek` fora de desenvolvimento. `ruff check .` ainda acusa 10 erros em `e5a1f0c2b7d4_*`, `test_fotos_storage_key_unico.py`, `test_portal_versoes_relatorio.py` e `test_relatorio_unicidade.py` (DEC-46 pede zero antes do CI bloquear) |
 | **Gatilho de escalada** | Deploy de legenda IA ou de emissão em produção sem a suíte completa verde |
@@ -352,6 +353,7 @@ last_updated: 2026-11-26
 | **Atualização (T130, T131, 2026-11-25)** | As 2 falhas de legenda IA estão resolvidas (T130) e os arquivos de T118/T119 passaram no banco (T131). **Continua aberto:** nenhuma suíte completa terminou (a coleta da T131 achou 971 testes e 1 erro, `libpango` ausente em `test_rfo_contexto.py`) e não há CI verde no GitHub. |
 | **Atualização (T135, T136, 2026-11-25)** | **Continua aberto.** 60 de 78 arquivos: 718 passed, 1 failed (`test_fotos_storage_key_unico.py`, causa provável de teste, não confirmada), 1 erro de coleta (`test_rfo_contexto.py`, WeasyPrint no Windows), 9 skipped. Dos 18 que faltaram, `test_seguranca_legenda_ia.py` passou na T135 (16 passed, 1 xfailed). [suite-completa-backend.md](../backlog-auto/suite-completa-backend.md) |
 | **Atualização (T152, 2026-11-26)** | Suíte em fatias: 999 passed, 6 failed (detalhe no R-19); ainda não está verde e não há CI verde no GitHub ([T152](../backlog-auto/legenda-ia-fixture-rota.md)). |
+| **Atualização (T159, T160, 2026-11-26)** | Corrigidos os testes das 5 falhas restantes (snapshot e DeepSeek); só os arquivos afetados foram rodados. Faltam a rodada completa (T161) e CI verde no GitHub. |
 | **Probabilidade / Impacto** | Alta / Média |
 | **Mitigação** | Corrigir o event loop entre módulos (engine por loop ou `NullPool` nos testes), comparar o texto decifrado no vetor de `test_snapshot`, recriar o banco de teste e acompanhar o CI na T113. |
 | **Gatilho de escalada** | CI vermelho após o envio da `main` |
@@ -434,7 +436,30 @@ last_updated: 2026-11-26
 | **Origem** | Fechamento do lote T137–T141 (2026-11-25), pelas referências locais, sem `fetch` |
 | **Descrição** | A `main` local tinha 112 commits que a `origin/main` não tem, e a `origin/main` tinha 2 que a local não tem (`0e60a3d`, `55c2c88`). Um merge de teste das duas duplicou a constante `ORIGEM_FRONT_PRODUCAO` em `04_backend/app/core/config.py` sem acusar conflito; na branch de fechamento ficou a versão da `main` local. |
 | **Atualização (fechamento T142–T146, 2026-11-25)** | Pelas referências locais, sem `fetch`: `origin/main` (`55c2c88`) já está contida na `main` local, que está 135 commits à frente, e `config.py` tem uma só definição de `ORIGEM_FRONT_PRODUCAO`. Resta que `origin/main_back` (`d9625b2`) tem 2 commits fora da `main`. |
+| **Atualização (T158, 2026-11-26)** | Sem `fetch`. `origin/main` está contida na `main` (merge sem efeito). Os 2 commits de `origin/main_back` (`449d735`, `d9625b2`) não trazem conteúdo ausente na `main`, mas o ensaio `main` + `origin/main_back` **conflita em `config.py`**; resolver pelo lado da origem reverteria proteções (T110, `postgres_ssl`, R-21). Pela leitura do workflow, o próximo sync deve falhar e abrir issue (não observado). Passos na [T158](../backlog-auto/divergencia-main-origem.md) §4; DEC-73 proposta. |
 | **Probabilidade / Impacto** | Alta / Média |
 | **Mitigação** | Antes do push, integrar `origin/main` e conferir o diff de `config.py`; evitar commits diretos na origem. |
 | **Gatilho de escalada** | Push recusado ou duplicação em `config.py` |
 | **Responsável** | Engenheiro DevOps |
+
+### R-33 — Testes podem usar a chave real da DeepSeek
+
+| Campo | Valor |
+|---|---|
+| **Origem** | T160 e T159 (2026-11-26) |
+| **Descrição** | O `04_backend/.env` do checkout principal tem `LEGENDA_IA_PROVEDOR=deepseek` e chave preenchida, e `pytest` rodado ali o carrega. A T159 exportou o arquivo inteiro para os testes do snapshot, que não geram legenda. Que a suíte da T152 fez o mesmo é inferência não confirmada; não se sabe se algum teste chamou a DeepSeek. A T160 isola só `test_legenda_ia_deepseek.py` ([T160](../backlog-auto/legenda-ia-deepseek-instavel.md)). |
+| **Probabilidade / Impacto** | Média / Média |
+| **Mitigação** | Carregar só `POSTGRES_*`, `MINIO_*` e `JWT_SECRET_KEY` e definir `LEGENDA_IA_PROVEDOR=fake`; avaliar o mesmo padrão no `conftest.py`; conferir o consumo no painel do provedor. |
+| **Gatilho de escalada** | Consumo inesperado na conta da DeepSeek |
+| **Responsável** | Engenheiro Backend |
+
+### R-34 — Seletores de edificação mostram só a primeira página
+
+| Campo | Valor |
+|---|---|
+| **Origem** | T159 (2026-11-26), por leitura de código; telas não exercitadas |
+| **Descrição** | O filtro e o cadastro de contratos pedem `page_size=100`; o seletor do dashboard usa o padrão de 20. Edificações além do limite não podem ser escolhidas ([T159](../backlog-auto/snapshot-coleta-banco.md)). |
+| **Probabilidade / Impacto** | Média / Média |
+| **Mitigação** | Buscar por `nome` ou ler todas as páginas, ajustando junto as chaves que o coletor do snapshot grava. |
+| **Gatilho de escalada** | Mais de 20 edificações cadastradas |
+| **Responsável** | Engenheiro Frontend |
