@@ -104,11 +104,21 @@ def test_criar_edificacao_sem_autenticacao_retorna_401():
 
 
 def test_listar_edificacoes_paginado(auth_headers, edificacao_criada):
-    response = client.get("/api/v1/edificacoes", params={"page": 1, "page_size": 20}, headers=auth_headers)
+    # Filtra pelo nome único criado: o banco de teste pode ter edificações antigas
+    # que ordenam antes (a listagem ordena por nome), então a primeira página não é garantida.
+    response = client.get(
+        "/api/v1/edificacoes",
+        params={"page": 1, "page_size": 20, "nome": edificacao_criada["nome"]},
+        headers=auth_headers,
+    )
 
     assert response.status_code == 200
     body = response.json()
+    assert body["page"] == 1 and body["page_size"] == 20
     assert "items" in body and "total" in body
+    assert len(body["items"]) <= body["page_size"]
+    assert body["total"] >= 1
+    assert body["total"] >= len(body["items"])
     assert any(item["id"] == edificacao_criada["id"] for item in body["items"])
 
 
