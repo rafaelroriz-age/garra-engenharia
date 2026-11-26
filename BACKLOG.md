@@ -2818,7 +2818,7 @@ Registre fatos, comandos e saída em 00_docs/backlog-auto/edificacoes-paginacao-
 ```
 
 ### T154 · Limpar o responsável que test_assinatura_storage_key.py deixa no banco
-- **Status:** doing
+- **Status:** done
 - **Origem:** status-0.9(m)
 - **Papel:** Engenheiro Backend
 - **Depende:** —
