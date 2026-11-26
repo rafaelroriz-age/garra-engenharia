@@ -116,6 +116,8 @@ Logout em uma aba limpa o cache de dados do SW nas demais (T96): `sw-register.ts
 - Helpers novos em `lib/api-client.ts`: `relatorios`, `conteudo`, `responsaveis`, `uploadImagem`.
 - `e2e/relatorio.spec.ts`: 9 testes com a API mockada, rodam sem backend. Doc: [v1-frontend-relatorio.md](../00_docs/backlog-auto/v1-frontend-relatorio.md).
 
+> **Seletores de edificação (T165, 2026-11-26):** contratos (filtro e cadastro) e dashboard usam `listarTodasEdificacoes` (`lib/edificacoes.ts`), que lê todas as páginas de 100. Testes: `npm run test:unit` e `e2e/seletores-edificacao.spec.ts` (API mockada). Doc: [seletores-edificacao.md](../00_docs/backlog-auto/seletores-edificacao.md).
+
 ## Testes E2E (Playwright, BL-21)
 
 Testes de ponta a ponta dos Fluxos 1 (RFO) e 2 (LTIP) de [00_docs/estudo-do-contexto.md](../00_docs/estudo-do-contexto.md#8-fluxos-principais), em `e2e/rfo.spec.ts` e `e2e/ltip.spec.ts`. Rodam contra uma instância local **já em execução** via `05_infra/docker-compose.yml` — não sobem a stack sozinhos.
