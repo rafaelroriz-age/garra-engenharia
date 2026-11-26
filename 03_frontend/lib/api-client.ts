@@ -18,6 +18,7 @@ import type {
   ConteudoDados,
   Foto,
   FotoUpdateInput,
+  FotoVersaoLida,
   FotoUploadResult,
   FormatoRelatorio,
   LegendaIAGerarInput,
@@ -79,11 +80,14 @@ export class ApiError extends Error {
   readonly title: string;
   readonly detail?: string;
   readonly errors: ProblemFieldError[];
+  /** URI `type` do RFC 7807 (ex.: `.../legenda-ia-desatualizada`), quando o servidor enviou. */
+  readonly type?: string;
 
   constructor(problem: ProblemDetails) {
     super(problem.detail ?? problem.title);
     this.name = "ApiError";
     this.status = problem.status;
+    this.type = problem.type;
     this.title = problem.title;
     this.detail = problem.detail;
     this.errors = problem.errors ?? [];
@@ -290,13 +294,26 @@ export const api = {
  *   `status_validacao_ia = "rascunho"`; nunca toca na `legenda` final. Responde 503
  *   (`legenda-ia-indisponivel`) enquanto não houver provedor de LLM configurado.
  * - `aprovar`: `PUT /fotos/{id}` com `aprovar_legenda_ia: true`; aprovador e data vêm do token.
+ *   `versaoLida` é o que a tela mostrava (T144): se a foto mudou desde então (outra aba ou outro
+ *   usuário), o backend responde 409 `legenda-ia-desatualizada` e não grava nada.
+ * - `obter`: `GET /fotos/{id}`, para recarregar a foto depois desse 409.
  */
 export const legendaIA = {
   gerar: (fotoId: string, input?: LegendaIAGerarInput) =>
     api.post<Foto>(`/fotos/${fotoId}/legenda-ia/gerar`, input ?? {}),
-  aprovar: (fotoId: string, legenda: string) =>
-    api.put<Foto>(`/fotos/${fotoId}`, { legenda, aprovar_legenda_ia: true } satisfies FotoUpdateInput),
+  aprovar: (fotoId: string, legenda: string, versaoLida: FotoVersaoLida) =>
+    api.put<Foto>(`/fotos/${fotoId}`, {
+      legenda,
+      aprovar_legenda_ia: true,
+      versao_lida: versaoLida,
+    } satisfies FotoUpdateInput),
+  obter: (fotoId: string) => api.get<Foto>(`/fotos/${fotoId}`),
 };
+
+/** 409 da aprovação feita sobre uma versão da foto que já mudou (T144). */
+export function isLegendaIADesatualizada(err: unknown): err is ApiError {
+  return err instanceof ApiError && err.status === 409 && Boolean(err.type?.endsWith("/legenda-ia-desatualizada"));
+}
 
 /**
  * Emissão, versões e download de relatórios por inspeção (V1-02).

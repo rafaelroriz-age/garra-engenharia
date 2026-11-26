@@ -143,7 +143,11 @@ test.describe("Aprovação de legenda IA restrita ao auditor (DEC-42)", () => {
     await page.getByRole("button", { name: "Confirmar aprovação" }).click();
 
     await expect(page.getByText(/^Aprovada em /)).toBeVisible();
-    expect(corpoAprovar).toEqual({ legenda: REVISADA, aprovar_legenda_ia: true });
+    expect(corpoAprovar).toEqual({
+      legenda: REVISADA,
+      aprovar_legenda_ia: true,
+      versao_lida: { legenda: "", legenda_ia_gerada_em: "2026-11-05T12:05:00Z" }, // T144
+    });
   });
 
   test("editar legenda aprovada mostra aviso e, ao salvar, o status volta a rascunho", async ({ page }) => {
