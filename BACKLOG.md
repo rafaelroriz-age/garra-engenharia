@@ -2670,7 +2670,7 @@ A partir de 03_frontend: `npm ci` se não houver node_modules; escolha uma porta
 ## Bloco N — Corridas de legenda IA e pendências de relatório
 
 ### T147 · Import preguiçoso do WeasyPrint no RFO e limpeza robusta da fixture da Cautelar
-- **Status:** doing
+- **Status:** done
 - **Origem:** T142
 - **Papel:** Engenheiro Backend
 - **Depende:** —
