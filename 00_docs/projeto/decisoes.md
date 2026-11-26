@@ -966,3 +966,25 @@ last_updated: 2026-11-26
 | **Decisão proposta** | Correções entram pela `main`; as branches de deploy só recebem merge da `main` (sync ou manual). Commit direto fica proibido, salvo hotfix registrado no Doc da tarefa. |
 | **Consequências** | O primeiro alinhamento exige merge manual, sem force. Se a sincronização automática continua depende de resolver a divergência entre a DEC-57 e a DEC-60 P5 / DEC-61. |
 | **Referência** | `00_docs/backlog-auto/divergencia-main-origem.md` |
+
+## DEC-74 — Retomada da suíte aceita árvore alterada no mesmo commit (proposta de T167)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-26 |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono; teste do runner 26 passed, suíte completa não rodada |
+| **Contexto** | `rodar_suite --retomar` reaproveita os arquivos `ok` de um relatório anterior (R-19). A T167 exigia recusar só commit diferente ou ausente. |
+| **Decisão proposta** | No mesmo commit, alterações não commitadas em `04_backend` não impedem a retomada: o runner avisa e o relatório fica marcado `sim`. Como evidência de suíte verde, aceitar só relatório com `não`. |
+| **Consequências** | Um relatório retomado pode misturar resultados de código diferente. O commit não cobre `.env`, banco, dependências nem arquivos fora de `04_backend`. Se o dono preferir recusar árvore alterada, é uma condição a mais em `ler_relatorio`. |
+| **Referência** | `00_docs/backlog-auto/runner-suite-retomada.md` |
+
+## DEC-75 — Listagem paginada ordena com desempate por `id` (proposta de T168)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-26 |
+| **Status** | Proposta como regra; aplicada na `main` local a edificações, contratos e à listagem de edificações do portal. As demais listagens não foram auditadas |
+| **Contexto** | Ordenar só por coluna não única repetia e omitia registros entre páginas (R-34): na listagem de contratos, 8 itens com 6 ids distintos. |
+| **Decisão proposta** | Toda listagem paginada termina o `order_by` em coluna única (`id`). |
+| **Consequências** | Sem migration nem mudança no contrato da API. |
+| **Referência** | `00_docs/backlog-auto/paginacao-desempate.md` |
