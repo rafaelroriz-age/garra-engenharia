@@ -175,12 +175,15 @@ def test_post_com_chave_inexistente_no_storage_retorna_422(auditor_headers):
     assert resp.status_code == 422
 
 
-def test_post_com_chave_valida_cria(auditor_headers):
+def test_post_com_chave_valida_cria(auditor_headers, ids_para_limpar):
     resp = client.post(
         "/api/v1/responsaveis",
         json={"nome": "Fiscal", "tipo": "fiscal", "assinatura_storage_key": CHAVE_VALIDA},
         headers=auditor_headers,
     )
+    # Registra o id antes das asserções: a limpeza do fixture roda mesmo se alguma falhar.
+    if resp.status_code == 201:
+        ids_para_limpar.append(uuid.UUID(resp.json()["id"]))
     assert resp.status_code == 201
     assert resp.json()["assinatura_storage_key"] == CHAVE_VALIDA
 
