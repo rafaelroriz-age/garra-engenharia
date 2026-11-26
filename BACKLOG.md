@@ -2709,7 +2709,7 @@ Crie 04_backend/tests/test_docx_fotos_reduzidas.py com imagens sintéticas grand
 ```
 
 ### T149 · Fechar as corridas de gerar_legenda_ia com aprovação e remoção concorrentes
-- **Status:** doing
+- **Status:** done
 - **Origem:** T145
 - **Papel:** Engenheiro Backend
 - **Depende:** —
