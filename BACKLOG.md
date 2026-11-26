@@ -2964,7 +2964,7 @@ Rode `pytest tests/test_snapshot.py -q` duas vezes (o arquivo demora mais de 100
 ```
 
 ### T160 · Investigar e corrigir a falha instável de test_legenda_ia_deepseek.py
-- **Status:** doing
+- **Status:** done
 - **Origem:** status-0.10(n)-deepseek
 - **Papel:** backend
 - **Depende:** —
