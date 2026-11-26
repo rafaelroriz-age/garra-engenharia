@@ -46,7 +46,7 @@ async def listar_responsaveis(
     _usuario: Usuario = Depends(require_equipe),
 ) -> list[Responsavel]:
     """Lista responsáveis, com filtro opcional por `tipo`."""
-    query = select(Responsavel).order_by(Responsavel.nome)
+    query = select(Responsavel).order_by(Responsavel.nome, Responsavel.id)
     if tipo:
         query = query.where(Responsavel.tipo == tipo)
     result = await db.execute(query)

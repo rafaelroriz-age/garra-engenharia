@@ -50,7 +50,7 @@ async def list_by_inspecao(
         select(Ocorrencia)
         .options(*_DETALHE_OPTIONS)
         .where(and_(*filtros))
-        .order_by(Ocorrencia.seq_numero)
+        .order_by(Ocorrencia.seq_numero, Ocorrencia.id)
     )
     return list(result.scalars().all())
 
@@ -60,7 +60,7 @@ async def list_all_by_inspecao(db: AsyncSession, *, inspecao_id: uuid.UUID) -> l
         select(Ocorrencia)
         .options(*_DETALHE_OPTIONS)
         .where(Ocorrencia.inspecao_id == inspecao_id)
-        .order_by(Ocorrencia.seq_numero)
+        .order_by(Ocorrencia.seq_numero, Ocorrencia.id)
     )
     return list(result.scalars().all())
 

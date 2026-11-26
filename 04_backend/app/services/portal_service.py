@@ -79,7 +79,7 @@ async def obter_acompanhamento(
         select(Contrato)
         .where(Contrato.contratante_id == responsavel_id, Contrato.edificacao_id == edificacao_id)
         .options(selectinload(Contrato.inspecao))
-        .order_by(Contrato.created_at.desc())
+        .order_by(Contrato.created_at.desc(), Contrato.id.desc())
     )
     contratos = list(result.scalars().all())
 
@@ -117,7 +117,7 @@ async def _carregar_visitas(
         select(Visita, func.coalesce(fotos_subq.c.total, 0))
         .outerjoin(fotos_subq, fotos_subq.c.visita_id == Visita.id)
         .where(Visita.inspecao_id.in_(inspecao_ids))
-        .order_by(Visita.seq_numero)
+        .order_by(Visita.seq_numero, Visita.id)
     )
 
     agrupado: dict[uuid.UUID, list[PortalVisitaResumo]] = {}
@@ -144,7 +144,7 @@ async def _carregar_ocorrencias(
         select(Ocorrencia)
         .where(Ocorrencia.inspecao_id.in_(inspecao_ids))
         .options(selectinload(Ocorrencia.sistema), selectinload(Ocorrencia.subsistema))
-        .order_by(Ocorrencia.seq_numero)
+        .order_by(Ocorrencia.seq_numero, Ocorrencia.id)
     )
 
     agrupado: dict[uuid.UUID, list[PortalOcorrenciaResumo]] = {}
@@ -206,7 +206,7 @@ async def listar_relatorios(
         .join(Contrato, Inspecao.contrato_id == Contrato.id)
         .join(Edificacao, Contrato.edificacao_id == Edificacao.id)
         .where(Contrato.contratante_id == responsavel_id)
-        .order_by(Relatorio.emitido_em.desc().nullslast(), Relatorio.versao)
+        .order_by(Relatorio.emitido_em.desc().nullslast(), Relatorio.versao, Relatorio.id)
     )
     linhas = result.all()
     # Vigente = maior versão do mesmo (inspecao, tipo) entre os relatórios visíveis a este cliente.
