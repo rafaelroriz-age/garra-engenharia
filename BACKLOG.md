@@ -3079,7 +3079,7 @@ Registre em 00_docs/backlog-auto/runner-suite.md, com os comandos de uso. Siga a
 ```
 
 ### T165 · Seletores de edificação listam todas as páginas, também no modo leitura
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-34
 - **Papel:** frontend
 - **Depende:** —
