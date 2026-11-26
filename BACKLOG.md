@@ -2895,3 +2895,114 @@ Não altere ci.yml nem sync-deploy-branches.yml; se notar comentários desatuali
 
 Registre tudo, incluindo a decisão como proposta (não edite decisoes.md nem riscos.md), em 00_docs/backlog-auto/pages-condicionado-ci.md. Não edite o BACKLOG.md. Commit em Conventional Commits (`ci(infra): ...`) com rodapé `Refs R-28`. Sem push e sem tocar em main_back, main_front, staging_back ou staging_front.
 ```
+
+---
+
+## Bloco P — Suíte confiável e preparo do envio da main
+
+### T157 · Corrigir os comentários desatualizados no topo de ci.yml e sync-deploy-branches.yml
+- **Status:** todo
+- **Origem:** status-0.10(r)
+- **Papel:** devops
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** baixa
+- **Toca:** .github/workflows/ci.yml, .github/workflows/sync-deploy-branches.yml, .github/workflows/deploy-pages.yml, 00_docs/backlog-auto/ci-comentarios-workflows.md
+- **Doc:** 00_docs/backlog-auto/ci-comentarios-workflows.md
+- **Pronto:** Os comentários dos workflows descrevem os gatilhos que o YAML realmente tem; o diff em .github/workflows/ só altera linhas de comentário; os três YAML são lidos por um parser sem erro; o Doc lista cada afirmação corrigida e a linha do YAML que a comprova.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md (comece com `git merge --ff-only main`). Siga .github/agents/devops.agent.md.
+
+Problema (00_docs/projeto/status.md, item 0.10(r)): os comentários no topo de .github/workflows/ci.yml e .github/workflows/sync-deploy-branches.yml estão desatualizados. Exemplo: ci.yml diz que main_back/main_front foram aposentadas e que sync-deploy-branches.yml está desativado, e tem uma frase truncada ("Push em (main_back..."), enquanto sync-deploy-branches.yml se descreve como ativo, propagando main para main_back.
+
+Faça: leia os gatilhos e jobs de ci.yml, sync-deploy-branches.yml e deploy-pages.yml e as decisões DEC-55, DEC-60, DEC-61 e DEC-72 em 00_docs/projeto/decisoes.md (só essas seções). Reescreva apenas os comentários que contradizem o YAML. Não altere gatilhos, jobs, passos nem nada do MinIO. Se o próprio comportamento parecer errado, registre no Doc como proposta, sem mudar.
+
+Validação: confira com `git diff` que só linhas de comentário mudaram e faça o parse dos três arquivos com um parser YAML (por exemplo, o Python do venv 04_backend/.venv com `yaml.safe_load`, se o PyYAML estiver instalado; se não, registre que não rodou). Não há código de aplicação, então pytest e npm não se aplicam. Registre o resultado em 00_docs/backlog-auto/ci-comentarios-workflows.md. Não edite os documentos de 00_docs/projeto/. Não faça push. Commit: `docs(infra): alinhar comentários dos workflows aos gatilhos atuais` com rodapé `Refs DEC-72`.
+```
+
+### T158 · Analisar a divergência entre a main local e origin/main_back e ensaiar o merge sem alterar branches
+- **Status:** todo
+- **Origem:** R-32
+- **Papel:** devops
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** baixa
+- **Toca:** 00_docs/backlog-auto/divergencia-main-origem.md
+- **Doc:** 00_docs/backlog-auto/divergencia-main-origem.md
+- **Pronto:** O Doc traz os hashes de main, origin/main e origin/main_back, as contagens à frente e atrás, cada commit que está na origem e não na main (com os arquivos alterados), o resultado do ensaio de merge (conflitos ou nenhum), a conferência de ORIGEM_FRONT_PRODUCAO em 04_backend/app/core/config.py e o passo a passo para o dono enviar; nenhuma branch foi alterada além do commit do Doc.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md (comece com `git merge --ff-only main`). Siga .github/agents/devops.agent.md.
+
+Contexto (R-32 em 00_docs/projeto/riscos.md e item 0.10 de 00_docs/projeto/status.md): a main local está muitos commits à frente de origin/main, e origin/main_back tinha 2 commits fora da main. Em um fechamento anterior, um merge de teste duplicou a constante ORIGEM_FRONT_PRODUCAO em 04_backend/app/core/config.py sem acusar conflito.
+
+Faça só análise com as referências locais, sem push e sem checkout, merge ou reset das branches main, main_back, main_front, staging_back e staging_front (ler as referências remotas é permitido): `git rev-parse`, `git rev-list --left-right --count`, `git log` e `git show --stat` dos commits exclusivos da origem, e `git merge-tree --write-tree main origin/main_back` (e o mesmo com origin/main) para ensaiar o merge sem tocar na árvore de trabalho. Na árvore resultante, conte as definições de ORIGEM_FRONT_PRODUCAO com `git show <tree>:04_backend/app/core/config.py`. Diga se os commits exclusivos trazem conteúdo ausente na main ou são apenas merges do sync (.github/workflows/sync-deploy-branches.yml). Não dependa de `git fetch`: se não o fizer ou ele falhar, declare que as referências podem estar desatualizadas.
+
+Registre tudo em 00_docs/backlog-auto/divergencia-main-origem.md, com os comandos, as saídas e os passos propostos para o dono antes do envio. Decisão nova vai como proposta no Doc. Não há código, então pytest e npm não se aplicam. Commit: `docs(gestao): analisar divergência entre main e origem (R-32)` com rodapé `Refs R-32`.
+```
+
+### T159 · Tornar test_coleta_contem_rotas_esperadas (snapshot) independente dos dados do banco
+- **Status:** todo
+- **Origem:** status-0.10(n)-snapshot
+- **Papel:** backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/tests/test_snapshot.py, 00_docs/backlog-auto/snapshot-coleta-banco.md
+- **Doc:** 00_docs/backlog-auto/snapshot-coleta-banco.md
+- **Pronto:** `pytest tests/test_snapshot.py -q` passa duas vezes seguidas num banco garra_engenharia_test que já tenha dados acumulados (incluindo mais de 100 edificações criadas pelo próprio teste ou fixture, se a causa for paginação); `ruff check .` limpo; o Doc comprova a causa.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md (comece com `git merge --ff-only main`; testes em POSTGRES_DB=garra_engenharia_test com `alembic upgrade head` antes; venv 04_backend/.venv). Siga .github/agents/backend.agent.md.
+
+Problema: `04_backend/tests/test_snapshot.py::test_coleta_contem_rotas_esperadas` falha em banco com dados acumulados. O `next(...)` não acha a edificação com o prefixo do teste em `/api/v1/edificacoes?page=1&page_size=100`, e o StopIteration vira RuntimeError (00_docs/backlog-auto/legenda-ia-fixture-rota.md). A causa por dados acumulados é só provável: quando a falha foi vista, o banco tinha cerca de 51 edificações, menos que 100. Confirme a causa antes de corrigir, lendo o coletor chamado por `coletar_rotas` e a ordenação da listagem de edificações. Veja como a mesma família de problema foi resolvida em 00_docs/backlog-auto/edificacoes-paginacao-teste.md.
+
+Corrija só o teste e suas fixtures, sem enfraquecer as asserções sobre as rotas coletadas e sem apagar dados que o teste não criou. Se a investigação mostrar defeito ou limitação do produto (por exemplo, o snapshot omitir edificações além da primeira página), não altere o código de produto: registre a evidência e a correção proposta no Doc.
+
+Rode `pytest tests/test_snapshot.py -q` duas vezes (o arquivo demora mais de 100 s; use timeout folgado) e `ruff check .` em 04_backend. Se o PostgreSQL de 05_infra/docker-compose.yml (localhost:5433) não estiver no ar, registre que não rodou. Rode um pytest por vez, pois o PC tem pouca memória. Registre em 00_docs/backlog-auto/snapshot-coleta-banco.md. Commit: `test(backend): isolar a coleta do snapshot dos dados do banco (R-19)` com rodapé `Refs R-19`.
+```
+
+### T160 · Investigar e corrigir a falha instável de test_legenda_ia_deepseek.py
+- **Status:** todo
+- **Origem:** status-0.10(n)-deepseek
+- **Papel:** backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/tests/test_legenda_ia_deepseek.py, 04_backend/tests/conftest.py, 00_docs/backlog-auto/legenda-ia-deepseek-instavel.md
+- **Doc:** 00_docs/backlog-auto/legenda-ia-deepseek-instavel.md
+- **Pronto:** Ou a falha foi reproduzida, tem causa descrita e `pytest tests/test_legenda_ia_deepseek.py -q` passa três vezes seguidas e também na condição que a reproduzia; ou o Doc registra as tentativas, comandos e saídas que não reproduziram. `ruff check .` limpo.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md (comece com `git merge --ff-only main`; testes em POSTGRES_DB=garra_engenharia_test com `alembic upgrade head` antes; venv 04_backend/.venv). Siga .github/agents/backend.agent.md.
+
+Problema: numa rodada da suíte (um processo pytest por arquivo), `04_backend/tests/test_legenda_ia_deepseek.py` deu 4 failed e 41 passed; rodado isolado logo depois, deu 45 passed (00_docs/backlog-auto/legenda-ia-fixture-rota.md; R-19). Como cada arquivo rodou em processo próprio, investigue estado que persiste entre processos (banco, cache de chamadas de IA, arquivos, .env ou variáveis de ambiente) além de ordem dentro do arquivo, tempo e carga da máquina. São hipóteses, não causa confirmada. Há um precedente de chave de cache local repetida em banco compartilhado (R-26, atualizações T124 a T130 em 00_docs/projeto/riscos.md).
+
+Primeiro reproduza e guarde o traceback: repita o arquivo várias vezes e rode-o depois dos outros `tests/test_legenda_ia*.py`, um processo por vez. Nunca chame a DeepSeek real nem use chave de verdade. Corrija apenas testes e fixtures, sem enfraquecer asserções. Se mexer em conftest.py, rode também os demais `test_legenda_ia*.py`. Se a causa estiver no código de produto, não o altere: registre a evidência e a correção proposta. Não toque em tests/test_snapshot.py (outra tarefa do lote).
+
+Rode `ruff check .` em 04_backend. Se o PostgreSQL de 05_infra/docker-compose.yml (localhost:5433) não estiver no ar, registre que não rodou. Registre em 00_docs/backlog-auto/legenda-ia-deepseek-instavel.md. Commit: `test(backend): estabilizar os testes do cliente DeepSeek (R-19)` com rodapé `Refs R-19`; se nada foi reproduzido, commite só o Doc.
+```
+
+### T161 · Rodar a suíte completa do backend sobre o código integrado em PostgreSQL descartável
+- **Status:** todo
+- **Origem:** status-0.10(n)
+- **Papel:** backend
+- **Depende:** T159, T160
+- **Ambiente:** docker
+- **Dificuldade:** alta
+- **Toca:** 00_docs/backlog-auto/suite-completa-pre-envio.md
+- **Doc:** 00_docs/backlog-auto/suite-completa-pre-envio.md
+- **Pronto:** O Doc traz o hash testado, uma linha por arquivo tests/test_*.py (passed, failed, errors, skipped, xfailed), os totais, o resultado de `ruff check .`, os arquivos de WeasyPrint rodados em container (ou o motivo de não terem rodado), cada falha com causa e correção proposta, e o container descartável removido.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md (comece com `git merge --ff-only main`). Siga .github/agents/backend.agent.md. Esta tarefa só mede: não altere código nem testes.
+
+Objetivo (00_docs/projeto/status.md, item 0.10(n); riscos R-19 e R-26): ainda não há rodada completa sobre o código integrado. Use como modelo de procedimento e tabela o 00_docs/backlog-auto/suite-completa-pos-lote-n.md.
+
+Banco: em vez do garra_engenharia_test acumulado, suba um PostgreSQL descartável em outra porta, com a mesma imagem e credenciais de desenvolvimento de 05_infra/docker-compose.yml, usando `docker run -d --rm --tmpfs /var/lib/postgresql/data` e um nome próprio (Docker em C:/Program Files/Docker/Docker/resources/bin). Aponte POSTGRES_PORT e POSTGRES_DB para ele, confira em 04_backend/app/core/config.py os nomes das variáveis e confirme a conexão antes de rodar. Rode `alembic upgrade head` e a semeadura que o job de backend de .github/workflows/ci.yml fizer. Ao final, `docker stop` só nesse container. Não apague imagens, volumes nem outros containers, e não rode prune. Não altere nada ligado ao MinIO do CI; para os testes que dependem de storage, use o MinIO local se já estiver disponível e registre o que usou.
+
+Execução: em 04_backend, com o venv .venv, um processo pytest por arquivo `tests/test_*.py`, um de cada vez (o PC tem pouca memória), com timeout por arquivo folgado (há arquivos que passam de 100 s) e log fora do repositório. Um arquivo morto por tempo ou memória deve ser repetido até terminar ou ser registrado como não executado. Depois rode `ruff check .`. Os testes que precisam de WeasyPrint rodam no container do backend de 05_infra, como no Doc modelo; se a imagem não puder ser usada ou construída, registre o motivo.
+
+Repita isoladamente cada arquivo que falhar, para separar falha determinística de instável. Dê atenção a test_snapshot.py e test_legenda_ia_deepseek.py. Registre em 00_docs/backlog-auto/suite-completa-pre-envio.md, sem declarar a suíte verde se algo falhou ou não rodou. Commit: `docs(backend): registrar suíte completa antes do envio (R-19)` com rodapé `Refs R-19`.
+```
