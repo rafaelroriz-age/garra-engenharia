@@ -128,6 +128,26 @@ test("filtros ausentes no snapshot são resolvidos localmente a partir da lista 
   assert.equal(resolverRota(rotas, chaveRota("/responsaveis")), undefined);
 });
 
+test("seletores de edificação (R-34): páginas de 100 do snapshot, e snapshot sem a chave pedida", () => {
+  const itens = Array.from({ length: 130 }, (_, i) => ({ id: i + 1, nome: `Ed. ${i + 1}` }));
+  const corpo = (page: number, size: number) => ({
+    items: itens.slice((page - 1) * size, page * size),
+    total: itens.length,
+    page,
+    page_size: size,
+  });
+  const p1 = "/api/v1/edificacoes?page=1&page_size=100";
+  const p2 = "/api/v1/edificacoes?page=2&page_size=100";
+  const rotas = { [p1]: corpo(1, 100), [p2]: corpo(2, 100) };
+  assert.deepEqual(resolverRota(rotas, chaveRota("/edificacoes?page=2&page_size=100")), rotas[p2]);
+  // Front publicado antes desta mudança pede sem query: sai das páginas gravadas.
+  assert.deepEqual(resolverRota(rotas, chaveRota("/edificacoes")), corpo(1, 100));
+  // Snapshot gerado antes desta mudança não tem a página 2: sai das páginas de 10 da tela.
+  const antigo: Record<string, unknown> = { [p1]: corpo(1, 100) };
+  for (let n = 1; n <= 13; n++) antigo[`/api/v1/edificacoes?page=${n}&page_size=10`] = corpo(n, 10);
+  assert.deepEqual(resolverRota(antigo, chaveRota("/edificacoes?page=2&page_size=100")), corpo(2, 100));
+});
+
 test("store: entra, pede senha, responde GET, recusa escrita e sai quando o servidor volta", async () => {
   let voltou = false;
   configurarModoLeitura({ baixarEnvelope: async () => VETOR, servidorVoltou: async () => voltou });
