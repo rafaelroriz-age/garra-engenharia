@@ -2690,7 +2690,7 @@ Testes: PostgreSQL de 05_infra/docker-compose.yml (127.0.0.1:5433), banco isolad
 ```
 
 ### T148 · Reduzir as fotos embutidas no DOCX do RFIP, da Vistoria Cautelar e da Residencial
-- **Status:** doing
+- **Status:** done
 - **Origem:** T56
 - **Papel:** Engenheiro Backend
 - **Depende:** —
