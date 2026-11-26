@@ -217,6 +217,10 @@ async def gerar_legenda_ia(
     Telemetria e cache local (R-10): a mesma entrada (prompt, modelo, contexto) dentro do TTL
     reaproveita o último resultado de sucesso sem chamar a API; cada geração vira uma linha em
     `chamadas_ia` (origem `api` ou `cache_local`; erro do provedor também é registrado e relançado).
+
+    Corridas (T149): nenhuma trava durante a chamada externa. Depois dela (ou do acerto de cache) a
+    foto é relida com trava, até o commit, e a invalidação vale sobre o estado atual. Se a foto foi
+    removida, a chamada é registrada sem `foto_id` e a resposta é 404, mesmo se o provedor falhou.
     """
     foto = await foto_repository.get_by_id(db, foto_id)
     if foto is None:
@@ -244,11 +248,20 @@ async def gerar_legenda_ia(
         prompt_ia_id=prompt.id, prompt_conteudo_hash=prompt_hash,
     )
 
+    async def registrar_com_foto_travada(**chamada) -> Foto:
+        """Trava a foto antes de inserir a chamada (a FK exige a linha); quem chama faz o commit."""
+        atual = await foto_repository.get_by_id_para_atualizacao(db, foto_id)
+        if atual is None:
+            await telemetria.registrar(db, **{**comum, **chamada, "foto_id": None})  # commita
+            raise NotFoundError(f"Foto '{foto_id}' não encontrada.", type_suffix="foto-nao-encontrada")
+        await telemetria.registrar(db, commit=False, **comum, **chamada)
+        return atual
+
     resultado = await telemetria.buscar_em_cache(db, chave, settings.legenda_ia_cache_ttl_h)
     if resultado is not None:
-        await telemetria.registrar(
-            db, origem="cache_local", sucesso=True, modelo=resultado.modelo or modelo,
-            modo=resultado.modo, latencia_ms=0, commit=False, **comum,
+        foto = await registrar_com_foto_travada(
+            origem="cache_local", sucesso=True, modelo=resultado.modelo or modelo,
+            modo=resultado.modo, latencia_ms=0,
         )
     else:
         imagem: bytes | None = None
@@ -265,16 +278,17 @@ async def gerar_legenda_ia(
             resultado = await cliente.gerar_legenda(contexto, prompt.conteudo, imagem)
         except Exception as exc:
             # Só o tipo do erro: sem mensagem (pode ecoar conteúdo) e sem chave.
-            await telemetria.registrar(
-                db, origem="api", sucesso=False, modelo=modelo, modo="imagem" if enviar_imagem else "texto",
+            await registrar_com_foto_travada(
+                origem="api", sucesso=False, modelo=modelo, modo="imagem" if enviar_imagem else "texto",
                 latencia_ms=round((time.perf_counter() - inicio) * 1000),
-                erro_tipo=(getattr(exc, "type_suffix", None) or type(exc).__name__)[:100], **comum,
+                erro_tipo=(getattr(exc, "type_suffix", None) or type(exc).__name__)[:100],
             )
+            await db.commit()
             raise
-        await telemetria.registrar(
-            db, origem="api", sucesso=True, modelo=resultado.modelo or modelo, modo=resultado.modo,
+        foto = await registrar_com_foto_travada(
+            origem="api", sucesso=True, modelo=resultado.modelo or modelo, modo=resultado.modo,
             latencia_ms=round((time.perf_counter() - inicio) * 1000), uso=resultado.uso,
-            precos=telemetria.Precos.de_settings(settings), resultado=resultado, commit=False, **comum,
+            precos=telemetria.Precos.de_settings(settings), resultado=resultado,
         )
 
     if "legenda_bruta" in campos:
