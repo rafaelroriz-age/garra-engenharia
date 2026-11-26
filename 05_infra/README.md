@@ -121,13 +121,19 @@ Variáveis do RAG da legenda IA (T69, DEC-53 proposta): `LEGENDA_IA_RAG_ATIVO` (
 
 ## Frontend no GitHub Pages (DEC-55)
 
-Desde a DEC-55 o frontend não precisa mais do Render: é exportado como site estático (`output: "export"`) e publicado pelo workflow [`deploy-pages.yml`](../.github/workflows/deploy-pages.yml) em **https://rafaelroriz-age.github.io/garra-engenharia/** a cada push em `main` que toque `03_frontend/` (ou manualmente em Actions → *Deploy frontend (GitHub Pages)* → *Run workflow*).
+Desde a DEC-55 o frontend não precisa mais do Render: é exportado como site estático (`output: "export"`) e publicado pelo workflow [`deploy-pages.yml`](../.github/workflows/deploy-pages.yml) em **https://rafaelroriz-age.github.io/garra-engenharia/** **depois do CI verde** na `main` (R-28).
+
+- **Automático**: `workflow_run` do workflow `CI`; publica o commit do run, só quando o CI de um push na `main` termina com sucesso. Todo CI verde republica, mesmo sem mudança em `03_frontend/`.
+- **Sem CI verde não há publicação automática.** Enquanto o CI falhar no GitHub (MinIO, ver [habilitar-minio.md](../00_docs/backlog-auto/habilitar-minio.md)), o Pages fica na última versão publicada. Commit com `[skip ci]` também não publica.
+- **Manual**: Actions → *Deploy frontend (GitHub Pages)* → *Run workflow*. **Não confere o CI**: rode `npm run lint` e `npm run build` antes e confirme que o backend publicado é compatível.
+- **Rollback**: `git revert` do commit na `main` (publica após o CI verde). Com o CI vermelho, rode o *Run workflow* depois do revert.
+- Detalhes: [pages-condicionado-ci.md](../00_docs/backlog-auto/pages-condicionado-ci.md).
 
 Configuração (ação humana, uma vez):
 
 1. GitHub → Settings → Pages → Build and deployment → **Source = GitHub Actions**. Repositório privado exige plano pago do GitHub para usar Pages.
 2. Em `05_infra/local/.env`, `BACKEND_CORS_ORIGINS` deve conter `https://rafaelroriz-age.github.io` (sem o path). Reinicie com `garra-local.ps1 stop` e depois `start`.
-3. Se a URL do backend mudar, edite `NEXT_PUBLIC_API_URL` em `deploy-pages.yml` (é embutida no bundle em build time).
+3. Se a URL do backend mudar, altere a variável de repositório `API_URL_PROD` (Settings → Secrets and variables → Actions → *Variables*). A URL é embutida no bundle em build time: só vale após nova publicação.
 4. Render aposentado (T85, DEC-57): `render.yaml`, `03_frontend/Dockerfile.render` e `04_backend/Dockerfile.render` foram removidos, e `sync-deploy-branches.yml` foi desativado. Os serviços no Dashboard do Render devem ser apagados por um humano depois que o app for validado no PC (HT-16).
 
 ## Render (histórico — aposentado pela DEC-57, T85)
@@ -271,7 +277,7 @@ Alvo atual do go-live. Enquanto a DEC-60 não for aprovada, vale como proposta; 
 - Recomendado: `SEED_ON_STARTUP=true` com `ADMIN_SENHA` (12+ caracteres), ambas listadas no `.env.render.example` (T115). O exemplo traz `LEGENDA_IA_RAG_ATIVO=false` (T118): conferir que o painel não tem `true`, que prevalece (R-21, R-27).
 - Front: a URL da API vem da variável de repositório `API_URL_PROD` (com `/api/v1`); não é mais preciso editar o `deploy-pages.yml`.
 - `sync-deploy-branches.yml` propaga `main` para `main_back` só depois do CI verde (`workflow_run`, DEC-61); o disparo manual (`workflow_dispatch`) não confere o CI.
-- O deploy do front (Pages) não depende desse sync: pode publicar antes do backend (R-28).
+- O deploy do front (Pages) também espera o CI verde (R-28), mas não depende desse sync nem do build no Render: o front ainda pode ficar à frente do backend.
 - Em 2026-11-25 `origin/main` está em `4855e52` (já com este lote); o CI desse commit falhou no passo «Subir MinIO e criar o bucket», E2E e Trivy foram pulados, o sync foi pulado e `origin/main_back` segue em `e2fe2e5`; o deploy do GitHub Pages teve sucesso (R-26).
 - O job de backend do `ci.yml` aplica `alembic upgrade head` e sobe o MinIO antes do `pytest` (T113; no GitHub Actions o passo do MinIO falhou em 2026-11-25, ver `00_docs/backlog-auto/habilitar-minio.md`).
 - `docker-build-scan` (T114): `trivy-action` fixada por SHA (0.35.0), Trivy v0.69.3; reproduzido localmente com 0 achados. `e2e` reproduzido só em parte. Ambos dependem do job de backend e ainda não rodaram no GitHub Actions: [golive-ci-e2e-trivy.md](../00_docs/backlog-auto/golive-ci-e2e-trivy.md).
