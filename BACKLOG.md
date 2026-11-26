@@ -2901,7 +2901,7 @@ Registre tudo, incluindo a decisão como proposta (não edite decisoes.md nem ri
 ## Bloco P — Suíte confiável e preparo do envio da main
 
 ### T157 · Corrigir os comentários desatualizados no topo de ci.yml e sync-deploy-branches.yml
-- **Status:** todo
+- **Status:** doing
 - **Origem:** status-0.10(r)
 - **Papel:** devops
 - **Depende:** —
@@ -2922,7 +2922,7 @@ Validação: confira com `git diff` que só linhas de comentário mudaram e faç
 ```
 
 ### T158 · Analisar a divergência entre a main local e origin/main_back e ensaiar o merge sem alterar branches
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-32
 - **Papel:** devops
 - **Depende:** —
@@ -2943,7 +2943,7 @@ Registre tudo em 00_docs/backlog-auto/divergencia-main-origem.md, com os comando
 ```
 
 ### T159 · Tornar test_coleta_contem_rotas_esperadas (snapshot) independente dos dados do banco
-- **Status:** todo
+- **Status:** doing
 - **Origem:** status-0.10(n)-snapshot
 - **Papel:** backend
 - **Depende:** —
@@ -2964,7 +2964,7 @@ Rode `pytest tests/test_snapshot.py -q` duas vezes (o arquivo demora mais de 100
 ```
 
 ### T160 · Investigar e corrigir a falha instável de test_legenda_ia_deepseek.py
-- **Status:** todo
+- **Status:** doing
 - **Origem:** status-0.10(n)-deepseek
 - **Papel:** backend
 - **Depende:** —
