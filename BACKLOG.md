@@ -3006,3 +3006,118 @@ Execução: em 04_backend, com o venv .venv, um processo pytest por arquivo `tes
 
 Repita isoladamente cada arquivo que falhar, para separar falha determinística de instável. Dê atenção a test_snapshot.py e test_legenda_ia_deepseek.py. Registre em 00_docs/backlog-auto/suite-completa-pre-envio.md, sem declarar a suíte verde se algo falhou ou não rodou. Commit: `docs(backend): registrar suíte completa antes do envio (R-19)` com rodapé `Refs R-19`.
 ```
+
+---
+
+## Bloco Q — Segurança dos testes, seletores de edificação e conclusão da suíte
+
+### T162 · Teste de unicidade de ORIGEM_FRONT_PRODUCAO em config.py
+- **Status:** todo
+- **Origem:** status-0.11(y)
+- **Papel:** backend
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/tests/test_origem_front_unica.py, 00_docs/backlog-auto/origem-front-unica.md
+- **Doc:** 00_docs/backlog-auto/origem-front-unica.md
+- **Pronto:** tests/test_origem_front_unica.py passa e falha quando a atribuição de ORIGEM_FRONT_PRODUCAO é duplicada numa cópia temporária do fonte; `ruff check .` limpo; tests/test_cors_render.py continua passando; Doc registra comandos e resultados.
+- **Prompt:**
+```text
+Contexto: um merge de teste entre a main local e origin/main duplicou a constante ORIGEM_FRONT_PRODUCAO em 04_backend/app/core/config.py sem acusar conflito (risco R-32 em 00_docs/projeto/riscos.md; item 0.11(y) de 00_docs/projeto/status.md). Falta um teste que detecte isso.
+
+Tarefa: crie 04_backend/tests/test_origem_front_unica.py que (1) analise o fonte de app/core/config.py com o módulo `ast` e exija exatamente uma atribuição de módulo a ORIGEM_FRONT_PRODUCAO (considere Assign e AnnAssign); (2) com a variável de ambiente RENDER definida (via monkeypatch) e a própria origem já informada na configuração de CORS, exija que ela apareça uma única vez na lista resultante. Antes, leia config.py (perto das linhas 17 e 132) e tests/test_cors_render.py e não repita o que já é coberto lá. O teste não deve precisar de banco. Não altere config.py; se achar defeito, registre no Doc.
+
+Prove que o item (1) detecta a duplicação: aplique a mesma função de contagem a um texto de fonte com a atribuição repetida, dentro do próprio teste.
+
+Valide a partir de 04_backend/: `pytest tests/test_origem_front_unica.py tests/test_cors_render.py -q` e `ruff check .`. Defina LEGENDA_IA_PROVEDOR=fake no processo e não exporte o .env inteiro. Se algo não puder rodar, registre no Doc.
+
+Registre o resultado em 00_docs/backlog-auto/origem-front-unica.md. Siga a "Regra de pronto" do BACKLOG.md. Commit em Conventional Commits, ex.: `test(backend): exigir definição única da origem do front (R-32)` com rodapé `Refs R-32`. Não faça push nem toque em main_back, main_front, staging_back ou staging_front. Não edite os documentos de gestão em 00_docs/projeto/.
+```
+
+### T163 · Forçar o provedor de IA fake no conftest para os testes nunca usarem a chave real
+- **Status:** todo
+- **Origem:** R-33
+- **Papel:** backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/tests/conftest.py, 04_backend/tests/test_conftest_provedor_fake.py, 00_docs/backlog-auto/testes-provedor-fake.md
+- **Doc:** 00_docs/backlog-auto/testes-provedor-fake.md
+- **Pronto:** Com LEGENDA_IA_PROVEDOR=deepseek e uma DEEPSEEK_API_KEY fictícia no ambiente do processo, o teste novo confirma que get_settings() entrega provedor `fake` e nenhuma chave utilizável; todos os arquivos tests/test_*legenda_ia*.py e test_avaliar_legenda_ia.py passam, um por vez; `ruff check .` limpo.
+- **Prompt:**
+```text
+Contexto: o risco R-33 (00_docs/projeto/riscos.md; item 0.11(v) de status.md) é que `pytest` rodado no checkout principal carrega 04_backend/.env, que tem LEGENDA_IA_PROVEDOR=deepseek e chave real, podendo gerar consumo no provedor. 04_backend/tests/conftest.py não força nada hoje.
+
+Tarefa: em 04_backend/tests/conftest.py, antes do primeiro import que leia a configuração (antes de `get_settings()` e de importar app.core.database), sobrescreva em os.environ LEGENDA_IA_PROVEDOR=fake e neutralize DEEPSEEK_API_KEY. Variável de ambiente prevalece sobre o .env no pydantic-settings (app/core/config.py, `env_file=".env"`). Confira como config.py trata chave vazia, para que a neutralização resulte em ausência de chave utilizável. Não altere o código de produção. Testes que precisam de deepseek já constroem Settings explicitamente ou usam monkeypatch; confirme que continuam passando, sem enfraquecê-los.
+
+Crie tests/test_conftest_provedor_fake.py: rode um subprocesso com LEGENDA_IA_PROVEDOR=deepseek e DEEPSEEK_API_KEY fictícia que importe o conftest e confira o resultado de get_settings(). Nunca leia, imprima nem copie a chave real e nunca faça chamada real à DeepSeek.
+
+Validação (a partir de 04_backend/; os testes com banco precisam do PostgreSQL de 05_infra/docker-compose.yml em localhost:5433, e se não estiver no ar registre que não rodou): rode o teste novo e depois cada arquivo de legenda IA, um de cada vez (este PC já ficou sem memória), carregando no ambiente apenas POSTGRES_*, MINIO_* e JWT_SECRET_KEY; depois `ruff check .`. Derrube os containers descartáveis ao terminar; nunca apague imagens Docker.
+
+Registre em 00_docs/backlog-auto/testes-provedor-fake.md. Siga a "Regra de pronto" do BACKLOG.md. Commit `test(backend): forçar provedor de IA fake nos testes (R-33)` com `Refs R-33`. Nunca commite .env ou chaves. Não faça push nem toque em main_back, main_front, staging_back ou staging_front. Não edite os documentos de gestão em 00_docs/projeto/.
+```
+
+### T164 · Runner da suíte por arquivo com limite de tempo que encerra o pytest no Windows
+- **Status:** todo
+- **Origem:** status-0.12(bb)
+- **Papel:** backend
+- **Depende:** T163
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** 04_backend/app/scripts/rodar_suite.py, 04_backend/tests/test_rodar_suite.py, 00_docs/backlog-auto/runner-suite.md
+- **Doc:** 00_docs/backlog-auto/runner-suite.md
+- **Pronto:** `python -m app.scripts.rodar_suite` roda um arquivo por vez, aceita limite por arquivo e lista de arquivos, encerra a árvore de processos ao estourar o limite e grava um resumo por arquivo; tests/test_rodar_suite.py prova com um teste que dorme que o processo e o filho dele são encerrados e que o ambiente do filho não leva a configuração da DeepSeek; `ruff check .` limpo.
+- **Prompt:**
+```text
+Contexto: na rodada da suíte descrita em 00_docs/backlog-auto/suite-completa-pre-envio.md, o `timeout` do MSYS não encerrou o pytest no Windows e um arquivo ficou 2h42 rodando (item 0.12(bb) de 00_docs/projeto/status.md). Além disso, scripts de suíte exportavam o 04_backend/.env inteiro, inclusive a chave da DeepSeek (item 0.11(v); R-33). Não há runner versionado no repositório.
+
+Tarefa: crie 04_backend/app/scripts/rodar_suite.py, só com a biblioteca padrão, que: (1) rode cada tests/test_*.py em um processo `sys.executable -m pytest` separado, em sequência (nunca em paralelo); (2) aceite limite por arquivo, lista opcional de arquivos e caminho do relatório (padrão fora do repositório, no diretório temporário); (3) ao estourar o limite, encerre a árvore inteira de processos: no Windows use o caminho completo %SystemRoot%\System32\taskkill.exe /T /F, porque System32 pode não estar no PATH deste PC; em POSIX use grupo de processos; (4) monte o ambiente do filho carregando do .env apenas POSTGRES_*, MINIO_* e JWT_SECRET_KEY, remova DEEPSEEK_API_KEY herdada e defina LEGENDA_IA_PROVEDOR=fake; nunca imprima valores de variáveis; (5) opcionalmente pare antes do próximo arquivo se a memória física livre estiver abaixo de um mínimo configurável (no Windows, via ctypes GlobalMemoryStatusEx); (6) registre por arquivo: passed/failed/skipped, duração e estado (ok, falha, tempo esgotado, não rodado), e saia com código diferente de zero se algo não passou ou não rodou.
+
+Crie tests/test_rodar_suite.py usando arquivos temporários (sem banco): teste que dorme e abre um processo filho, verificando que ambos morrem; filtragem do ambiente; resumo de sucesso e de falha. Rode a partir de 04_backend/: `pytest tests/test_rodar_suite.py -q` e `ruff check .`. Confirme ao final que não restou processo órfão.
+
+Registre em 00_docs/backlog-auto/runner-suite.md, com os comandos de uso. Siga a "Regra de pronto" do BACKLOG.md. Commit `test(backend): runner da suíte por arquivo com limite de tempo (R-19)` com `Refs R-19`. Não faça push nem toque em main_back, main_front, staging_back ou staging_front. Não edite os documentos de gestão em 00_docs/projeto/.
+```
+
+### T165 · Seletores de edificação listam todas as páginas, também no modo leitura
+- **Status:** todo
+- **Origem:** R-34
+- **Papel:** frontend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 03_frontend/lib/edificacoes.ts, 03_frontend/lib/edificacoes.test.ts, 03_frontend/lib/modo-leitura.test.ts, 03_frontend/package.json, 03_frontend/app/contratos/page.tsx, 03_frontend/app/contratos/contrato-form.tsx, 03_frontend/app/dashboard/page.tsx, 03_frontend/e2e/seletores-edificacao.spec.ts, 04_backend/app/services/snapshot/coletor.py, 04_backend/tests/test_snapshot.py, 00_docs/backlog-auto/seletores-edificacao.md
+- **Doc:** 00_docs/backlog-auto/seletores-edificacao.md
+- **Pronto:** Os três seletores (filtro de contratos, cadastro de contrato e dashboard) oferecem mais de 100 edificações, comprovado por teste do helper e por E2E com API mockada; o coletor do snapshot grava todas as páginas pedidas pelo front, com teste; testes do frontend, `npm run lint`, `npm run build`, o E2E novo, tests/test_snapshot.py e `ruff check .` passam, ou o Doc registra o que não rodou.
+- **Prompt:**
+```text
+Contexto: risco R-34 (00_docs/projeto/riscos.md) e análise em 00_docs/backlog-auto/snapshot-coleta-banco.md, seção "Limitação do produto". 03_frontend/app/contratos/page.tsx (~linha 70) e contrato-form.tsx (~linha 83) pedem `/edificacoes?page=1&page_size=100`; app/dashboard/page.tsx (~linha 81) pede `/edificacoes` (padrão de 20). Edificações além do limite não podem ser escolhidas. A API limita page_size a 100 (04_backend/app/api/v1/edificacoes.py).
+
+Tarefa: crie em 03_frontend/lib/edificacoes.ts um helper que leia todas as páginas com `page=N&page_size=100` (parando por `total` ou página vazia e aceitando também a resposta em formato de array, como o código atual) e use-o nos três seletores. Não mude o visual nem o contrato da API. Ajuste o coletor 04_backend/app/services/snapshot/coletor.py (PAGE_SIZE_SELECT_EDIFICACOES, ~linhas 36-38 e 155-160) para gravar todas essas páginas, de modo que o modo leitura continue achando as respostas; hoje o dashboard usa a chave sem query, então confira em 03_frontend/lib como o modo leitura resolve rotas e mantenha compatível o que ainda for usado. Siga .github/agents/frontend.agent.md.
+
+Testes: unitário do helper (veja em package.json como os testes de lib/ são executados e inclua o novo), ajuste de lib/modo-leitura.test.ts se necessário, teste do coletor em 04_backend/tests/test_snapshot.py com mais de uma página, e E2E Playwright com API mockada em 03_frontend/e2e/seletores-edificacao.spec.ts com mais de 100 edificações.
+
+Validação, um comando pesado por vez (este PC já ficou sem memória): em 03_frontend/ os testes de lib, `npm run lint`, `npm run build`, o E2E novo; em 04_backend/ `pytest tests/test_snapshot.py -q` (leva vários minutos; precisa do PostgreSQL de 05_infra/docker-compose.yml em localhost:5433, de preferência em banco descartável; defina LEGENDA_IA_PROVEDOR=fake e não exporte o .env inteiro) e `ruff check .`. O que não puder rodar, registre no Doc. Derrube containers descartáveis; nunca apague imagens Docker; confira que não restou servidor órfão do Playwright.
+
+Registre em 00_docs/backlog-auto/seletores-edificacao.md. Siga a "Regra de pronto" do BACKLOG.md. Commit `fix(frontend): listar todas as edificações nos seletores (R-34)` com `Refs R-34`. Não faça push nem toque em main_back, main_front, staging_back ou staging_front. Não edite os documentos de gestão em 00_docs/projeto/.
+```
+
+### T166 · Concluir a suíte do backend sobre o código integrado e repetir isolado o desempenho do DOCX do LTIP
+- **Status:** todo
+- **Origem:** status-0.12(z)
+- **Papel:** backend
+- **Depende:** T162, T163, T164, T165
+- **Ambiente:** docker
+- **Dificuldade:** alta
+- **Toca:** 00_docs/backlog-auto/suite-completa-conclusao-lote-q.md
+- **Doc:** 00_docs/backlog-auto/suite-completa-conclusao-lote-q.md
+- **Pronto:** O Doc traz o hash medido, uma tabela com todos os tests/test_*.py (passed/failed/skipped, duração ou motivo de não ter rodado), os arquivos de WeasyPrint rodados em container, o tempo isolado de test_desempenho_com_239_fotos_sinteticas e a conclusão explícita: verde, vermelha ou incompleta.
+- **Prompt:**
+```text
+Contexto: a rodada de 00_docs/backlog-auto/suite-completa-pre-envio.md ficou incompleta (45 de 83 arquivos; parou com 312-370 MB livres de 16 GB) e tests/test_ltip_docx_fotos.py::test_desempenho_com_239_fotos_sinteticas levou 9714 s contra o limite de 30 s, com causa de ambiente suspeita e não confirmada (itens 0.12(z) e 0.12(aa) de 00_docs/projeto/status.md; risco R-19). Leia esse Doc (ambiente, comandos, "Para concluir a medição") e 00_docs/backlog-auto/runner-suite.md.
+
+Tarefa (só medição; não altere código nem testes): sobre o HEAD integrado, em PostgreSQL descartável (o código é o de 05_infra/docker-compose.yml, porta 5433; não use o banco garra_engenharia_test com dados acumulados), a partir de 04_backend/: (1) confira a memória livre antes de começar; (2) rode `alembic upgrade head` no banco descartável; (3) use `python -m app.scripts.rodar_suite` com limite por arquivo e mínimo de memória, cobrindo primeiro os arquivos que não rodaram na rodada anterior (inclui test_snapshot.py) e depois os demais, já que o código mudou; (4) rode em container, um de cada vez, os arquivos que dependem de WeasyPrint listados no Doc anterior (a imagem local garra-t122-backend:latest servia; confirme que existe e que o código montado é o do HEAD); (5) rode test_ltip_docx_fotos.py isolado, com limite de tempo, registrando total, montagem_fotos e render_e_salvar; (6) rode `ruff check .`.
+
+Nunca use a chave real da DeepSeek (LEGENDA_IA_PROVEDOR=fake) nem exporte o .env inteiro. Não rode nada em paralelo. Se a memória acabar ou algo não puder rodar, registre exatamente o que faltou; não declare verde uma medição incompleta e não invente resultado. Ao terminar, confira que não restou pytest órfão, derrube e remova os containers e volumes descartáveis que você criou; nunca apague imagens Docker.
+
+Registre em 00_docs/backlog-auto/suite-completa-conclusao-lote-q.md, com causa provável de cada falha e correções propostas. Siga a "Regra de pronto" do BACKLOG.md. Commit `docs(backend): registrar suíte completa do lote Q (R-19)` com `Refs R-19`. Não faça push nem toque em main_back, main_front, staging_back ou staging_front. Não edite os documentos de gestão em 00_docs/projeto/.
+```
