@@ -3234,3 +3234,111 @@ Ao terminar, pare só os containers que você criou. Nunca rode prune nem apague
 
 Siga a "Regra de pronto" do BACKLOG.md: registre commit, ambiente, comandos e saídas em 00_docs/backlog-auto/suite-weasyprint-container.md. Não edite 00_docs/projeto/ nem o BACKLOG.md, não altere 01_output-context/, não commite .env ou chaves. Commit: `docs(backend): testes de WeasyPrint em container (R-19)` com rodapé `Refs R-19`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
 ```
+
+---
+
+## Bloco S — Ordenação determinística, imagem do WeasyPrint e PDF real do RFO
+
+### T171 · Corrigir a referência de decisão e documentar o fallback da URL da API no deploy-pages.yml
+- **Status:** todo
+- **Origem:** status-0.11(x)
+- **Papel:** devops
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** baixa
+- **Toca:** .github/workflows/deploy-pages.yml, 00_docs/backlog-auto/deploy-pages-referencias.md
+- **Doc:** 00_docs/backlog-auto/deploy-pages-referencias.md
+- **Pronto:** Os comentários de deploy-pages.yml citam as decisões corretas, conferidas em decisoes.md; o diff do workflow altera só linhas de comentário; o YAML continua carregando sem erro (ou o Doc diz por que não foi verificado); o Doc registra a análise do fallback para o Render e, se couber, uma decisão proposta.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: devops (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: `.github/workflows/deploy-pages.yml` publica o front no GitHub Pages. Os comentários citam 'DEC-59 (go-live no Render)' no topo do arquivo e junto de `NEXT_PUBLIC_API_URL`, mas em 00_docs/projeto/decisoes.md o título da DEC-59 trata de retenção da resposta da IA, cidade/uf e logout multiaba; o go-live no Render + Pages com API fixa parece ser a DEC-60. A pendência status 0.11 (x) pede rever essa referência e o fallback `vars.API_URL_PROD || 'https://garra-backend.onrender.com/api/v1'`.
+
+Passos:
+1. Leia só as seções DEC-55, DEC-57, DEC-59, DEC-60 e DEC-61 de 00_docs/projeto/decisoes.md e confirme qual decisão sustenta cada comentário. Anote se alguma ainda é só proposta.
+2. Corrija apenas os comentários do workflow. Não mude gatilhos, condições, passos, variáveis nem o valor do fallback.
+3. Analise o fallback: o que acontece no build se `API_URL_PROD` não existir, quais testes ou scripts dependem dessa URL ou da origem (procure ORIGEM_FRONT_PRODUCAO e onrender em 03_frontend, 04_backend/app, 04_backend/tests e 05_infra, sem varrer node_modules nem .venv) e quais as opções (manter ou falhar o build sem a variável). Registre como proposta no Doc; a escolha é do dono.
+4. Confira que o diff do workflow só tem linhas de comentário (`git diff .github/workflows/deploy-pages.yml`) e que o YAML carrega (por exemplo com `yaml.safe_load` no venv 04_backend/.venv, se PyYAML estiver instalado; não instale nada).
+
+Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e saída em 00_docs/backlog-auto/deploy-pages-referencias.md; decisões novas só como proposta no Doc. Não edite 00_docs/projeto/ nem o BACKLOG.md, não crie pastas na raiz, não commite .env ou chaves. Commit: `docs(infra): referências de decisão no deploy do Pages (DEC-60)` com rodapé `Refs DEC-60` (ajuste o id se a sua conferência indicar outro). Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### T172 · Desempatar a ordenação das listagens não paginadas e dos dados de relatório
+- **Status:** todo
+- **Origem:** DEC-75
+- **Papel:** backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/app/api/v1/responsaveis.py, 04_backend/app/repositories/visita_repository.py, 04_backend/app/repositories/ocorrencia_repository.py, 04_backend/app/services/portal_service.py, 04_backend/app/services/relatorio_service.py, 04_backend/app/services/legenda_ia/contexto.py, 04_backend/tests/test_ordenacao_desempate_listas.py, 00_docs/backlog-auto/ordenacao-desempate-listas.md
+- **Doc:** 00_docs/backlog-auto/ordenacao-desempate-listas.md
+- **Pronto:** Doc com a tabela de todos os order_by de 04_backend/app (arquivo, colunas, única ou não, ação); toda listagem que podia empatar termina em coluna única; teste novo com valores repetidos falha antes (ou o Doc explica por que o empate não reproduz) e passa depois; os testes das áreas tocadas e ruff check . verdes, ou o Doc diz o que não rodou.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: backend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: a T168 (00_docs/backlog-auto/paginacao-desempate.md) acrescentou `id` como desempate às listagens paginadas de edificações e contratos. A DEC-75 (proposta) registra que as demais listagens não foram auditadas. Ordenar por coluna não única deixa a ordem de telas e de relatórios variável entre execuções.
+
+Pontos de partida (confirme e procure outros, inclusive ordenação em memória em app/services/report_generator/): app/api/v1/responsaveis.py (`order_by(Responsavel.nome)`), app/repositories/visita_repository.py (`VisitaMaoObra.funcao`, `VisitaMedicao.descricao`), app/repositories/ocorrencia_repository.py e app/services/portal_service.py (`seq_numero`; verifique no modelo e nas migrations se é único no escopo da consulta), portal_service.py (`Contrato.created_at`, `Relatorio.emitido_em`/`versao`), app/services/relatorio_service.py (`emitido_em`, `tipo`, `versao`), app/services/legenda_ia/contexto.py (`ContratoNbr.codigo_nbr`). Tudo em 04_backend/.
+
+Para cada consulta que possa empatar, acrescente a chave única (`id`) como último critério. Onde já houver unicidade garantida, não mude e registre o motivo. Não altere filtros, schemas, contratos da API nem crie migration. Se precisar mudar um arquivo fora dos listados no campo Toca, registre o motivo no Doc.
+
+Teste novo em 04_backend/tests/test_ordenacao_desempate_listas.py, com registros próprios de valores repetidos (marcador único por execução) e conferência da ordem por id nos empates; apague só o que o teste criar. Siga o padrão de tests/test_paginacao_desempate.py. Rode o teste antes da correção e registre a saída.
+
+Ambiente: PostgreSQL de 05_infra/docker-compose.yml (localhost:5433; Docker em C:/Program Files/Docker/Docker/resources/bin), banco garra_engenharia_test (nunca o de dev), `alembic upgrade head` antes, venv 04_backend/.venv do checkout principal se o worktree não tiver, LEGENDA_IA_PROVEDOR=fake, sem exportar o .env inteiro. A partir de 04_backend, um arquivo por vez: o teste novo e os testes existentes de responsáveis, visitas, ocorrências, portal, relatórios e contexto da legenda IA; depois `ruff check .`. Se o banco não estiver no ar, registre que não rodou. O PC tem pouca memória: um processo pesado por vez; o `timeout` do MSYS não encerra o pytest.
+
+Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e saída em 00_docs/backlog-auto/ordenacao-desempate-listas.md; decisões novas só como proposta no Doc. Não edite 00_docs/projeto/ nem o BACKLOG.md, não commite .env ou chaves. Commit: `fix(backend): desempate por id nas listagens restantes (R-34)` com rodapé `Refs R-34`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### T173 · Instalar libharfbuzz-subset0 nas imagens do backend e repetir a passada de WeasyPrint
+- **Status:** todo
+- **Origem:** R-35
+- **Papel:** devops
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/Dockerfile, 04_backend/Dockerfile.render, 00_docs/backlog-auto/weasyprint-harfbuzz-subset.md
+- **Doc:** 00_docs/backlog-auto/weasyprint-harfbuzz-subset.md
+- **Pronto:** Os dois Dockerfiles instalam libharfbuzz-subset0; as imagens construídas com tag própria (ou o motivo registrado de não construir) carregam a biblioteca; os arquivos de WeasyPrint rodam em container sem o DeprecationWarning de HarfBuzz-Subset; o Doc traz o resultado por arquivo e a comparação de tamanho de um PDF antes e depois.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: devops (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: a T170 (00_docs/backlog-auto/suite-weasyprint-container.md; leia Ambiente, Comandos, observação 1 e a lista dos 10 arquivos) viu em 9 dos 10 arquivos o DeprecationWarning 'HarfBuzz-Subset will be required by future versions of WeasyPrint'. 04_backend/Dockerfile e 04_backend/Dockerfile.render não instalam a biblioteca e requirements.txt aceita weasyprint>=69.0 sem teto (R-35).
+
+Passos:
+1. Acrescente `libharfbuzz-subset0` ao `apt-get install` dos dois Dockerfiles, sem outras mudanças e sem fixar versão do WeasyPrint.
+2. Construa as duas imagens com tags próprias desta tarefa (não sobrescreva tags existentes), uma de cada vez. Docker em C:/Program Files/Docker/Docker/resources/bin; confira em 05_infra/README.md o contexto de build de cada Dockerfile. Se o build não puder baixar pacotes, registre e conclua o resto. Não altere o MinIO das imagens nem do CI (00_docs/backlog-auto/habilitar-minio.md é ação humana).
+3. Confirme a biblioteca nas imagens (`ldconfig -p | grep harfbuzz-subset`).
+4. Repita na imagem de desenvolvimento nova a passada da T170: um arquivo por `docker run --rm`, worktree montado somente leitura em /repo, PostgreSQL descartável com tmpfs e banco garra_engenharia_test após `alembic upgrade head`, bucket próprio no MinIO local (não toque em relatorios-prediais), LEGENDA_IA_PROVEDOR=fake, ENVIRONMENT=test, sem DEEPSEEK_API_KEY. Prove que app.__file__ aponta para o worktree. Se a imagem não trouxer pytest, siga o que a T170 fez.
+5. Na imagem do Render, verifique ao menos que um HTML simples vira PDF com WeasyPrint sem o aviso.
+6. Gere o mesmo PDF de teste na imagem antiga (se ainda existir `garra-t122-backend:latest`) e na nova, em diretório temporário, e compare tamanho e número de páginas. A conferência visual fica com a HT-09: não a declare feita.
+
+O PC já ficou sem memória: um build ou pytest por vez. Pare só os containers que você criou. Nunca rode prune nem apague imagens ou volumes. Não altere 01_output-context/.
+
+Siga a "Regra de pronto" do BACKLOG.md: registre commit, comandos e saídas em 00_docs/backlog-auto/weasyprint-harfbuzz-subset.md; rode `ruff check .` em 04_backend; decisões novas só como proposta no Doc. Não edite 00_docs/projeto/ nem o BACKLOG.md, não commite .env ou chaves. Commit: `build(backend): instala libharfbuzz-subset0 nas imagens (R-35)` com rodapé `Refs R-35`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### T174 · Teste que gera o PDF real do RFO com WeasyPrint em container
+- **Status:** todo
+- **Origem:** status-0.18(jj)
+- **Papel:** backend
+- **Depende:** T172, T173
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/tests/test_rfo_pipeline_pdf.py, 00_docs/backlog-auto/rfo-pdf-real-container.md
+- **Doc:** 00_docs/backlog-auto/rfo-pdf-real-container.md
+- **Pronto:** Teste novo gera o PDF do RFO com WeasyPrint real a partir de dados sintéticos com fotos, confere assinatura %PDF, número de páginas e textos esperados, e passa em container; no host sem as bibliotecas ele é pulado com motivo claro; ruff check . verde; Doc com comandos e saída.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: backend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: a T170 (00_docs/backlog-auto/suite-weasyprint-container.md, observação 2) constatou que nenhum teste da lista de WeasyPrint gera o PDF real do RFO. Código: 04_backend/app/services/report_generator/rfo_pipeline.py e rfo_contexto.py; templates em 04_backend/templates/rfo/ (layout.json, rfo_template.html.j2). Veja como tests/test_ltip_pipeline.py, tests/test_rfip_pipeline.py, tests/test_rfo_contexto.py e tests/test_pipelines_url_fetcher.py montam dados, tratam a ausência do WeasyPrint e bloqueiam URLs externas.
+
+Crie 04_backend/tests/test_rfo_pipeline_pdf.py, com dados sintéticos (nada do cliente), incluindo ocorrências e imagens pequenas geradas em memória, passando pelo caminho de código usado na emissão (sem mock do WeasyPrint). Confira: bytes começam com %PDF, há ao menos uma página e o texto extraído (use pypdf ou pdfplumber se já estiverem nas dependências) contém identificadores do contexto sintético, como edificação, contrato e uma ocorrência. Não acesse a rede. Sem as bibliotecas nativas, pule com motivo explícito, como os outros testes fazem. Não altere código de produção nem templates: se o teste revelar defeito, registre trecho, causa e correção proposta no Doc e marque o caso como xfail estrito com o motivo.
+
+Execução: em container, como na T170 (Docker em C:/Program Files/Docker/Docker/resources/bin; imagem local de desenvolvimento com WeasyPrint, preferindo a construída na tarefa de libharfbuzz-subset0 descrita em 00_docs/backlog-auto/weasyprint-harfbuzz-subset.md; `--pull never`; worktree somente leitura em /repo com `-w /repo/04_backend`; `-p no:cacheprovider`). Se o conftest ou o teste precisarem de banco, use PostgreSQL descartável com tmpfs, banco garra_engenharia_test e `alembic upgrade head`; LEGENDA_IA_PROVEDOR=fake, ENVIRONMENT=test. No host, rode o teste para registrar se passa ou é pulado, e `ruff check .` em 04_backend com o venv 04_backend/.venv. Um processo pesado por vez; pare só os containers que criou; nunca rode prune nem apague imagens ou volumes. Não altere 01_output-context/.
+
+Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e saída em 00_docs/backlog-auto/rfo-pdf-real-container.md; decisões novas só como proposta no Doc. A conferência visual (HT-09) continua humana. Não edite 00_docs/projeto/ nem o BACKLOG.md, não commite .env ou chaves. Commit: `test(backend): PDF real do RFO em container (R-19)` com rodapé `Refs R-19`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
