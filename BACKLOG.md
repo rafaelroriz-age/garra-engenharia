@@ -2901,7 +2901,7 @@ Registre tudo, incluindo a decisão como proposta (não edite decisoes.md nem ri
 ## Bloco P — Suíte confiável e preparo do envio da main
 
 ### T157 · Corrigir os comentários desatualizados no topo de ci.yml e sync-deploy-branches.yml
-- **Status:** doing
+- **Status:** done
 - **Origem:** status-0.10(r)
 - **Papel:** devops
 - **Depende:** —
