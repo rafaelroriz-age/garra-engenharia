@@ -28,7 +28,9 @@ from app.services.snapshot import (
 from app.services.snapshot.coletor import SnapshotUsuarioInvalido
 from tests.conftest import TestSessionLocal
 
-PREF = Prefixos(base="SNAPTESTE")
+# A listagem de edificações ordena por nome e a tela (e o snapshot) pede só a 1ª página de
+# `page_size=100`: os zeros põem a edificação semeada na frente dos dados acumulados no banco.
+PREF = Prefixos(base="000SNAPTESTE")
 
 # Vetor de teste fixo (copiado no Doc da tarefa; não altere sem atualizar o Doc e o T83).
 VETOR_SENHA = "garra-vetor-de-teste-2026"
