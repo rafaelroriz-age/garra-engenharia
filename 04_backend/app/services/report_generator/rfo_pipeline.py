@@ -21,7 +21,6 @@ from typing import Any
 from docx.shared import Mm
 from docxtpl import DocxTemplate
 from jinja2 import Environment, FileSystemLoader, select_autoescape
-from weasyprint import HTML
 
 from app.services.report_generator.foto_fetcher import (
     RegistroDeFotos,
@@ -76,6 +75,8 @@ def gerar_pdf(contexto: dict[str, Any], fotos_bytes: dict[str, bytes], destino: 
     Retorna um dict com o tempo (segundos) de cada etapa: `render_html`,
     `conversao_pdf` e `total`, além de `n_paginas` e `tamanho_bytes`.
     """
+    from weasyprint import HTML  # preguiçoso: GTK/Pango só existem no container
+
     env = Environment(
         loader=FileSystemLoader(str(TEMPLATES_DIR)),
         autoescape=select_autoescape(["html", "j2"]),

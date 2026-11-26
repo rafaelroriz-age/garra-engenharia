@@ -31,24 +31,8 @@ from app.models.usuario import Usuario
 from app.services.report_generator.rfo_contexto import montar_contexto_rfo
 
 
-def _exigir_weasyprint() -> None:
-    """`rfo_pipeline` importa `weasyprint` no topo; no Windows o GTK/Pango não carrega.
-
-    Mesmo padrão de tests/test_ltip_pipeline.py: os testes que renderizam pulam aqui,
-    os que só montam o contexto rodam no host.
-    """
-    try:
-        import weasyprint  # noqa: F401
-    except (ImportError, OSError) as erro:
-        pytest.skip(
-            "WeasyPrint indisponível nesta máquina "
-            f"({type(erro).__name__}): só carrega no container de 05_infra (GTK/Pango ausentes no Windows)."
-        )
-
-
 def _rfo_pipeline():
-    """Importa `rfo_pipeline` sob demanda, só nos testes que renderizam."""
-    _exigir_weasyprint()
+    """Importa `rfo_pipeline`: o WeasyPrint só é importado dentro de `gerar_pdf`, então roda no host."""
     from app.services.report_generator import rfo_pipeline
 
     return rfo_pipeline
