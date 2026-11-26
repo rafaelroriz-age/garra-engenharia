@@ -2869,7 +2869,7 @@ Registre comandos, saídas e eventuais correções em 00_docs/backlog-auto/legen
 ```
 
 ### T156 · Publicar o front no Pages somente depois do CI verde
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-28
 - **Papel:** DevOps
 - **Depende:** —
