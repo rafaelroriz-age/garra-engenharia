@@ -3265,7 +3265,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 ```
 
 ### T172 · Desempatar a ordenação das listagens não paginadas e dos dados de relatório
-- **Status:** doing
+- **Status:** done
 - **Origem:** DEC-75
 - **Papel:** backend
 - **Depende:** —
