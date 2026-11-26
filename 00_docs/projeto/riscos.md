@@ -327,6 +327,7 @@ last_updated: 2026-11-26
 | **Atualização (T166, 2026-11-26)** | Rodada sobre `84c8e10` **de novo incompleta**: 49 de 86 arquivos no host, 575 passed, 0 failed, 8 skipped, 1 xfailed; `ruff` limpo ([T166](../backlog-auto/suite-completa-conclusao-lote-q.md)). Somadas a T161 e a T166, os 83 arquivos antigos rodaram no host ao menos uma vez e só o teste de desempenho de `test_ltip_docx_fotos.py` falhou (na T161); a soma não vale como rodada única, porque o código mudou entre as duas. `test_origem_front_unica.py`, `test_rodar_suite.py`, o container de WeasyPrint e a repetição do teste de 239 fotos não rodaram. O PC (16 GB) chegou a 120 MB disponíveis com aplicativos do usuário abertos. Segue aberto. |
 | **Atualização (T167, 2026-11-26)** | O runner passou a esperar a memória voltar (`--esperar-memoria-s`) e a retomar de um relatório do mesmo commit (`--retomar`) ([T167](../backlog-auto/runner-suite-retomada.md), DEC-74 proposta). Teste do runner 26 passed; a espera com memória realmente baixa e a suíte completa **não** foram exercitadas; segue na T169 e na T170. |
 | **Atualização (T169, 2026-11-26)** | Rodada única sobre `014a3a0` **incompleta**: 62 de 87 arquivos no host, 705 passed, 0 failed, 8 skipped (WeasyPrint/GTK ausente no Windows), 25 não rodados; `ruff` limpo ([T169](../backlog-auto/suite-completa-host-lote-r.md)). Não somar com a T166: o código mudou entre as duas. 239 fotos em 12,16 s dentro da suíte (limite 30 s). Pendentes a repetição isolada com 1500 MB e o container de WeasyPrint (T170). Segue aberto. |
+| **Atualização (T170, 2026-11-26)** | Os 10 arquivos de WeasyPrint passaram em container sobre `ac0b7a0` (131 passed, 0 skipped), incluídos os 7 testes que o host pulava na T166 ([T170](../backlog-auto/suite-weasyprint-container.md)). Imagem de desenvolvimento não reconstruída; a do Render não foi testada. Nenhum teste chama o PDF real do RFO (`rfo_pipeline.gerar_pdf`), conforme busca da tarefa. A rodada completa no host segue pendente. Segue aberto. |
 | **Probabilidade / Impacto** | Alta / Média |
 | **Mitigação** | Rodar a suíte completa em container com `bcrypt<4.1` e `pytest-asyncio` (`docker compose build backend`; uma tag por worktree); reexecutar os testes de endpoint de legenda IA; um teste manual com chave real antes de ligar `deepseek` fora de desenvolvimento. `ruff check .` ainda acusa 10 erros em `e5a1f0c2b7d4_*`, `test_fotos_storage_key_unico.py`, `test_portal_versoes_relatorio.py` e `test_relatorio_unicidade.py` (DEC-46 pede zero antes do CI bloquear) |
 | **Gatilho de escalada** | Deploy de legenda IA ou de emissão em produção sem a suíte completa verde |
@@ -368,6 +369,7 @@ last_updated: 2026-11-26
 | **Atualização (T166, 2026-11-26)** | A suíte **continua sem rodada completa verde** sobre o código integrado: 49 de 86 arquivos, sem falhas, interrompida por falta de memória no PC ([T166](../backlog-auto/suite-completa-conclusao-lote-q.md)). Concluir com os aplicativos pesados fechados, em outra máquina ou no CI. |
 | **Atualização (T168, 2026-11-26)** | Ainda sem rodada completa. Em `test_portal_cliente.py`, 5 passed e **2 failed** nos testes de download (403 do MinIO no `HeadBucket`); a relação com o ambiente é inferência, não comparada com o código anterior ([T168](../backlog-auto/paginacao-desempate.md)). Conferir na T169. |
 | **Atualização (T169, 2026-11-26)** | **Continua aberto.** Terceira medição neste PC interrompida por memória (T161, T166 e esta): 62 de 87 arquivos, sem falhas, 330 MB disponíveis na última espera ([T169](../backlog-auto/suite-completa-host-lote-r.md)). `test_portal_cliente.py` deu 7 passed (o 403 da T168 não se repetiu; causa não investigada). Próxima rodada no CI ou em terminal fora do Claude Code (DEC-76, proposta). |
+| **Atualização (T170, 2026-11-26)** | WeasyPrint em container verde (131 passed) sobre `ac0b7a0` ([T170](../backlog-auto/suite-weasyprint-container.md)); só esses 10 arquivos rodaram, então a suíte completa **continua sem rodada verde**. |
 
 ### R-27 — Go-live não validado no ambiente real e checklist de env incompleto
 
@@ -478,3 +480,14 @@ last_updated: 2026-11-26
 | **Mitigação** | Buscar por `nome` ou ler todas as páginas, ajustando junto as chaves que o coletor do snapshot grava. |
 | **Gatilho de escalada** | Mais de 20 edificações cadastradas |
 | **Responsável** | Engenheiro Frontend |
+
+### R-35 — Versão futura do WeasyPrint pode exigir HarfBuzz-Subset, ausente das imagens
+
+| Campo | Valor |
+|---|---|
+| **Origem** | [T170](../backlog-auto/suite-weasyprint-container.md) (2026-11-26) |
+| **Descrição** | A imagem de teste (WeasyPrint 70.0) emite `DeprecationWarning`: HarfBuzz-Subset será obrigatório em versões futuras. `Dockerfile` e `Dockerfile.render` do backend não o citam e `requirements.txt` aceita `weasyprint>=69.0` sem teto. Um rebuild com versão nova pode quebrar a geração de PDF (inferência a partir do aviso). |
+| **Probabilidade / Impacto** | Média / Alto |
+| **Mitigação** | Acrescentar `libharfbuzz-subset0` ao `apt-get install` dos dois Dockerfiles, reconstruir, repetir os testes de WeasyPrint e conferir tamanho e fidelidade do PDF. Não aplicado; ainda sem tarefa. |
+| **Gatilho de escalada** | Rebuild que traga uma versão nova do WeasyPrint |
+| **Responsável** | Engenheiro DevOps |
