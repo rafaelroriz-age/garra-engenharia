@@ -37,7 +37,7 @@ async def listar_edificacoes(db: AsyncSession, responsavel_id: uuid.UUID) -> lis
         .join(Contrato, Contrato.edificacao_id == Edificacao.id)
         .where(Contrato.contratante_id == responsavel_id)
         .distinct()
-        .order_by(Edificacao.nome)
+        .order_by(Edificacao.nome, Edificacao.id)
     )
     return list(result.scalars().all())
 
