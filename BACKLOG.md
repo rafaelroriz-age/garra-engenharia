@@ -3292,7 +3292,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 ```
 
 ### T173 · Instalar libharfbuzz-subset0 nas imagens do backend e repetir a passada de WeasyPrint
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-35
 - **Papel:** devops
 - **Depende:** —
