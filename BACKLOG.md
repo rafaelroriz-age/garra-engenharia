@@ -2922,7 +2922,7 @@ Validação: confira com `git diff` que só linhas de comentário mudaram e faç
 ```
 
 ### T158 · Analisar a divergência entre a main local e origin/main_back e ensaiar o merge sem alterar branches
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-32
 - **Papel:** devops
 - **Depende:** —
