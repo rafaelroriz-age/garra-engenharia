@@ -988,3 +988,14 @@ last_updated: 2026-11-26
 | **Decisão proposta** | Toda listagem paginada termina o `order_by` em coluna única (`id`). |
 | **Consequências** | Sem migration nem mudança no contrato da API. |
 | **Referência** | `00_docs/backlog-auto/paginacao-desempate.md` |
+
+## DEC-76 — Evidência de suíte completa vem do CI ou de terminal fora do Claude Code (proposta de T169)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-26 |
+| **Status** | Proposta, aguardando aprovação do dono; nada foi alterado no código ou no CI |
+| **Contexto** | Três rodadas da suíte do backend neste PC pararam incompletas com falta de memória (T161, T166 e T169; R-19, R-26). Na T169 o Claude Code encerrou o comando em segundo plano depois de 62 de 87 arquivos. |
+| **Decisão proposta** | Aceitar como evidência de suíte completa a rodada do CI ou de um terminal comum, fora do Claude Code, e não contar com uma tarefa em segundo plano neste PC. |
+| **Consequências** | Depende de ação humana (envio da `main` para o CI ou execução manual). O CI não foi conferido para a `main` atual, e o MinIO no CI e nas imagens segue como ação humana. Repetir a tarefa neste PC, nas mesmas condições, tende a parar de novo (inferência). |
+| **Referência** | `00_docs/backlog-auto/suite-completa-host-lote-r.md` |
