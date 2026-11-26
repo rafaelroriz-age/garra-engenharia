@@ -1,8 +1,8 @@
 # Deploy do frontend (03_frontend) no GitHub Pages — DEC-55.
 # O Next.js é exportado como site estático (`output: "export"` em next.config.mjs)
 # e publicado em https://rafaelroriz-age.github.io/garra-engenharia/. A URL da API
-# é fixa, embutida no build (DEC-59): variável de repositório API_URL_PROD ou, sem
-# ela, o backend do Render.
+# é fixa, embutida no build (DEC-55 P2 e DEC-57 P3; a parte do Render é DEC-60,
+# ainda proposta): variável de repositório API_URL_PROD ou, sem ela, o backend do Render.
 # Repositório público desde 2026-11-17: Pages grátis no próprio repositório.
 #
 # A publicação automática espera o CI (ci.yml, workflow `CI`) passar (R-28):
@@ -51,7 +51,8 @@ jobs:
         working-directory: 03_frontend
     env:
       # Embutidas no bundle em build time (variáveis NEXT_PUBLIC_*).
-      # DEC-59 (go-live no Render): API fixa. Defina a variável de repositório
+      # API fixa (DEC-57 P3; fallback do Render previsto na DEC-60, proposta; ler
+      # "DEC-59" de versões antigas como DEC-60). Defina a variável de repositório
       # API_URL_PROD (Settings > Variables), ex.: https://garra-backend.onrender.com/api/v1
       NEXT_PUBLIC_API_URL: ${{ vars.API_URL_PROD || 'https://garra-backend.onrender.com/api/v1' }}
       NEXT_PUBLIC_BASE_PATH: /garra-engenharia
