@@ -3035,7 +3035,7 @@ Registre o resultado em 00_docs/backlog-auto/origem-front-unica.md. Siga a "Regr
 ```
 
 ### T163 · Forçar o provedor de IA fake no conftest para os testes nunca usarem a chave real
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-33
 - **Papel:** backend
 - **Depende:** —
