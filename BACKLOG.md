@@ -2795,7 +2795,7 @@ Registre fatos, comandos e saída em 00_docs/backlog-auto/legenda-ia-fixture-rot
 ```
 
 ### T153 · Tornar test_listar_edificacoes_paginado independente dos dados do banco
-- **Status:** doing
+- **Status:** done
 - **Origem:** status-0.9(l)
 - **Papel:** Engenheiro Backend
 - **Depende:** —
