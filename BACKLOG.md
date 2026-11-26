@@ -3127,7 +3127,7 @@ Registre em 00_docs/backlog-auto/suite-completa-conclusao-lote-q.md, com causa p
 ## Bloco R — Retomada da suíte, paginação determinística e medição completa
 
 ### T167 · Runner rodar_suite: esperar a memória voltar e retomar a partir de um relatório
-- **Status:** todo
+- **Status:** doing
 - **Origem:** status-0.15(dd)
 - **Papel:** backend
 - **Depende:** T164, T166
@@ -3155,7 +3155,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 ```
 
 ### T168 · Desempatar por id a ordenação das listagens de edificações e contratos
-- **Status:** todo
+- **Status:** doing
 - **Origem:** status-0.13(dd)
 - **Papel:** backend
 - **Depende:** T165
