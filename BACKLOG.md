@@ -2670,7 +2670,7 @@ A partir de 03_frontend: `npm ci` se não houver node_modules; escolha uma porta
 ## Bloco N — Corridas de legenda IA e pendências de relatório
 
 ### T147 · Import preguiçoso do WeasyPrint no RFO e limpeza robusta da fixture da Cautelar
-- **Status:** todo
+- **Status:** doing
 - **Origem:** T142
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -2690,7 +2690,7 @@ Testes: PostgreSQL de 05_infra/docker-compose.yml (127.0.0.1:5433), banco isolad
 ```
 
 ### T148 · Reduzir as fotos embutidas no DOCX do RFIP, da Vistoria Cautelar e da Residencial
-- **Status:** todo
+- **Status:** doing
 - **Origem:** T56
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -2709,7 +2709,7 @@ Crie 04_backend/tests/test_docx_fotos_reduzidas.py com imagens sintéticas grand
 ```
 
 ### T149 · Fechar as corridas de gerar_legenda_ia com aprovação e remoção concorrentes
-- **Status:** todo
+- **Status:** doing
 - **Origem:** T145
 - **Papel:** Engenheiro Backend
 - **Depende:** —
