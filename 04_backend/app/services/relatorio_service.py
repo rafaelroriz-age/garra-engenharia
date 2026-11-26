@@ -486,7 +486,7 @@ async def listar_relatorios(db: AsyncSession, inspecao_id: uuid.UUID) -> list[Re
     result = await db.execute(
         select(Relatorio)
         .where(Relatorio.inspecao_id == inspecao_id)
-        .order_by(Relatorio.emitido_em.desc().nullslast(), Relatorio.tipo, Relatorio.versao.desc())
+        .order_by(Relatorio.emitido_em.desc().nullslast(), Relatorio.tipo, Relatorio.versao.desc(), Relatorio.id)
     )
     return list(result.scalars().all())
 

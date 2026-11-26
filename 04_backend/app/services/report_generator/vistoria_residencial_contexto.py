@@ -204,7 +204,7 @@ def _fotos_e_sistemas(
     fotos: list[dict[str, Any]] = []
     sistemas: dict[uuid.UUID, dict[str, Any]] = {}
     ordem_sistema: dict[uuid.UUID, tuple] = {}
-    for oc in sorted(ocorrencias, key=lambda o: o.seq_numero):
+    for oc in sorted(ocorrencias, key=lambda o: (o.seq_numero, str(o.id))):
         numeros: list[int] = []
         for foto in sorted(oc.fotos, key=lambda f: (f.ordem is None, f.ordem or 0, str(f.id))):
             numero = len(fotos) + 1

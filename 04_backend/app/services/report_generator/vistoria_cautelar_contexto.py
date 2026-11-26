@@ -128,7 +128,10 @@ def _sistemas(ocorrencias: list[Ocorrencia], fundamentacao: dict[str, Any]) -> l
     por_sistema: dict[uuid.UUID, list[Ocorrencia]] = {}
     for oc in ocorrencias:
         por_sistema.setdefault(oc.sistema_id, []).append(oc)
-    grupos = sorted(por_sistema.values(), key=lambda ocs: (ocs[0].sistema.ordem, ocs[0].sistema.nome))
+    grupos = sorted(
+        por_sistema.values(),
+        key=lambda ocs: (ocs[0].sistema.ordem, ocs[0].sistema.nome, str(ocs[0].sistema_id)),
+    )
     return [
         {
             "nome": ocs[0].sistema.nome,
@@ -174,7 +177,7 @@ async def montar_contexto_vistoria_cautelar(db: AsyncSession, inspecao_id: uuid.
     contrato = inspecao.contrato
     edificacao = contrato.edificacao
     fiscal = contrato.fiscal
-    ocorrencias = sorted(inspecao.ocorrencias, key=lambda o: o.seq_numero)
+    ocorrencias = sorted(inspecao.ocorrencias, key=lambda o: (o.seq_numero, str(o.id)))
 
     conteudo: dict[str, Any] = dict(dados.get("textos") or {})
     if not conteudo.get("datas_das_vistorias"):

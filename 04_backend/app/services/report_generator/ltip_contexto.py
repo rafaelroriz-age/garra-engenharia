@@ -41,7 +41,7 @@ def extrair_fotos_ltip(contexto: dict[str, Any]) -> set[str]:
 
 def _documentacao_analisada(base: list[str], inspecao: Inspecao) -> list[str]:
     paragrafos = list(base)
-    nbrs = sorted(inspecao.contrato.nbrs, key=lambda n: n.codigo_nbr)
+    nbrs = sorted(inspecao.contrato.nbrs, key=lambda n: (n.codigo_nbr, str(n.id)))
     if nbrs:
         itens = "; ".join(f"{n.codigo_nbr} ({n.descricao})" if n.descricao else n.codigo_nbr for n in nbrs)
         paragrafos.append(f"Normas técnicas consideradas: {itens}.")

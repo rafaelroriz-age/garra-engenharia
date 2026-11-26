@@ -91,7 +91,7 @@ async def update_visita(db: AsyncSession, visita: Visita, dados: VisitaUpdatePay
 
 async def list_mao_obra(db: AsyncSession, visita_id: uuid.UUID) -> list[VisitaMaoObra]:
     result = await db.execute(
-        select(VisitaMaoObra).where(VisitaMaoObra.visita_id == visita_id).order_by(VisitaMaoObra.funcao)
+        select(VisitaMaoObra).where(VisitaMaoObra.visita_id == visita_id).order_by(VisitaMaoObra.funcao, VisitaMaoObra.id)
     )
     return list(result.scalars().all())
 
@@ -127,7 +127,7 @@ async def update_mao_obra(
 
 async def list_medicoes(db: AsyncSession, visita_id: uuid.UUID) -> list[VisitaMedicao]:
     result = await db.execute(
-        select(VisitaMedicao).where(VisitaMedicao.visita_id == visita_id).order_by(VisitaMedicao.descricao)
+        select(VisitaMedicao).where(VisitaMedicao.visita_id == visita_id).order_by(VisitaMedicao.descricao, VisitaMedicao.id)
     )
     return list(result.scalars().all())
 
