@@ -2985,7 +2985,7 @@ Rode `ruff check .` em 04_backend. Se o PostgreSQL de 05_infra/docker-compose.ym
 ```
 
 ### T161 · Rodar a suíte completa do backend sobre o código integrado em PostgreSQL descartável
-- **Status:** doing
+- **Status:** done
 - **Origem:** status-0.10(n)
 - **Papel:** backend
 - **Depende:** T159, T160
