@@ -34,6 +34,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from app.services.report_generator.foto_fetcher import RegistroDeFotos, criar_url_fetcher
 from app.services.report_generator.legenda_foto import legenda_para_relatorio
+from app.services.report_generator.ltip_pipeline import _reduzir_fotos
 
 TEMPLATES_DIR = Path(__file__).resolve().parents[3] / "templates"
 VISTORIA_TEMPLATES_DIR = TEMPLATES_DIR / "vistoria_cautelar"
@@ -239,8 +240,9 @@ def gerar_docx(
     """Renderiza o DOCX (docxtpl) a partir do template da Vistoria Cautelar.
 
     Cada figura recebe `imagem` e o contexto recebe `assinatura_imagem`
-    (`InlineImage`; string vazia quando não há foto). A arte de fundo da capa
-    só existe no HTML.
+    (`InlineImage`; string vazia quando não há foto). As figuras são reduzidas
+    por `reduzir_foto_docx` do LTIP; a assinatura vai como veio. A arte de fundo
+    da capa só existe no HTML.
 
     Retorna `montagem_fotos`, `render_e_salvar` e `total` (segundos), além de
     `tamanho_bytes`.
@@ -252,8 +254,13 @@ def gerar_docx(
     ctx = normalizar_contexto(contexto)
 
     inicio_fotos = time.perf_counter()
+    chaves = dict.fromkeys(figura.get("storage_key") for figura in ctx["figuras"])
+    reduzidas = _reduzir_fotos(fotos_bytes, [chave for chave in chaves if chave in fotos_bytes])
     for figura in ctx["figuras"]:
         conteudo = _bytes_da_foto(figura.get("storage_key"), fotos_bytes, f"figura {figura['numero']}")
+        reduzida = reduzidas.get(figura.get("storage_key"))
+        if isinstance(reduzida, bytes):  # ilegível: segue o original, que falha como antes
+            conteudo = reduzida
         figura["imagem"] = (
             InlineImage(tpl, io.BytesIO(conteudo), width=Mm(LARGURA_FIGURA_DOCX_MM)) if conteudo else ""
         )
