@@ -3012,7 +3012,7 @@ Repita isoladamente cada arquivo que falhar, para separar falha determinística 
 ## Bloco Q — Segurança dos testes, seletores de edificação e conclusão da suíte
 
 ### T162 · Teste de unicidade de ORIGEM_FRONT_PRODUCAO em config.py
-- **Status:** todo
+- **Status:** doing
 - **Origem:** status-0.11(y)
 - **Papel:** backend
 - **Depende:** —
@@ -3035,7 +3035,7 @@ Registre o resultado em 00_docs/backlog-auto/origem-front-unica.md. Siga a "Regr
 ```
 
 ### T163 · Forçar o provedor de IA fake no conftest para os testes nunca usarem a chave real
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-33
 - **Papel:** backend
 - **Depende:** —
@@ -3079,7 +3079,7 @@ Registre em 00_docs/backlog-auto/runner-suite.md, com os comandos de uso. Siga a
 ```
 
 ### T165 · Seletores de edificação listam todas as páginas, também no modo leitura
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-34
 - **Papel:** frontend
 - **Depende:** —
