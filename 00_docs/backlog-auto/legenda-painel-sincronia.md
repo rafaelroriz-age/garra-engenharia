@@ -49,7 +49,7 @@ O caso da anotação (7º) entrou depois da reprodução, ao revisar a correçã
 - **Painel reaberto:** o campo em rascunho continua iniciando pela sugestão da IA. Os dados da foto não dizem se a legenda é anterior ou posterior à sugestão; a proteção é o aviso na confirmação.
 - **Fechar o painel** descarta o rascunho não salvo, como antes.
 - **«Gerar nova sugestão»** substitui o texto do campo, inclusive um rascunho, como antes.
-- **Outra aba ou outro usuário:** o painel só percebe mudanças que chegam à tela atual. Aprovar com dados desatualizados continua possível; exigiria controle de concorrência no backend.
+- **Outra aba ou outro usuário:** o painel só percebe mudanças que chegam à tela atual. Aprovar com dados desatualizados continua possível; exigiria controle de concorrência no backend. Atualização (T150): a aprovação pelo painel passa a receber 409 nesse caso ([legenda-ia-aprovacao-concorrente.md](legenda-ia-aprovacao-concorrente.md)).
 
 ## Propostas para o fechamento de lote (`00_docs/`)
 

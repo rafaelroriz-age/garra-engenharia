@@ -3,7 +3,7 @@ title: Registro de Decisões — Sistema de Automação de Relatórios Prediais
 type: gestao
 status: ativo
 owner: Garra Engenharia
-last_updated: 2026-11-25
+last_updated: 2026-11-26
 ---
 
 # Registro de Decisões (Decision Log)
@@ -933,3 +933,14 @@ last_updated: 2026-11-25
 | **Decisão proposta** | Os três usam o mesmo limite do LTIP: 640 px de lado maior (JPEG q80), mantendo as larguras em mm. PDF, templates e `layout.json` não mudam (DEC-25). |
 | **Consequências** | Com 40 fotos sintéticas o DOCX caiu de cerca de 7,1 MB para 3,0 MB e a geração ficou 0,4 a 0,9 s mais lenta (uma execução). A resolução impressa cai: foto paisagem 4:3 fica com cerca de 116 dpi na Cautelar e 102 dpi na Residencial (retrato: 87 e 76 dpi), contra cerca de 200 dpi no LTIP. Para o dono decidir: aceitar, ou usar limite próprio nas vistorias (cerca de 1260 px dão 200 dpi em 160 mm, quase sem redução). Conferir um DOCX impresso com fotos reais. |
 | **Referência** | `00_docs/backlog-auto/docx-fotos-reduzidas.md` |
+
+## DEC-71 — Aprovação de legenda IA com controle otimista (proposta de T150)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-26 |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono; backend testado (11 testes novos), frontend sem lint, build nem E2E |
+| **Contexto** | A trava de linha (T145) só serializa as escritas: o auditor podia aprovar a partir de uma tela desatualizada, por outra aba ou outro usuário (R-30). Complementa a DEC-42. |
+| **Decisão proposta** | `PUT /api/v1/fotos/{id}` aceita `versao_lida: {legenda, legenda_ia_gerada_em}`. Só na aprovação (`aprovar_legenda_ia: true`), com a linha travada, divergência responde 409 `legenda-ia-desatualizada` e nada é gravado. O campo é opcional. `GET /api/v1/fotos/{id}` (equipe) permite recarregar; o painel avisa, recarrega a foto e mantém o texto digitado. |
+| **Consequências** | Sem migration nem variável de ambiente. Cliente sem `versao_lida` e a edição comum seguem com «última escrita vence»; o painel só descobre a mudança ao clicar em aprovar. Para o dono decidir: tornar o campo obrigatório depois que o front publicado o enviar. |
+| **Referência** | `00_docs/backlog-auto/legenda-ia-aprovacao-concorrente.md` |
