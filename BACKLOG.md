@@ -2766,3 +2766,132 @@ Antes de tudo rode `git merge --ff-only main` (ou `git merge main`). Leia a 'Reg
 
 Esta tarefa é só de verificação: não altere código nem testes. Suba o PostgreSQL de 05_infra/docker-compose.yml (127.0.0.1:5433; MinIO local se a imagem já existir), use o banco `garra_engenharia_test` (`$env:POSTGRES_DB='garra_engenharia_test'`, POSTGRES_HOST=127.0.0.1), `alembic upgrade head`, venv 04_backend/.venv. A partir de 04_backend, rode CADA arquivo tests/test_*.py em um processo separado, um de cada vez (o PC já ficou sem memória), gravando o resultado no Doc conforme avança para não perder o progresso; comece pelos 22 não rodados. Os testes de WeasyPrint rodam em container descartável, como no doc anterior, e o container é removido ao fim; nunca apague imagens (sem docker image prune / system prune). Ao fim, `ruff check .`. Se o banco não estiver no ar, registre que não rodou, sem inventar resultado. Nunca apague dados existentes; resíduo no banco de teste deve ser relatado. Registre em 00_docs/backlog-auto/suite-completa-pos-lote-n.md totais, tabela por arquivo, comandos, falhas e correções propostas. Não edite 00_docs/projeto/ nem BACKLOG.md. Commit: `test(backend): suíte completa após o lote N (R-19)` com `Refs R-19`. Não faça push.
 ```
+
+---
+
+## Bloco O — Suíte verde e verificações antes de enviar a main
+
+### T152 · Corrigir a fixture `rota` dos testes de limite e Retry-After da legenda IA
+- **Status:** todo
+- **Origem:** status-0.9(k)
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/tests/test_legenda_ia_limites.py, 04_backend/tests/test_legenda_ia_retry_after.py, 00_docs/backlog-auto/legenda-ia-fixture-rota.md
+- **Doc:** 00_docs/backlog-auto/legenda-ia-fixture-rota.md
+- **Pronto:** `pytest tests/test_legenda_ia_limites.py` e `pytest tests/test_legenda_ia_retry_after.py` terminam com 0 falhas (referência: 56 passed somando os dois); `ruff check .` sem erros; nenhum arquivo de 04_backend/app alterado; Doc com comandos e saída.
+- **Prompt:**
+```text
+Você é o Engenheiro Backend (siga o .agent.md de backend em .github/agents/). Antes de tudo, rode `git merge --ff-only main` no worktree (ou `git merge main` se o ff falhar). Siga a "Regra de pronto" do BACKLOG.md.
+
+Problema: 11 testes falham (10 em 04_backend/tests/test_legenda_ia_limites.py e 1 em 04_backend/tests/test_legenda_ia_retry_after.py), com 404 onde se esperava 200 ou 502. Leia 00_docs/backlog-auto/suite-completa-pos-lote-n.md, item 1 de "Falhas e correções propostas". Causa registrada: `gerar_legenda_ia` passou a reler a foto com `foto_repository.get_by_id_para_atualizacao`, e a fixture `rota` (em test_legenda_ia_limites.py, importada pelo outro arquivo) só substitui `get_by_id`. Correção proposta: na fixture, acrescentar `monkeypatch.setattr(foto_service.foto_repository, "get_by_id_para_atualizacao", buscar_foto)`. Confirme a causa no código atual antes de aplicar. Se sobrar falha, diagnostique; não afrouxe asserções nem altere código de produto (se for defeito de produto, registre no Doc e pare).
+
+O CI roda `pytest --maxfail=1`, então essa falha deixaria o job de backend vermelho no próximo envio.
+
+Testes: a partir de 04_backend, com o venv 04_backend/.venv, PostgreSQL de 05_infra/docker-compose.yml em localhost:5433 e `POSTGRES_DB=garra_engenharia_test` (rode `alembic upgrade head` antes). Se o PostgreSQL não estiver no ar, registre que não rodou. Rode um arquivo por vez (o PC já ficou sem memória) e depois `ruff check .`. Não apague imagens Docker nem dados existentes; derrube só containers descartáveis que você criar.
+
+Registre fatos, comandos e saída em 00_docs/backlog-auto/legenda-ia-fixture-rota.md. Não edite os documentos de gestão em 00_docs/projeto/ nem o BACKLOG.md. Commit em Conventional Commits, ex.: `test(backend): ajustar fixture rota da legenda IA` com rodapé `Refs R-19`. Sem push.
+```
+
+### T153 · Tornar test_listar_edificacoes_paginado independente dos dados do banco
+- **Status:** todo
+- **Origem:** status-0.9(l)
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/tests/test_edificacoes.py, 00_docs/backlog-auto/edificacoes-paginacao-teste.md
+- **Doc:** 00_docs/backlog-auto/edificacoes-paginacao-teste.md
+- **Pronto:** `pytest tests/test_edificacoes.py` passa (7 passed ou mais) em `garra_engenharia_test`, que já tem mais de 20 edificações ordenadas antes da criada pelo teste, em duas execuções seguidas; o teste continua verificando a paginação; `ruff check .` sem erros; nenhum dado antigo apagado.
+- **Prompt:**
+```text
+Você é o Engenheiro Backend (siga o .agent.md de backend em .github/agents/). Antes de tudo, rode `git merge --ff-only main` no worktree (ou `git merge main` se o ff falhar). Siga a "Regra de pronto" do BACKLOG.md.
+
+Problema: `04_backend/tests/test_edificacoes.py::test_listar_edificacoes_paginado` falha porque a listagem ordena por nome, o teste pede `page=1, page_size=20` e o banco `garra_engenharia_test` já tem dezenas de edificações antigas ordenadas antes. Leia 00_docs/backlog-auto/suite-completa-pos-lote-n.md, item 2 de "Falhas e correções propostas".
+
+Corrija só o teste: filtre pelo nome criado, se a rota aceitar esse parâmetro (confira no código do router; parâmetro desconhecido é ignorado em silêncio pelo FastAPI), ou percorra as páginas até `total`. Mantenha asserções que verifiquem a paginação em si (respeito a `page_size` e coerência de `total`). Não apague edificações antigas e não altere código de produto. Se houver outro teste no mesmo arquivo com a mesma suposição, corrija também.
+
+Testes: a partir de 04_backend, venv 04_backend/.venv, PostgreSQL de 05_infra/docker-compose.yml em localhost:5433, `POSTGRES_DB=garra_engenharia_test`, `alembic upgrade head` antes. Se o PostgreSQL não estiver no ar, registre que não rodou. Rode o arquivo duas vezes seguidas e depois `ruff check .`.
+
+Registre fatos, comandos e saída em 00_docs/backlog-auto/edificacoes-paginacao-teste.md. Não edite os documentos de gestão em 00_docs/projeto/ nem o BACKLOG.md. Commit em Conventional Commits com escopo backend (`test(backend): ...`) e rodapé `Refs R-19`. Sem push.
+```
+
+### T154 · Limpar o responsável que test_assinatura_storage_key.py deixa no banco
+- **Status:** todo
+- **Origem:** status-0.9(m)
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/tests/test_assinatura_storage_key.py, 00_docs/backlog-auto/assinatura-teste-residuo.md
+- **Doc:** 00_docs/backlog-auto/assinatura-teste-residuo.md
+- **Pronto:** `pytest tests/test_assinatura_storage_key.py` passa (14 passed ou mais) e a contagem de linhas da tabela `responsaveis` em `garra_engenharia_test` é igual antes e depois da execução (contagens registradas no Doc); `ruff check .` sem erros.
+- **Prompt:**
+```text
+Você é o Engenheiro Backend (siga o .agent.md de backend em .github/agents/). Antes de tudo, rode `git merge --ff-only main` no worktree (ou `git merge main` se o ff falhar). Siga a "Regra de pronto" do BACKLOG.md.
+
+Problema: em `04_backend/tests/test_assinatura_storage_key.py`, o teste `test_post_com_chave_valida_cria` cria pela API o responsável `Fiscal` e não o apaga, deixando uma linha a mais por execução. Leia 00_docs/backlog-auto/suite-completa-pos-lote-n.md, item 3 de "Falhas e correções propostas".
+
+Faça o teste apagar ao final somente o registro que ele mesmo criou (pelo `id` devolvido), usando o auxiliar `_limpar` do arquivo se servir, de forma que a limpeza rode mesmo se uma asserção falhar. Confira os demais testes do arquivo pelo mesmo problema. Não apague linhas que já existiam no banco, inclusive responsáveis `Fiscal` de execuções anteriores: anote-os no Doc como ação humana. Não altere código de produto.
+
+Testes: a partir de 04_backend, venv 04_backend/.venv, PostgreSQL de 05_infra/docker-compose.yml em localhost:5433, `POSTGRES_DB=garra_engenharia_test`, `alembic upgrade head` antes. Conte as linhas de `responsaveis` antes e depois (consulta somente de leitura). Se o PostgreSQL não estiver no ar, registre que não rodou. Depois rode `ruff check .`.
+
+Registre fatos, comandos, contagens e saída em 00_docs/backlog-auto/assinatura-teste-residuo.md. Não edite os documentos de gestão em 00_docs/projeto/ nem o BACKLOG.md. Commit em Conventional Commits (`test(backend): ...`) com rodapé `Refs R-19`. Sem push.
+```
+
+### T155 · Validar o frontend da aprovação otimista de legenda IA (lint, build e 4 E2E)
+- **Status:** todo
+- **Origem:** status-0.8(i)
+- **Papel:** Engenheiro Frontend
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** 03_frontend/src, 03_frontend/e2e, 00_docs/backlog-auto/legenda-conflito-frontend-validacao.md
+- **Doc:** 00_docs/backlog-auto/legenda-conflito-frontend-validacao.md
+- **Pronto:** Em 03_frontend: `npm run lint` e `npm run build` com exit 0; os specs `legenda-painel-conflito`, `legenda-ia-aprovacao`, `legenda-painel-sincronia` e `legenda-ia` passam, rodados um de cada vez; nenhum servidor aberto pela tarefa fica no ar; Doc com a saída de cada comando. O que não puder rodar fica registrado como não validado, com o motivo.
+- **Prompt:**
+```text
+Você é o Engenheiro Frontend (siga o .agent.md de frontend em .github/agents/). Antes de tudo, rode `git merge --ff-only main` no worktree (ou `git merge main` se o ff falhar). Siga a "Regra de pronto" do BACKLOG.md.
+
+Contexto: a T150 (DEC-71 proposta) fez o painel de legenda IA enviar `versao_lida` na aprovação e tratar o 409 `legenda-ia-desatualizada` (avisa, recarrega a foto e mantém o texto digitado). Esse código do frontend foi integrado sem lint, build nem E2E. Leia 00_docs/backlog-auto/legenda-ia-aprovacao-concorrente.md (seção com os comandos).
+
+A partir de 03_frontend, um comando por vez (o PC já ficou sem memória):
+1. `npm ci --no-audit --no-fund` (pode passar de 10 min; use timeout longo)
+2. `npm run lint`
+3. `npm run build` (gera out/)
+4. Suba `node e2e/servir-out.mjs` em segundo plano numa porta livre, ex.: `E2E_OFFLINE_PORTA=3144`, e defina `E2E_BASE_URL=http://localhost:3144`
+5. `npx playwright test e2e/legenda-painel-conflito.spec.ts --workers=1`, depois, um por vez, `e2e/legenda-ia-aprovacao.spec.ts`, `e2e/legenda-painel-sincronia.spec.ts` e `e2e/legenda-ia.spec.ts`
+
+Os specs usam API mockada. Se algo falhar, diagnostique e corrija a menor parte necessária em 03_frontend/src ou 03_frontend/e2e, sem afrouxar asserções que protejam a regra (texto digitado preservado, nada aprovado sobre dado desatualizado) e sem mudar o contrato da API. Repita lint, build e os specs afetados depois de corrigir. Não reaproveite servidor alheio numa porta ocupada: escolha outra. Ao terminar, encerre somente os processos que você abriu; `C:\Windows\System32` pode faltar no PATH, então acrescente-o na sessão para o encerramento de processos do Playwright funcionar.
+
+Registre comandos, saídas e eventuais correções em 00_docs/backlog-auto/legenda-conflito-frontend-validacao.md. Não edite os documentos de gestão em 00_docs/projeto/ nem o BACKLOG.md. Commit em Conventional Commits com escopo frontend e rodapé `Refs DEC-71`. Sem push.
+```
+
+### T156 · Publicar o front no Pages somente depois do CI verde
+- **Status:** todo
+- **Origem:** R-28
+- **Papel:** DevOps
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** .github/workflows/deploy-pages.yml, 05_infra/README.md, 00_docs/backlog-auto/pages-condicionado-ci.md
+- **Doc:** 00_docs/backlog-auto/pages-condicionado-ci.md
+- **Pronto:** deploy-pages.yml dispara por `workflow_run` do workflow `CI` na `main` e só publica com `conclusion == 'success'` e evento de origem `push`, fazendo checkout do `head_sha` validado; o YAML é lido sem erro por um parser; o Doc traz a tabela de cenários (CI verde, CI vermelho, CI cancelado, PR, workflow_dispatch, push só de documentação), o efeito do CI hoje sem MinIO e a decisão proposta.
+- **Prompt:**
+```text
+Você é o DevOps (siga o .agent.md de devops em .github/agents/). Antes de tudo, rode `git merge --ff-only main` no worktree (ou `git merge main` se o ff falhar). Siga a "Regra de pronto" do BACKLOG.md.
+
+Problema (risco R-28 em 00_docs/projeto/riscos.md): `.github/workflows/deploy-pages.yml` publica o front em todo push na `main` que toque 03_frontend, sem esperar o CI; já publicou um front com o CI vermelho, deixando-o à frente do backend. O sync do backend já foi condicionado ao CI (DEC-61); use `.github/workflows/sync-deploy-branches.yml` como referência. Leia também `.github/workflows/ci.yml` (nome do workflow: `CI`).
+
+Altere deploy-pages.yml para:
+- disparar por `workflow_run` (workflows: [CI], types: [completed], branches: [main]) e só construir/publicar se `conclusion == 'success'` e `workflow_run.event == 'push'`;
+- fazer checkout de `github.event.workflow_run.head_sha`;
+- manter `workflow_dispatch` como saída manual explícita (documente que ele não confere o CI);
+- `workflow_run` não aceita o filtro `paths`: escolha entre publicar a cada CI verde da `main` ou detectar mudança em 03_frontend sem perder publicação quando um push anterior teve CI vermelho; prefira a opção simples e justifique no Doc;
+- manter permissões, `concurrency`, variáveis `NEXT_PUBLIC_*` e demais passos; atualize os comentários do topo do arquivo, conferindo-os contra o que o arquivo faz.
+
+Não altere ci.yml nem sync-deploy-branches.yml; se notar comentários desatualizados neles, apenas anote no Doc. Não trate MinIO no CI (ação humana, 00_docs/backlog-auto/habilitar-minio.md), mas registre claramente no Doc que, enquanto o CI não ficar verde no GitHub, o Pages deixará de publicar automaticamente. Atualize a parte de deploy do front em 05_infra/README.md. Valide o YAML localmente com um parser (ex.: PyYAML do venv 04_backend/.venv, se instalado; se não houver parser, registre que não rodou). Nada pode ser enviado ao GitHub, então registre que o gatilho não foi exercitado.
+
+Registre tudo, incluindo a decisão como proposta (não edite decisoes.md nem riscos.md), em 00_docs/backlog-auto/pages-condicionado-ci.md. Não edite o BACKLOG.md. Commit em Conventional Commits (`ci(infra): ...`) com rodapé `Refs R-28`. Sem push e sem tocar em main_back, main_front, staging_back ou staging_front.
+```
