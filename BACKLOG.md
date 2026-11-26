@@ -3240,7 +3240,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre commit, ambiente, comandos e sa
 ## Bloco S — Ordenação determinística, imagem do WeasyPrint e PDF real do RFO
 
 ### T171 · Corrigir a referência de decisão e documentar o fallback da URL da API no deploy-pages.yml
-- **Status:** todo
+- **Status:** doing
 - **Origem:** status-0.11(x)
 - **Papel:** devops
 - **Depende:** —
@@ -3265,7 +3265,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 ```
 
 ### T172 · Desempatar a ordenação das listagens não paginadas e dos dados de relatório
-- **Status:** todo
+- **Status:** doing
 - **Origem:** DEC-75
 - **Papel:** backend
 - **Depende:** —
@@ -3292,7 +3292,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 ```
 
 ### T173 · Instalar libharfbuzz-subset0 nas imagens do backend e repetir a passada de WeasyPrint
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-35
 - **Papel:** devops
 - **Depende:** —
