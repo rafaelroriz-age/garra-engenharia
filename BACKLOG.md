@@ -3240,7 +3240,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre commit, ambiente, comandos e sa
 ## Bloco S — Ordenação determinística, imagem do WeasyPrint e PDF real do RFO
 
 ### T171 · Corrigir a referência de decisão e documentar o fallback da URL da API no deploy-pages.yml
-- **Status:** doing
+- **Status:** done
 - **Origem:** status-0.11(x)
 - **Papel:** devops
 - **Depende:** —
