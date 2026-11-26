@@ -2943,7 +2943,7 @@ Registre tudo em 00_docs/backlog-auto/divergencia-main-origem.md, com os comando
 ```
 
 ### T159 · Tornar test_coleta_contem_rotas_esperadas (snapshot) independente dos dados do banco
-- **Status:** doing
+- **Status:** done
 - **Origem:** status-0.10(n)-snapshot
 - **Papel:** backend
 - **Depende:** —
