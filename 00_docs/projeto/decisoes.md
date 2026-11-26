@@ -865,11 +865,11 @@ last_updated: 2026-11-25
 | Campo | Valor |
 |---|---|
 | **Data** | 2026-11-25 |
-| **Status** | Implementada na `main` local (T123), aguardando aprovação do dono; validação parcial. T138 (2026-11-25): 1 execução 2/2, `lint` e `build` ok; falta a 2ª execução seguida com encerramento limpo (R-31) |
+| **Status** | Implementada na `main` local (T123), aguardando aprovação do dono. **Validada localmente** (T146, 2026-11-25): duas execuções seguidas na mesma porta, 2/2, exit 0, sem órfãos, com `System32` no `PATH` da sessão (R-31); `lint` e `build` ok. Sem execução no GitHub Actions |
 | **Contexto** | `reuseExistingServer: !process.env.CI` em `playwright.offline.config.ts` reaproveitou um servidor de outro worktree, e no Windows o `webServer` com `&&` não é encerrado. |
 | **Decisão proposta** | `reuseExistingServer: false`, ou um script Node único que faça o build e sirva. |
 | **Consequências** | Execução local mais lenta, porém sem falso verde contra build alheio. Exige tarefa de frontend. |
-| **Referência** | `00_docs/backlog-auto/e2e-pos-upgrade.md`, `00_docs/backlog-auto/e2e-offline-servidor.md` |
+| **Referência** | `00_docs/backlog-auto/e2e-pos-upgrade.md`, `00_docs/backlog-auto/e2e-offline-servidor.md`, `00_docs/backlog-auto/e2e-offline-duas-execucoes.md` |
 
 ---
 
@@ -920,5 +920,5 @@ last_updated: 2026-11-25
 | **Status** | Implementada na `main` local (backend T139, card T140), aguardando aprovação do dono |
 | **Contexto** | SEG-IA-06: o `auxiliar` removia foto com legenda aprovada, sem bloqueio nem registro. |
 | **Decisão proposta** | Remover foto com `status_validacao_ia = 'aprovada'` exige perfil `auditor` (403 aos demais); o `auxiliar` continua removendo as outras fotos. A remoção de foto aprovada é registrada em log com id da foto e do usuário. |
-| **Consequências** | Impede a remoção direta, não a intencional: o `auxiliar` pode editar a legenda (volta a `rascunho`) e então remover; excluir a ocorrência desvincula a foto sem exigir auditor. A trilha é só o log da aplicação. Para o dono decidir: fechar ou aceitar esses caminhos (R-30). |
+| **Consequências** | Impede a remoção direta, não a intencional: o `auxiliar` pode editar a legenda (volta a `rascunho`) e então remover; excluir a ocorrência desvincula a foto sem exigir auditor. A trilha é só o log da aplicação. Para o dono decidir: fechar ou aceitar esses caminhos (R-30). Desde a T145 (2026-11-25), aprovar e remover usam trava de linha, então a remoção não passa à frente de uma aprovação em andamento. |
 | **Referência** | `00_docs/backlog-auto/seg-ia-06-remocao-foto-aprovada.md`, `00_docs/backlog-auto/legenda-card-aprovada.md` |
