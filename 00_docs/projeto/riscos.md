@@ -440,6 +440,7 @@ last_updated: 2026-11-26
 | **Descrição** | A `main` local tinha 112 commits que a `origin/main` não tem, e a `origin/main` tinha 2 que a local não tem (`0e60a3d`, `55c2c88`). Um merge de teste das duas duplicou a constante `ORIGEM_FRONT_PRODUCAO` em `04_backend/app/core/config.py` sem acusar conflito; na branch de fechamento ficou a versão da `main` local. |
 | **Atualização (fechamento T142–T146, 2026-11-25)** | Pelas referências locais, sem `fetch`: `origin/main` (`55c2c88`) já está contida na `main` local, que está 135 commits à frente, e `config.py` tem uma só definição de `ORIGEM_FRONT_PRODUCAO`. Resta que `origin/main_back` (`d9625b2`) tem 2 commits fora da `main`. |
 | **Atualização (T158, 2026-11-26)** | Sem `fetch`. `origin/main` está contida na `main` (merge sem efeito). Os 2 commits de `origin/main_back` (`449d735`, `d9625b2`) não trazem conteúdo ausente na `main`, mas o ensaio `main` + `origin/main_back` **conflita em `config.py`**; resolver pelo lado da origem reverteria proteções (T110, `postgres_ssl`, R-21). Pela leitura do workflow, o próximo sync deve falhar e abrir issue (não observado). Passos na [T158](../backlog-auto/divergencia-main-origem.md) §4; DEC-73 proposta. |
+| **Atualização (T162, 2026-11-26)** | `tests/test_origem_front_unica.py` barra uma segunda atribuição da constante ([T162](../backlog-auto/origem-front-unica.md)). Não resolve o conflito com `origin/main_back`. Observado, sem ação: qualquer valor não vazio de `RENDER`, até `false`, liga a inclusão da origem no CORS. |
 | **Probabilidade / Impacto** | Alta / Média |
 | **Mitigação** | Antes do push, integrar `origin/main` e conferir o diff de `config.py`; evitar commits diretos na origem. |
 | **Gatilho de escalada** | Push recusado ou duplicação em `config.py` |
@@ -451,6 +452,7 @@ last_updated: 2026-11-26
 |---|---|
 | **Origem** | T160 e T159 (2026-11-26) |
 | **Descrição** | O `04_backend/.env` do checkout principal tem `LEGENDA_IA_PROVEDOR=deepseek` e chave preenchida, e `pytest` rodado ali o carrega. A T159 exportou o arquivo inteiro para os testes do snapshot, que não geram legenda. Que a suíte da T152 fez o mesmo é inferência não confirmada; não se sabe se algum teste chamou a DeepSeek. A T160 isola só `test_legenda_ia_deepseek.py` ([T160](../backlog-auto/legenda-ia-deepseek-instavel.md)). |
+| **Atualização (T163, 2026-11-26)** | **Mitigado no `pytest`:** o `conftest.py` força o provedor `fake` e esvazia a chave antes de ler a configuração ([T163](../backlog-auto/testes-provedor-fake.md)). Scripts fora do `pytest` não são cobertos. Testes de legenda IA com banco não validados com a mudança. Resta a conferência humana do consumo no painel do provedor. |
 | **Probabilidade / Impacto** | Média / Média |
 | **Mitigação** | Carregar só `POSTGRES_*`, `MINIO_*` e `JWT_SECRET_KEY` e definir `LEGENDA_IA_PROVEDOR=fake`; avaliar o mesmo padrão no `conftest.py`; conferir o consumo no painel do provedor. |
 | **Gatilho de escalada** | Consumo inesperado na conta da DeepSeek |
@@ -462,6 +464,7 @@ last_updated: 2026-11-26
 |---|---|
 | **Origem** | T159 (2026-11-26), por leitura de código; telas não exercitadas |
 | **Descrição** | O filtro e o cadastro de contratos pedem `page_size=100`; o seletor do dashboard usa o padrão de 20. Edificações além do limite não podem ser escolhidas ([T159](../backlog-auto/snapshot-coleta-banco.md)). |
+| **Atualização (T165, 2026-11-26)** | **Resolvido no código, não publicado:** os três seletores e o coletor do snapshot leem todas as páginas ([T165](../backlog-auto/seletores-edificacao.md)); E2E com API mockada, 2 passed; modo leitura ponta a ponta não rodado. Residual: a API ordena só por `nome`, e nomes iguais na divisa de páginas podem omitir uma edificação. A descrição acima é a situação anterior. |
 | **Probabilidade / Impacto** | Média / Média |
 | **Mitigação** | Buscar por `nome` ou ler todas as páginas, ajustando junto as chaves que o coletor do snapshot grava. |
 | **Gatilho de escalada** | Mais de 20 edificações cadastradas |
