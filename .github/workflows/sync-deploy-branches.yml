@@ -1,5 +1,6 @@
-# Propaga todo envio para `main` à branch de deploy do backend (`main_back`),
-# que o serviço do Render observa (DEC-59, go-live no Render + GitHub Pages).
+# Propaga `main` à branch de deploy do backend (`main_back`), que o serviço do
+# Render observa (DEC-60 P5, DEC-61). Roda só depois de um CI de push em `main`
+# concluído com sucesso; `workflow_dispatch` é a saída manual e não confere o CI.
 # O front não precisa de branch própria: o GitHub Pages publica direto de `main`
 # (deploy-pages.yml). A propagação usa o merge do lado do servidor da API do
 # GitHub (sem checkout, sem force). Se houver conflito, abre issue.
