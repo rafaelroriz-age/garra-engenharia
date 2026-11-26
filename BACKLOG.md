@@ -3121,3 +3121,116 @@ Nunca use a chave real da DeepSeek (LEGENDA_IA_PROVEDOR=fake) nem exporte o .env
 
 Registre em 00_docs/backlog-auto/suite-completa-conclusao-lote-q.md, com causa provável de cada falha e correções propostas. Siga a "Regra de pronto" do BACKLOG.md. Commit `docs(backend): registrar suíte completa do lote Q (R-19)` com `Refs R-19`. Não faça push nem toque em main_back, main_front, staging_back ou staging_front. Não edite os documentos de gestão em 00_docs/projeto/.
 ```
+
+---
+
+## Bloco R — Retomada da suíte, paginação determinística e medição completa
+
+### T167 · Runner rodar_suite: esperar a memória voltar e retomar a partir de um relatório
+- **Status:** todo
+- **Origem:** status-0.15(dd)
+- **Papel:** backend
+- **Depende:** T164, T166
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** 04_backend/app/scripts/rodar_suite.py, 04_backend/tests/test_rodar_suite.py, 00_docs/backlog-auto/runner-suite-retomada.md
+- **Doc:** 00_docs/backlog-auto/runner-suite-retomada.md
+- **Pronto:** rodar_suite aceita espera por memória com tempo máximo e retomada a partir de um relatório anterior do mesmo commit; testes novos cobrem espera com sucesso, espera esgotada, retomada que pula só os arquivos ok e recusa de relatório de outro commit; test_rodar_suite.py e ruff check . verdes; Doc com comandos e saída.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: backend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: `04_backend/app/scripts/rodar_suite.py` roda a suíte um arquivo por vez. Hoje `--min-memoria-mb` PARA a rodada quando a memória livre fica abaixo do mínimo e marca o resto como `não rodado`; não há como retomar. Na T166 (00_docs/backlog-auto/suite-completa-conclusao-lote-q.md, falha 2) isso foi contornado com um script descartável fora do repositório. Leia também 00_docs/backlog-auto/runner-suite.md.
+
+Implemente, só com a biblioteca padrão:
+1. `--esperar-memoria-s N` (padrão 0, que mantém o comportamento atual): com `--min-memoria-mb` e memória abaixo do mínimo, reconsultar `memoria_livre_mb()` em intervalos curtos até voltar ou até N segundos por arquivo; esgotado o prazo, parar como hoje. Os testes não podem dormir de verdade (injete ou substitua o relógio e a espera).
+2. `--retomar <relatorio.md>`: ler o relatório anterior; arquivos com estado `ok` não rodam de novo e entram no novo relatório com as contagens e a duração originais, com o detalhe `reaproveitado`; os demais (falha, tempo esgotado, não rodado) e os ausentes rodam. Funcionar quando `--retomar` e `--relatorio` são o mesmo arquivo (ler antes de gravar).
+3. Gravar no relatório o commit medido (`git rev-parse HEAD`) e se a árvore tinha alterações em arquivos de 04_backend. Na retomada, recusar com erro claro um relatório de outro commit ou sem a linha de commit. Se o git não estiver disponível (ex.: container), registrar `desconhecido` e recusar a retomada.
+
+Não mude a leitura restrita do `.env`, o `LEGENDA_IA_PROVEDOR=fake` forçado, a remoção da DEEPSEEK_API_KEY nem o encerramento da árvore de processos. Atualize a docstring de uso.
+
+Validação, a partir de 04_backend, com o venv `04_backend/.venv` do checkout principal se o worktree não tiver um: `python -m pytest tests/test_rodar_suite.py` e `ruff check .`. Se o conftest exigir PostgreSQL, use o de 05_infra/docker-compose.yml (localhost:5433) com POSTGRES_DB=garra_engenharia_test após `alembic upgrade head`; se não houver, registre que não rodou. Não rode a suíte completa nesta tarefa. O PC tem pouca memória: um processo pesado por vez; não exporte o .env inteiro.
+
+Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e saída em 00_docs/backlog-auto/runner-suite-retomada.md; decisões novas só como proposta no Doc. Não edite os documentos de gestão em 00_docs/projeto/ nem o BACKLOG.md, não crie pastas na raiz, não commite .env ou chaves. Commit: `feat(backend): espera de memória e retomada no runner da suíte (R-19)` com rodapé `Refs R-19`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### T168 · Desempatar por id a ordenação das listagens de edificações e contratos
+- **Status:** todo
+- **Origem:** status-0.13(dd)
+- **Papel:** backend
+- **Depende:** T165
+- **Ambiente:** docker
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/app/repositories/edificacao_repository.py, 04_backend/app/repositories/contrato_repository.py, 04_backend/app/services/portal_service.py, 04_backend/tests/test_paginacao_desempate.py, 00_docs/backlog-auto/paginacao-desempate.md
+- **Doc:** 00_docs/backlog-auto/paginacao-desempate.md
+- **Pronto:** Listagens de edificações (equipe e portal) ordenam por (nome, id) e a de contratos por (numero, id); teste novo com nomes e números repetidos e page_size=1 percorre as páginas sem repetir nem omitir, em ordem de id nos empates; o teste novo, test_edificacoes.py, test_contratos.py, test_portal_cliente.py e ruff check . verdes, ou o Doc diz o que não rodou.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: backend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: o frontend passou a percorrer todas as páginas das edificações (T165, 00_docs/backlog-auto/seletores-edificacao.md), mas o backend ordena por coluna não única, então registros empatados podem se repetir ou sumir entre páginas (R-34). Pontos: `04_backend/app/repositories/edificacao_repository.py` (`list_paginated`, `order_by(Edificacao.nome)`), `04_backend/app/repositories/contrato_repository.py` (`order_by(Contrato.numero)` com offset/limit; `numero` não é único no modelo, confirme) e `04_backend/app/services/portal_service.py` (`listar_edificacoes`, `order_by(Edificacao.nome)`).
+
+Acrescente `id` como segundo critério nas três consultas. Não mude filtros, contratos da API, schemas nem crie migration.
+
+Teste novo em `04_backend/tests/test_paginacao_desempate.py`: crie pelo menos 8 edificações com o mesmo nome (marcador único por execução, para filtrar só as suas) e contratos com o mesmo número; percorra com page_size=1 e confira conjunto completo, sem repetição e em ordem crescente de id; cubra também a listagem do portal. Reaproveite os padrões de test_edificacoes.py, test_contratos.py e test_portal_cliente.py. O teste apaga apenas o que ele mesmo criou. Confirme que falha antes da correção e registre a saída.
+
+Ambiente: PostgreSQL de 05_infra/docker-compose.yml (localhost:5433; Docker em C:/Program Files/Docker/Docker/resources/bin), banco `garra_engenharia_test` (nunca o de dev), `alembic upgrade head` antes, venv `04_backend/.venv` do checkout principal se preciso, LEGENDA_IA_PROVEDOR=fake, sem exportar o .env inteiro. A partir de 04_backend, um arquivo por vez: `python -m pytest tests/test_paginacao_desempate.py`, `tests/test_edificacoes.py`, `tests/test_contratos.py`, `tests/test_portal_cliente.py`, e `ruff check .`. Se o banco não estiver no ar, registre que não rodou em vez de inventar resultado.
+
+Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e saída em 00_docs/backlog-auto/paginacao-desempate.md; decisões novas só como proposta no Doc. Não edite 00_docs/projeto/ nem o BACKLOG.md, não commite .env ou chaves. Commit: `fix(backend): desempata por id as listagens de edificações e contratos (R-34)` com rodapé `Refs R-34`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### T169 · Rodada única da suíte do backend no host e repetição isolada do desempenho do DOCX do LTIP
+- **Status:** todo
+- **Origem:** status-0.15(cc)
+- **Papel:** devops
+- **Depende:** T167, T168
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 00_docs/backlog-auto/suite-completa-host-lote-r.md
+- **Doc:** 00_docs/backlog-auto/suite-completa-host-lote-r.md
+- **Pronto:** Doc com uma tabela por arquivo de todos os tests/test_*.py sobre um único commit (estado, passed/failed/skipped, duração), os totais, o resultado isolado de test_ltip_docx_fotos.py com a linha de métrica e o ruff; arquivos não rodados aparecem como não rodados, com o motivo e a memória medida, e a suíte não é declarada verde se faltar algum.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: devops (siga o .agent.md correspondente em .github/agents/). Esta tarefa mede; não altere código nem testes.
+
+Contexto: a suíte do backend nunca rodou inteira sobre um mesmo commit (T161 e T166 pararam por falta de memória). Leia 00_docs/backlog-auto/suite-completa-conclusao-lote-q.md (seções Ambiente, Falhas e Para concluir a medição) e 00_docs/backlog-auto/runner-suite-retomada.md (opções de espera por memória e de retomada).
+
+Ambiente: PostgreSQL DESCARTÁVEL como na T166 (`postgres:16-alpine`, `--rm`, `--tmpfs /var/lib/postgresql/data`, porta 127.0.0.1:5434, banco garra_engenharia_test, `alembic upgrade head`); MinIO local `garra-minio` com um bucket próprio desta tarefa (não toque em `relatorios-prediais`); LEGENDA_IA_PROVEDOR=fake, ENVIRONMENT=test, DEEPSEEK_API_KEY removida; leia de 05_infra/.env só as variáveis necessárias, sem imprimir valores nem exportar o arquivo inteiro. Docker em C:/Program Files/Docker/Docker/resources/bin. Venv `04_backend/.venv` do checkout principal, com cwd no 04_backend do worktree.
+
+Passos, a partir de 04_backend, um comando por vez e sem outro build, pytest ou Playwright em paralelo:
+1. `python -m app.scripts.rodar_suite --limite 600 --min-memoria-mb 400 --esperar-memoria-s 1800 --env-file <arquivo vazio> --relatorio <tmp>/suite.md` (confira os nomes das opções com `--help`). Se for interrompido, continue com `--retomar` do mesmo relatório; não faça commit antes de terminar a medição, pois a retomada exige o mesmo commit.
+2. Isolado: `python -m app.scripts.rodar_suite test_ltip_docx_fotos.py --limite 300 --min-memoria-mb 1500 --esperar-memoria-s 1800 --env-file <arquivo vazio> --relatorio <tmp>/ltip.md` e copie a linha `239 fotos 1200px: total=...` do log. Se não houver 1500 MB, registre que não rodou.
+3. `ruff check .`.
+Se o Claude Code encerrar o processo por memória, não fique reiniciando e não defina variáveis para desligar essa proteção: registre o que rodou. Para cada falha, registre o trecho relevante, a causa provável e a correção proposta, sem aplicá-la.
+
+Ao terminar, pare só os containers que você criou e remova só o bucket que criou. Nunca rode prune nem apague imagens ou volumes.
+
+Siga a "Regra de pronto" do BACKLOG.md: registre commit medido, ambiente, comandos e saídas em 00_docs/backlog-auto/suite-completa-host-lote-r.md (copie as tabelas para o Doc, pois <tmp> não é permanente). Não edite 00_docs/projeto/ nem o BACKLOG.md, não commite .env ou chaves. Commit: `docs(backend): rodada única da suíte no host (R-19)` com rodapé `Refs R-19`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### T170 · Rodar em container os testes de WeasyPrint sobre o código integrado
+- **Status:** todo
+- **Origem:** status-0.15(cc)-container
+- **Papel:** devops
+- **Depende:** T169
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 00_docs/backlog-auto/suite-weasyprint-container.md
+- **Doc:** 00_docs/backlog-auto/suite-weasyprint-container.md
+- **Pronto:** Doc com o resultado de cada um dos 10 arquivos de WeasyPrint rodados em container (passed, failed, skipped, duração ou motivo de não ter rodado), prova de que app.__file__ aponta para o código do worktree, o commit medido e a limpeza dos containers criados.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: devops (siga o .agent.md correspondente em .github/agents/). Esta tarefa mede; não altere código, testes nem arquivos de infraestrutura.
+
+Contexto: os testes que geram PDF real com WeasyPrint não rodam no host Windows e a passada em container nunca foi feita (T161, T166). Leia em 00_docs/backlog-auto/suite-completa-conclusao-lote-q.md a seção Comandos (passo 4 preparado) e Para concluir a medição.
+
+Arquivos, em 04_backend/tests/: test_legenda_relatorio_ltip_rfip.py, test_legenda_relatorio_vistorias.py, test_ltip_pipeline.py, test_pipelines_url_fetcher.py, test_rfip_pipeline.py, test_rfo_contexto.py, test_vistoria_cautelar_pipeline.py, test_vistoria_cautelar_templates.py, test_vistoria_residencial_pipeline.py, test_vistoria_residencial_templates.py. Confira se há outros arquivos novos que dependam de WeasyPrint e inclua-os.
+
+Ambiente: Docker em C:/Program Files/Docker/Docker/resources/bin. Use a imagem local `garra-t122-backend:latest` (`--pull never`; se não existir, construa a partir de 05_infra conforme o README de lá, com tag própria, ou registre que não rodou). PostgreSQL descartável (`postgres:16-alpine`, `--rm`, tmpfs) na rede `garra-net`, banco garra_engenharia_test com `alembic upgrade head`; MinIO local com bucket próprio desta tarefa (não toque em `relatorios-prediais`). Monte o worktree somente leitura em /repo, com `-w /repo/04_backend`; LEGENDA_IA_PROVEDOR=fake, ENVIRONMENT=test, sem DEEPSEEK_API_KEY; passe só as variáveis necessárias, sem imprimir valores. No Git Bash, evite a conversão de caminhos (use PowerShell). Antes de testar, confirme dentro do container que `app.__file__` aponta para /repo/04_backend/app.
+
+Rode um arquivo por vez, em um `docker run --rm` cada, com `--entrypoint timeout ... -s KILL 600 python -m pytest tests/<arquivo> -q -p no:cacheprovider -rfEsxX --tb=short` (o timeout aqui é o do Linux do container). O PC já ficou sem memória: nada em paralelo; se a memória não permitir, registre o que ficou de fora. Para cada falha, registre trecho, causa provável e correção proposta, sem aplicá-la.
+
+Ao terminar, pare só os containers que você criou. Nunca rode prune nem apague imagens ou volumes.
+
+Siga a "Regra de pronto" do BACKLOG.md: registre commit, ambiente, comandos e saídas em 00_docs/backlog-auto/suite-weasyprint-container.md. Não edite 00_docs/projeto/ nem o BACKLOG.md, não altere 01_output-context/, não commite .env ou chaves. Commit: `docs(backend): testes de WeasyPrint em container (R-19)` com rodapé `Refs R-19`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
