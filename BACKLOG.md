@@ -2841,7 +2841,7 @@ Registre fatos, comandos, contagens e saída em 00_docs/backlog-auto/assinatura-
 ```
 
 ### T155 · Validar o frontend da aprovação otimista de legenda IA (lint, build e 4 E2E)
-- **Status:** doing
+- **Status:** done
 - **Origem:** status-0.8(i)
 - **Papel:** Engenheiro Frontend
 - **Depende:** —
