@@ -2772,7 +2772,7 @@ Esta tarefa é só de verificação: não altere código nem testes. Suba o Post
 ## Bloco O — Suíte verde e verificações antes de enviar a main
 
 ### T152 · Corrigir a fixture `rota` dos testes de limite e Retry-After da legenda IA
-- **Status:** doing
+- **Status:** done
 - **Origem:** status-0.9(k)
 - **Papel:** Engenheiro Backend
 - **Depende:** —
