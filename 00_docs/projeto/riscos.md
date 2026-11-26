@@ -3,7 +3,7 @@ title: Registro de Riscos — Sistema de Automação de Relatórios Prediais
 type: gestao
 status: ativo
 owner: Garra Engenharia
-last_updated: 2026-11-25
+last_updated: 2026-11-26
 ---
 
 # Registro de Riscos
@@ -402,8 +402,9 @@ last_updated: 2026-11-25
 | **Descrição** | O `auxiliar` edita a legenda e depois remove a foto; excluir a ocorrência desvincula a foto aprovada (leitura de código, não executado); não há trava de linha entre aprovar e remover. O painel de IA aberto não acompanha a edição feita no card, e o auditor pode gravar o texto antigo por cima (leitura de código). |
 | **Atualização (T144, T145; 2026-11-25)** | **Mitigado em parte.** O painel de IA agora acompanha a edição feita no card (reproduzido com `6 failed` antes da correção) e aprovar e remover usam trava de linha (4 testes de concorrência). Abertos: (a) e (b) o `auxiliar` editar e depois remover, e excluir a ocorrência; (c) duas corridas em `gerar_legenda_ia` (leitura de código, não executadas): aprovação durante a geração pode deixar foto `aprovada` com sugestão que ninguém aprovou, e remoção durante a geração tende a dar 500; (d) outra aba ou usuário ainda aprova com dado desatualizado; (e) o painel reaberto inicia pela sugestão da IA, protegido só pelo aviso na confirmação ([T144](../backlog-auto/legenda-painel-sincronia.md), [T145](../backlog-auto/foto-aprovacao-trava-linha.md)). |
 | **Atualização (T149, 2026-11-25)** | O item (c) foi reproduzido (`5 failed, 1 passed`) e corrigido: aprovação durante a geração volta a `rascunho` e remoção durante a geração responde 404, com a chamada registrada ([T149](../backlog-auto/legenda-ia-corridas-geracao.md)). Seguem abertos (a), (b) e (d), este na T150. Por leitura de código: a aprovação feita durante a geração é desfeita sem aviso ao auditor, que recebe sucesso; no modo imagem, a remoção antes do download tende a responder 422 em vez de 404. |
+| **Atualização (T150, 2026-11-26)** | Item (d) **tratado em parte**: a aprovação com `versao_lida` sobre versão antiga responde 409 (DEC-71 proposta; 11 testes, incluindo concorrência real). Seguem (a), (b) e (e), a edição comum e os clientes sem `versao_lida`. A parte do painel não passou por `lint`, `build` nem E2E ([T150](../backlog-auto/legenda-ia-aprovacao-concorrente.md)). |
 | **Probabilidade / Impacto** | Média / Média |
-| **Mitigação** | Dono decidir sobre DEC-69; executar a T150 (recusar aprovação feita sobre dados desatualizados) e avaliar aviso ao auditor quando a geração desfaz a aprovação. |
+| **Mitigação** | Dono decidir sobre DEC-69 e DEC-71; verificar o frontend da T150 (`lint`, `build`, 4 E2E) e avaliar aviso ao auditor quando a geração desfaz a aprovação. |
 | **Gatilho de escalada** | Foto aprovada sumindo ou legenda revertida |
 | **Responsável** | Dono do produto + Engenheiro Backend |
 
