@@ -3155,7 +3155,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 ```
 
 ### T168 · Desempatar por id a ordenação das listagens de edificações e contratos
-- **Status:** doing
+- **Status:** done
 - **Origem:** status-0.13(dd)
 - **Papel:** backend
 - **Depende:** T165
