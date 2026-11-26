@@ -3102,7 +3102,7 @@ Registre em 00_docs/backlog-auto/seletores-edificacao.md. Siga a "Regra de pront
 ```
 
 ### T166 · Concluir a suíte do backend sobre o código integrado e repetir isolado o desempenho do DOCX do LTIP
-- **Status:** doing
+- **Status:** done
 - **Origem:** status-0.12(z)
 - **Papel:** backend
 - **Depende:** T162, T163, T164, T165
