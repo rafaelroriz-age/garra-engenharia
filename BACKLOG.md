@@ -3180,7 +3180,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 ```
 
 ### T169 · Rodada única da suíte do backend no host e repetição isolada do desempenho do DOCX do LTIP
-- **Status:** todo
+- **Status:** doing
 - **Origem:** status-0.15(cc)
 - **Papel:** devops
 - **Depende:** T167, T168
