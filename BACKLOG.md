@@ -2772,7 +2772,7 @@ Esta tarefa é só de verificação: não altere código nem testes. Suba o Post
 ## Bloco O — Suíte verde e verificações antes de enviar a main
 
 ### T152 · Corrigir a fixture `rota` dos testes de limite e Retry-After da legenda IA
-- **Status:** todo
+- **Status:** doing
 - **Origem:** status-0.9(k)
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -2795,7 +2795,7 @@ Registre fatos, comandos e saída em 00_docs/backlog-auto/legenda-ia-fixture-rot
 ```
 
 ### T153 · Tornar test_listar_edificacoes_paginado independente dos dados do banco
-- **Status:** todo
+- **Status:** doing
 - **Origem:** status-0.9(l)
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -2818,7 +2818,7 @@ Registre fatos, comandos e saída em 00_docs/backlog-auto/edificacoes-paginacao-
 ```
 
 ### T154 · Limpar o responsável que test_assinatura_storage_key.py deixa no banco
-- **Status:** todo
+- **Status:** doing
 - **Origem:** status-0.9(m)
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -2841,7 +2841,7 @@ Registre fatos, comandos, contagens e saída em 00_docs/backlog-auto/assinatura-
 ```
 
 ### T155 · Validar o frontend da aprovação otimista de legenda IA (lint, build e 4 E2E)
-- **Status:** todo
+- **Status:** doing
 - **Origem:** status-0.8(i)
 - **Papel:** Engenheiro Frontend
 - **Depende:** —
@@ -2869,7 +2869,7 @@ Registre comandos, saídas e eventuais correções em 00_docs/backlog-auto/legen
 ```
 
 ### T156 · Publicar o front no Pages somente depois do CI verde
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-28
 - **Papel:** DevOps
 - **Depende:** —
