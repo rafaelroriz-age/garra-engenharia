@@ -222,6 +222,8 @@ def rota(monkeypatch):
         return ContextoLegenda(legenda_bruta=legenda_bruta)
 
     monkeypatch.setattr(foto_service.foto_repository, "get_by_id", buscar_foto)
+    # A geração relê a foto com trava de linha (foto_service.gerar_legenda_ia, R-30).
+    monkeypatch.setattr(foto_service.foto_repository, "get_by_id_para_atualizacao", buscar_foto)
     monkeypatch.setattr(foto_service, "montar_contexto", montar)
     monkeypatch.setattr(prompt_ia_service, "obter_ativo", prompt_ativo)
 
