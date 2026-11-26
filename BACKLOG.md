@@ -2730,7 +2730,7 @@ Testes: PostgreSQL de 05_infra/docker-compose.yml (127.0.0.1:5433), banco `garra
 ```
 
 ### T150 · Recusar a aprovação de legenda IA feita sobre dados desatualizados na tela
-- **Status:** doing
+- **Status:** done
 - **Origem:** T144
 - **Papel:** Engenheiro Backend + Engenheiro Frontend
 - **Depende:** T149
