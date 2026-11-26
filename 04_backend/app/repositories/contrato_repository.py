@@ -46,7 +46,7 @@ async def list_paginated(
 
     total = (await db.execute(count_stmt)).scalar_one()
     result = await db.execute(
-        base_stmt.order_by(Contrato.numero).offset((page - 1) * page_size).limit(page_size)
+        base_stmt.order_by(Contrato.numero, Contrato.id).offset((page - 1) * page_size).limit(page_size)
     )
     return list(result.scalars().all()), total
 
