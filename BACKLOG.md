@@ -3209,7 +3209,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre commit medido, ambiente, comand
 ```
 
 ### T170 · Rodar em container os testes de WeasyPrint sobre o código integrado
-- **Status:** todo
+- **Status:** doing
 - **Origem:** status-0.15(cc)-container
 - **Papel:** devops
 - **Depende:** T169
