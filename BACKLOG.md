@@ -3012,7 +3012,7 @@ Repita isoladamente cada arquivo que falhar, para separar falha determinística 
 ## Bloco Q — Segurança dos testes, seletores de edificação e conclusão da suíte
 
 ### T162 · Teste de unicidade de ORIGEM_FRONT_PRODUCAO em config.py
-- **Status:** doing
+- **Status:** done
 - **Origem:** status-0.11(y)
 - **Papel:** backend
 - **Depende:** —
