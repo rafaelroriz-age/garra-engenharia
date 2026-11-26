@@ -939,8 +939,19 @@ last_updated: 2026-11-26
 | Campo | Valor |
 |---|---|
 | **Data** | 2026-11-26 |
-| **Status** | Implementada na `main` local, aguardando aprovação do dono; backend testado (11 testes novos), frontend sem lint, build nem E2E |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono; backend testado (11 testes novos), frontend validado na T155 (lint, build e 18 E2E com API mockada), sem teste contra o backend real |
 | **Contexto** | A trava de linha (T145) só serializa as escritas: o auditor podia aprovar a partir de uma tela desatualizada, por outra aba ou outro usuário (R-30). Complementa a DEC-42. |
 | **Decisão proposta** | `PUT /api/v1/fotos/{id}` aceita `versao_lida: {legenda, legenda_ia_gerada_em}`. Só na aprovação (`aprovar_legenda_ia: true`), com a linha travada, divergência responde 409 `legenda-ia-desatualizada` e nada é gravado. O campo é opcional. `GET /api/v1/fotos/{id}` (equipe) permite recarregar; o painel avisa, recarrega a foto e mantém o texto digitado. |
 | **Consequências** | Sem migration nem variável de ambiente. Cliente sem `versao_lida` e a edição comum seguem com «última escrita vence»; o painel só descobre a mudança ao clicar em aprovar. Para o dono decidir: tornar o campo obrigatório depois que o front publicado o enviar. |
-| **Referência** | `00_docs/backlog-auto/legenda-ia-aprovacao-concorrente.md` |
+| **Referência** | `00_docs/backlog-auto/legenda-ia-aprovacao-concorrente.md`, `00_docs/backlog-auto/legenda-conflito-frontend-validacao.md` |
+
+## DEC-72 — Pages publica a cada CI verde da `main` (proposta de T156)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-26 |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono; gatilho não exercitado no GitHub |
+| **Contexto** | O `deploy-pages.yml` publicava o front mesmo com o CI vermelho (R-28). `workflow_run` não aceita filtro `paths`. |
+| **Decisão proposta** | Publicar após todo CI de push na `main` concluído com sucesso, com checkout do `head_sha`, mesmo sem mudança em `03_frontend/`. `workflow_dispatch` fica como saída manual e não confere o CI. Alternativa descartada: detectar mudança no front, que exige comparar com o último commit publicado. |
+| **Consequências** | Um build e uma publicação a mais quando o front não mudou; o front passa a esperar o CI inteiro; sem CI verde não há publicação automática. Complementa a DEC-55 e a DEC-61. |
+| **Referência** | `00_docs/backlog-auto/pages-condicionado-ci.md` |
