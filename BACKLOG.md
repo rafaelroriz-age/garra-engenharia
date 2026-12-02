@@ -3443,7 +3443,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 ```
 
 ### GT178 · Analisar as sugestões do cliente contra o sistema e propor as próximas tarefas
-- **Status:** doing
+- **Status:** done
 - **Origem:** cliente-sugestoes-analise
 - **Papel:** analista
 - **Depende:** —
