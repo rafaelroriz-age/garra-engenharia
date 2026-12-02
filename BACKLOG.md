@@ -3413,7 +3413,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 ```
 
 ### GT177 · Formulário de Contrato com seletores de responsáveis, contratante e dados do contrato
-- **Status:** doing
+- **Status:** blocked
 - **Origem:** cliente-sugestoes-cadastro-contrato
 - **Papel:** frontend
 - **Depende:** GT175, GT176
