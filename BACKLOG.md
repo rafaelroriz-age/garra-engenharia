@@ -3348,7 +3348,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 Tarefas com prefixo **G** (GTxxx) vêm das sugestões do cliente (Garra) em `00_docs/cliente_sugestoes/`.
 
 ### GT175 · Campos novos de local do serviço, contrato e contratante no backend
-- **Status:** doing
+- **Status:** done
 - **Origem:** cliente-sugestoes-cadastro-backend
 - **Papel:** backend
 - **Depende:** —
