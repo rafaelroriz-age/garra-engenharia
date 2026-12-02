@@ -3384,7 +3384,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 ```
 
 ### GT176 · Formulário de Edificação com sistema construtivo em lista e dados do local do serviço
-- **Status:** doing
+- **Status:** done
 - **Origem:** cliente-sugestoes-cadastro-edificacao
 - **Papel:** frontend
 - **Depende:** GT175
@@ -3474,7 +3474,7 @@ Escreva em português do Brasil. Só altere 00_docs/cliente_sugestoes/analise-la
 Tarefas propostas em `00_docs/cliente_sugestoes/analise-lacunas.md` §4 (itens que não dependem de aditivo nem de decisão da Garra).
 
 ### GT179 · GUT inteiro de 1 a 5 e pontuação GUT calculada na API
-- **Status:** done
+- **Status:** blocked
 - **Origem:** cliente-sugestoes-GT179
 - **Papel:** backend
 - **Depende:** —
@@ -3532,7 +3532,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT181 · Trilha de auditoria das gravações da API
-- **Status:** blocked
+- **Status:** doing
 - **Origem:** cliente-sugestoes-GT181
 - **Papel:** backend
 - **Depende:** —
@@ -3562,7 +3562,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT182 · Exportação completa em ZIP (JSON + arquivos)
-- **Status:** done
+- **Status:** doing
 - **Origem:** cliente-sugestoes-GT182
 - **Papel:** backend
 - **Depende:** —
@@ -3592,7 +3592,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT183 · Tokens de acesso pessoais com escopo de leitura, revogáveis
-- **Status:** done
+- **Status:** doing
 - **Origem:** cliente-sugestoes-GT183
 - **Papel:** backend
 - **Depende:** —
@@ -3651,7 +3651,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT185 · Contrato OpenAPI versionado no repositório, com teste de deriva
-- **Status:** done
+- **Status:** doing
 - **Origem:** cliente-sugestoes-GT185
 - **Papel:** backend
 - **Depende:** —
