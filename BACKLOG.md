@@ -3321,7 +3321,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre commit, comandos e saídas em 0
 ```
 
 ### T174 · Teste que gera o PDF real do RFO com WeasyPrint em container
-- **Status:** doing
+- **Status:** done
 - **Origem:** status-0.18(jj)
 - **Papel:** backend
 - **Depende:** T172, T173
