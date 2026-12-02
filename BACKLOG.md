@@ -3384,7 +3384,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 ```
 
 ### GT176 · Formulário de Edificação com sistema construtivo em lista e dados do local do serviço
-- **Status:** doing
+- **Status:** done
 - **Origem:** cliente-sugestoes-cadastro-edificacao
 - **Papel:** frontend
 - **Depende:** GT175
