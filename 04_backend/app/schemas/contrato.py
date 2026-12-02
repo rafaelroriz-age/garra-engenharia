@@ -1,13 +1,19 @@
 """Schemas Pydantic v2 de `Contrato` (request/response), sem lógica de negócio."""
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, field_validator
 
 from app.models.tipo_servico import TipoServico
 from app.schemas.contrato_executor import ContratoExecutorRead
 from app.schemas.contrato_nbr import ContratoNbrRead
 from app.schemas.inspecao import InspecaoRead
+
+# GT175: `valor_contrato` é Numeric(14,2) no banco e sai como número (não string) no JSON.
+VALOR_CONTRATO_MAX = Decimal("999999999999.99")
+ValorContrato = Annotated[Decimal, PlainSerializer(float, return_type=float, when_used="json")]
 
 
 class ContratoBase(BaseModel):
@@ -25,6 +31,24 @@ class ContratoBase(BaseModel):
     art_fiscalizacao: str | None = None
     observacoes_gerais: str | None = None
     status: str
+    # GT175: data de assinatura e valor do contrato (opcionais).
+    data_assinatura: date | None = None
+    valor_contrato: ValorContrato | None = None
+
+    @field_validator("valor_contrato")
+    @classmethod
+    def _validar_valor_contrato(cls, valor: Decimal | None) -> Decimal | None:
+        if valor is None:
+            return None
+        if not valor.is_finite():
+            raise ValueError("Informe um valor numérico.")
+        if valor < 0:
+            raise ValueError("O valor do contrato não pode ser negativo.")
+        if valor > VALOR_CONTRATO_MAX:
+            raise ValueError("O valor do contrato excede o máximo de 999.999.999.999,99.")
+        if valor != valor.quantize(Decimal("0.01")):
+            raise ValueError("O valor do contrato aceita no máximo 2 casas decimais.")
+        return valor
 
 
 class ContratoCreate(ContratoBase):

@@ -60,7 +60,19 @@ async def create(db: AsyncSession, dados: EdificacaoCreate) -> Edificacao:
 
 
 # DEC-59: `cidade`/`uf` ausentes no corpo do PUT são preservados; enviados (inclusive `null`) são gravados.
-CAMPOS_PRESERVAVEIS_AUSENTES = ("cidade", "uf")
+# GT175: o mesmo vale para os campos do local do serviço, que clientes antigos não enviam.
+CAMPOS_PRESERVAVEIS_AUSENTES = (
+    "cidade",
+    "uf",
+    "bairro",
+    "ano_construcao",
+    "numero_pavimentos",
+    "numero_unidades",
+    "area_terreno_m2",
+    "contato_local_nome",
+    "contato_local_telefone",
+    "orientacoes_acesso",
+)
 
 
 async def update(db: AsyncSession, edificacao: Edificacao, dados: EdificacaoUpdate) -> Edificacao:
