@@ -3467,3 +3467,293 @@ Passos:
 
 Escreva em português do Brasil. Só altere 00_docs/cliente_sugestoes/analise-lacunas.md: não altere código, testes, os dois documentos do cliente nem 00_docs/projeto/. Não invente regra técnica, norma ou texto-padrão de laudo. Siga a "Regra de pronto" do BACKLOG.md. Commit: `docs(cliente): análise de lacunas das sugestões do cliente (GT178)` com rodapé `Refs GT178`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
 ```
+
+
+## Bloco U — Sugestões do cliente: lacunas apontadas na análise GT178
+
+Tarefas propostas em `00_docs/cliente_sugestoes/analise-lacunas.md` §4 (itens que não dependem de aditivo nem de decisão da Garra).
+
+### GT179 · GUT inteiro de 1 a 5 e pontuação GUT calculada na API
+- **Status:** todo
+- **Origem:** cliente-sugestoes-GT179
+- **Papel:** backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/app/schemas/ocorrencia.py, 04_backend/app/services/ocorrencia_service.py, 04_backend/tests/test_ocorrencias_gut.py, 00_docs/backlog-auto/GT179-gut-inteiro-pontuacao.md
+- **Doc:** 00_docs/backlog-auto/GT179-gut-inteiro-pontuacao.md
+- **Pronto:** Criar ou atualizar ocorrência com G, U ou T fora de 1..5 ou não inteiro dá 422 com mensagem em português; `OcorrenciaRead` expõe `pontuacao_gut` (G×U×T, ou null se faltar nota) calculada pelo servidor e não aceita na entrada; teste novo cobre faixa, não inteiro, null e cálculo; testes de ocorrências, `test_ltip_pipeline.py` e `ruff check .` verdes, ou o Doc diz o que não rodou.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: backend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: o cliente (00_docs/cliente_sugestoes/AGENTS_CLIENTE.md §6 e §7; análise em 00_docs/cliente_sugestoes/analise-lacunas.md, A-50 e A-56) pede Gravidade, Urgência e Tendência inteiras de 1 a 5 e pontuação GUT = G × U × T calculada pelo sistema. Hoje `gut_gravidade`, `gut_urgencia` e `gut_tendencia` são float sem faixa (app/models/ocorrencia.py:56-58, app/schemas/ocorrencia.py:25-27) e a pontuação só é calculada no pipeline do LTIP (app/services/report_generator/ltip_pipeline.py:124-129, DEC-33).
+
+Passos:
+1. Antes de mudar, consulte no banco de teste se há ocorrências com G/U/T fora de 1..5 ou com parte decimal e registre a contagem no Doc. Não altere dados existentes nem a coluna (sem migration): a regra vale na entrada da API.
+2. Nos schemas de criação e atualização, aceite só valores inteiros de 1 a 5 (ou null); 2.0 pode ser aceito como 2, 2.5 não. Mensagem em português, no padrão de erro atual (RFC 7807, DEC-11).
+3. Acrescente `pontuacao_gut` (int | None) só na leitura, calculada a partir das três notas; a entrada não aceita esse campo. Use a mesma regra em ltip_pipeline.py se puder reaproveitar sem mudar a saída dos relatórios.
+4. Não mude a prioridade derivada do CMM (RN-04) nem a ordenação das ocorrências: isso depende de decisão da Garra (pergunta 9 da análise).
+
+Teste novo em 04_backend/tests/test_ocorrencias_gut.py, no padrão de tests/test_ocorrencias_regras.py (marcador único por execução, limpeza só do que criar).
+
+Ambiente: PostgreSQL de 05_infra/docker-compose.yml (localhost:5433), banco garra_engenharia_test, `alembic upgrade head` antes, LEGENDA_IA_PROVEDOR=fake, sem exportar o .env inteiro. A partir de 04_backend, um arquivo por vez: o teste novo, test_ocorrencias_regras.py, test_ocorrencias_prioridade.py, test_ocorrencias_dashboard.py, test_ltip_pipeline.py; depois `ruff check .`. Um processo pesado por vez.
+
+Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Doc. Não edite 00_docs/projeto/ nem o BACKLOG.md. Commit: `feat(backend): GUT inteiro de 1 a 5 e pontuação na API (GT179)` com rodapé `Refs GT179`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### GT180 · Hash SHA-256 do PDF e do DOCX emitidos
+- **Status:** todo
+- **Origem:** cliente-sugestoes-GT180
+- **Papel:** backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/app/models/relatorio.py, 04_backend/app/schemas/relatorio.py, 04_backend/app/services/relatorio_service.py, 04_backend/app/api/v1/relatorios.py, 04_backend/alembic/versions, 04_backend/tests/test_relatorio_hash.py, 00_docs/backlog-auto/GT180-relatorio-hash.md
+- **Doc:** 00_docs/backlog-auto/GT180-relatorio-hash.md
+- **Pronto:** Migration nova (com downgrade) cria `pdf_sha256` e `docx_sha256` anuláveis em `relatorios`; a emissão grava o SHA-256 dos bytes enviados ao storage; a listagem de versões e o portal mostram o hash; teste novo confere que o hash bate com o arquivo baixado; testes de relatórios e `ruff check .` verdes, ou o Doc diz o que não rodou.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: backend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: o cliente pede que o relatório emitido guarde DOCX e PDF com hash (00_docs/cliente_sugestoes/AGENTS_CLIENTE.md §7; análise A-40 em 00_docs/cliente_sugestoes/analise-lacunas.md). Hoje `Relatorio` (app/models/relatorio.py) guarda `pdf_key` e `docx_key`, sem hash. A emissão está em app/services/relatorio_service.py (função que cria o `Relatorio` com `STATUS_EMITIDO`, por volta da linha 430-455).
+
+Passos:
+1. Migration Alembic nova, encadeada ao head único, com `pdf_sha256` e `docx_sha256` (String(64), anuláveis) e `downgrade()` que remove só elas. Sem backfill de relatórios antigos.
+2. Na emissão, calcule o SHA-256 (hashlib) dos mesmos bytes enviados ao storage e grave nas colunas.
+3. Exponha os dois campos em `RelatorioVersaoRead` (GET /api/v1/inspecoes/{id}/relatorios) e nas versões do portal (app/api/v1/portal.py), sem mudar os campos existentes.
+4. Não mude o fluxo de status nem bloqueie edição: isso depende de decisão da Garra (pergunta 7 da análise).
+
+Teste novo em 04_backend/tests/test_relatorio_hash.py, no padrão de tests/test_relatorios_emissao_generica.py: emitir, conferir 64 caracteres hexadecimais e que o hash bate com o conteúdo lido do storage; relatório antigo sem hash aparece com null.
+
+Ambiente: PostgreSQL de 05_infra/docker-compose.yml (localhost:5433), banco garra_engenharia_test, `alembic upgrade head` antes e confira `alembic downgrade -1` + `alembic upgrade head` no banco de teste. LEGENDA_IA_PROVEDOR=fake, sem exportar o .env inteiro. A partir de 04_backend, um arquivo por vez: o teste novo, test_relatorios_emissao_generica.py, test_relatorios_rfo_api.py, test_portal_versoes_relatorio.py, test_relatorio_unicidade.py; depois `ruff check .`.
+
+Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Doc. Não edite 00_docs/projeto/ nem o BACKLOG.md. Commit: `feat(backend): hash SHA-256 dos arquivos emitidos (GT180)` com rodapé `Refs GT180`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### GT181 · Trilha de auditoria das gravações da API
+- **Status:** todo
+- **Origem:** cliente-sugestoes-GT181
+- **Papel:** backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** alta
+- **Toca:** 04_backend/app/models/evento_auditoria.py, 04_backend/app/models/__init__.py, 04_backend/app/services/auditoria_service.py, 04_backend/app/services/ocorrencia_service.py, 04_backend/app/services/foto_service.py, 04_backend/app/services/visita_service.py, 04_backend/app/services/contrato_service.py, 04_backend/app/services/edificacao_service.py, 04_backend/app/services/relatorio_service.py, 04_backend/alembic/versions, 04_backend/tests/test_auditoria.py, 00_docs/backlog-auto/GT181-trilha-auditoria.md
+- **Doc:** 00_docs/backlog-auto/GT181-trilha-auditoria.md
+- **Pronto:** Migration nova (com downgrade) cria a tabela de eventos; criar, alterar e excluir edificação, contrato, visita, ocorrência e foto, aprovar legenda e emitir relatório gravam usuário, data e hora, entidade, id, ação, campos alterados com valor anterior e novo e origem (`web`); o evento é gravado na mesma transação; teste novo cobre cada ação; testes tocados e `ruff check .` verdes, ou o Doc diz o que não rodou.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: backend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: o contrato revisado (01_output-context/Contrato_Revisado_Garra_Software.md, cláusula 8.3) e o cliente (00_docs/cliente_sugestoes/AGENTS_CLIENTE.md §11; Especificacao_Integracao_Claude.md §5) pedem log de quem criou, editou, aprovou e emitiu, com valor anterior e novo. Hoje só há autoria pontual (`criado_por_id`, `aprovado_por_id`, `prioridade_ajustada_por_id`). Análise: A-96 em 00_docs/cliente_sugestoes/analise-lacunas.md.
+
+Passos:
+1. Modelo `EventoAuditoria` (tabela `eventos_auditoria`): id, `usuario_id` (FK anulável), `ocorrido_em` (timestamptz, default now), `entidade` (String), `entidade_id` (UUID), `acao` (criar|alterar|excluir|aprovar|emitir), `alteracoes` (JSONB: {campo: [anterior, novo]}), `origem` (String, default "web"). Índices por (entidade, entidade_id) e por `ocorrido_em`. Migration com downgrade.
+2. `app/services/auditoria_service.py` com uma função que registra o evento na sessão da transação corrente (sem commit próprio) e calcula o diff de campos simples. Não grave conteúdo binário nem `senha_hash`; para textos longos, grave o texto inteiro (é a prova).
+3. Chame o serviço nos pontos de escrita dos services listados no Toca: edificação, contrato, visita, ocorrência, foto (inclusive aprovação de legenda IA) e emissão de relatório. Se algum ponto de escrita estiver fora do Toca (por exemplo um repositório), registre o motivo no Doc.
+4. Sem rota de leitura nesta tarefa (a tela fica para depois); registre a proposta no Doc.
+5. Não altere a regra de negócio de nenhum service, só acrescente o registro.
+
+Teste novo em 04_backend/tests/test_auditoria.py: para cada ação, conferir o evento com usuário, entidade, ação e diff; erro de validação não grava evento.
+
+Ambiente: PostgreSQL de 05_infra/docker-compose.yml (localhost:5433), banco garra_engenharia_test, `alembic upgrade head` antes e `alembic downgrade -1` + `upgrade head` no banco de teste. LEGENDA_IA_PROVEDOR=fake, sem exportar o .env inteiro. A partir de 04_backend, um arquivo por vez: o teste novo, test_edificacoes.py, test_contratos.py, test_visitas.py, test_ocorrencias_regras.py, test_fotos.py, test_legenda_ia_aprovacao.py, test_relatorios_emissao_generica.py; depois `ruff check .`. Um processo pesado por vez.
+
+Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Doc. Não edite 00_docs/projeto/ nem o BACKLOG.md. Commit: `feat(backend): trilha de auditoria das gravações (GT181)` com rodapé `Refs GT181`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### GT182 · Exportação completa em ZIP (JSON + arquivos)
+- **Status:** todo
+- **Origem:** cliente-sugestoes-GT182
+- **Papel:** backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** alta
+- **Toca:** 04_backend/app/api/v1/exportacao.py, 04_backend/app/services/exportacao_service.py, 04_backend/app/main.py, 04_backend/app/data/exportacao.schema.json, 04_backend/tests/test_exportacao.py, 00_docs/backlog-auto/GT182-exportacao-completa.md
+- **Doc:** 00_docs/backlog-auto/GT182-exportacao-completa.md
+- **Pronto:** `GET /api/v1/exportacao` (só auditor) devolve ZIP com JSON por entidade, esquema JSON documentado, fotos e arquivos de relatório organizados por edificação/contrato/inspeção; cliente e auxiliar recebem 403; teste novo valida o JSON contra o esquema e confere que os bytes das fotos no ZIP são iguais aos do storage; `ruff check .` verde, ou o Doc diz o que não rodou.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: backend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: a cláusula 5.5 do contrato revisado (01_output-context/Contrato_Revisado_Garra_Software.md) e o cliente (00_docs/cliente_sugestoes/Especificacao_Integracao_Claude.md §2.7 e §8; AGENTS_CLIENTE.md §3.6) pedem exportação integral em formato aberto. Não há rota de exportação hoje. Análise: A-13, I-08 e I-22 em 00_docs/cliente_sugestoes/analise-lacunas.md.
+
+Passos:
+1. `app/services/exportacao_service.py`: monta um ZIP em arquivo temporário (não em memória) com `dados/<entidade>.json` para edificações, contratos (com executores e NBRs), responsáveis, inspeções, visitas (mão de obra e medições), ocorrências, fotos (metadados), relatórios (versões) e conteúdo narrativo; `arquivos/fotos/<edificacao>/<contrato>/<inspecao>/<foto_id>.<ext>`; `arquivos/relatorios/...` com PDF e DOCX emitidos; `LEIAME.txt` explicando a estrutura. Exclua `senha_hash`, tokens e segredos. Datas em ISO 8601, UUID como texto.
+2. Esquema JSON documentado em `app/data/exportacao.schema.json` (Draft 2020-12), incluído também no ZIP.
+3. Rota `GET /api/v1/exportacao` com `require_auditor`, resposta `application/zip` em streaming e nome com data. Registre o router em app/main.py.
+4. As fotos exportadas são as armazenadas hoje (já recodificadas, DEC-39). Escreva isso no LEIAME e no Doc: a exportação do "original" depende da pergunta 5 da análise.
+5. Arquivo ausente no storage não derruba a exportação: vai para `faltantes.json`.
+
+Teste novo em 04_backend/tests/test_exportacao.py: cria dados com marcador único, exporta, abre o ZIP, valida cada JSON contra o esquema (jsonschema, se já for dependência; senão, verificação de chaves e registre no Doc), compara bytes de uma foto com o storage, confere 403 para auxiliar e cliente.
+
+Ambiente: PostgreSQL de 05_infra/docker-compose.yml (localhost:5433), banco garra_engenharia_test, storage local de teste, LEGENDA_IA_PROVEDOR=fake, sem exportar o .env inteiro. A partir de 04_backend: o teste novo, depois `ruff check .`. Dependência nova só se indispensável, e registrada no Doc.
+
+Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Doc. Não edite 00_docs/projeto/ nem o BACKLOG.md. Commit: `feat(backend): exportação completa em ZIP (GT182)` com rodapé `Refs GT182`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### GT183 · Tokens de acesso pessoais com escopo de leitura, revogáveis
+- **Status:** todo
+- **Origem:** cliente-sugestoes-GT183
+- **Papel:** backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** alta
+- **Toca:** 04_backend/app/models/token_acesso.py, 04_backend/app/models/__init__.py, 04_backend/app/schemas/token_acesso.py, 04_backend/app/api/v1/tokens.py, 04_backend/app/api/deps.py, 04_backend/app/main.py, 04_backend/alembic/versions, 04_backend/tests/test_tokens_acesso.py, 00_docs/backlog-auto/GT183-tokens-pessoais.md
+- **Doc:** 00_docs/backlog-auto/GT183-tokens-pessoais.md
+- **Pronto:** Migration nova (com downgrade) cria `tokens_acesso` guardando só o hash; auditor cria token (valor mostrado uma vez), lista e revoga tokens de qualquer usuário; requisição com token válido de escopo `leitura` passa nos GET que o usuário já acessaria e recebe 403 em qualquer escrita; token revogado ou expirado recebe 401; o token herda o perfil do dono; teste novo cobre esses casos; testes de auth e RBAC e `ruff check .` verdes, ou o Doc diz o que não rodou.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: backend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: Especificacao_Integracao_Claude.md §2.3 e §8 (em 00_docs/cliente_sugestoes/) pede tokens pessoais com escopo, revogáveis pelo Administrador, e 401 para token revogado. Hoje `get_current_user` (app/api/deps.py) aceita só o JWT de login. Análise: I-04 e I-20 em 00_docs/cliente_sugestoes/analise-lacunas.md. O escopo `escrita-rascunho` depende do fluxo de status (pergunta 7 da análise): implemente só `leitura` e deixe o campo `escopo` pronto para outros valores.
+
+Passos:
+1. Modelo `TokenAcesso`: id, `usuario_id` (FK), `nome` (rótulo), `prefixo` (8 caracteres visíveis), `hash` (SHA-256 do segredo; nunca guarde o segredo), `escopo` (enum fechado, hoje só `leitura`), `criado_em`, `expira_em` (anulável), `revogado_em`, `ultimo_uso_em`. Migration com downgrade.
+2. Formato `garra_pat_<prefixo>_<segredo>` com `secrets.token_urlsafe(32)`; comparação em tempo constante.
+3. Rotas em app/api/v1/tokens.py (prefixo /api/v1/tokens), todas com `require_auditor`: POST cria para um `usuario_id` (devolve o segredo uma única vez), GET lista sem segredo, POST /{id}/revogar. Registre em app/main.py.
+4. Em deps.py, se o Bearer começar com `garra_pat_`, resolva pelo token: inválido, revogado ou expirado = 401; usuário inativo = 401; escopo `leitura` em método diferente de GET/HEAD = 403 com mensagem em português. O resto do RBAC (`require_role`) continua igual: o token herda o perfil do dono. JWT de login segue como antes.
+5. Atualize ou crie .env.example só se criar variável nova.
+
+Teste novo em 04_backend/tests/test_tokens_acesso.py: criar, usar em GET, recusar POST/PUT/DELETE com 403, revogar e receber 401, expirado 401, auxiliar não cria token (403), cliente com token só acessa /portal.
+
+Ambiente: PostgreSQL de 05_infra/docker-compose.yml (localhost:5433), banco garra_engenharia_test, `alembic upgrade head` antes e `downgrade -1` + `upgrade head` no banco de teste. LEGENDA_IA_PROVEDOR=fake, sem exportar o .env inteiro. A partir de 04_backend, um arquivo por vez: o teste novo, test_auth.py, test_seguranca.py, test_rbac_auxiliar.py, test_rbac_portal.py; depois `ruff check .`.
+
+Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Doc. Não edite 00_docs/projeto/ nem o BACKLOG.md; nunca commite tokens. Commit: `feat(backend): tokens de acesso pessoais de leitura (GT183)` com rodapé `Refs GT183`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### GT184 · Limite de requisições por usuário e por token
+- **Status:** todo
+- **Origem:** cliente-sugestoes-GT184
+- **Papel:** backend
+- **Depende:** GT183
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/app/core/rate_limit.py, 04_backend/app/core/config.py, 04_backend/app/api/deps.py, 04_backend/.env.example, 04_backend/tests/test_rate_limit_api.py, 00_docs/backlog-auto/GT184-rate-limit-api.md
+- **Doc:** 00_docs/backlog-auto/GT184-rate-limit-api.md
+- **Pronto:** Requisições autenticadas acima do limite por janela (configurável por variável de ambiente, documentada no .env.example) recebem 429 no formato de erro atual, com `Retry-After` e mensagem em português; o contador é por token pessoal quando houver, senão por usuário; limite de login e de legenda IA seguem iguais; teste novo cobre 429, `Retry-After` e contadores separados; testes de auth e `ruff check .` verdes, ou o Doc diz o que não rodou.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: backend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: Especificacao_Integracao_Claude.md §2.9 (00_docs/cliente_sugestoes/) pede limite de requisições por token. Hoje só há limite de login (app/core/rate_limit.py, DEC-24, em memória) e da legenda IA (app/services/legenda_ia/limites.py, DEC-42). O GT183 criou tokens pessoais (leia 00_docs/backlog-auto/GT183-tokens-pessoais.md). Análise: I-10 em 00_docs/cliente_sugestoes/analise-lacunas.md.
+
+Passos:
+1. Em app/core/rate_limit.py, acrescente um limitador de janela deslizante em memória, separado do de login, no mesmo estilo (lock, limpeza de expirados). Chave: `token:<id>` para token pessoal, `usuario:<id>` para JWT.
+2. Variáveis `API_RATE_LIMIT_REQUISICOES` e `API_RATE_LIMIT_JANELA_SEGUNDOS` em app/core/config.py (valores padrão folgados para a interface, ex. 600 por 60 s; registre a escolha no Doc como proposta) e no 04_backend/.env.example. `API_RATE_LIMIT_REQUISICOES=0` desliga.
+3. Aplique na dependência de usuário autenticado (app/api/deps.py), depois de resolver o usuário; 429 com `Retry-After`, no formato RFC 7807 já usado (DEC-11).
+4. Registre no Doc a limitação de vários workers (mesmo texto de rate_limit.py) e que a migração para Redis fica para depois.
+
+Teste novo em 04_backend/tests/test_rate_limit_api.py com limite baixo via settings/monkeypatch: 429 e `Retry-After`, usuários diferentes não se afetam, token e JWT do mesmo usuário contam separados, limite 0 desliga.
+
+Ambiente: PostgreSQL de 05_infra/docker-compose.yml (localhost:5433), banco garra_engenharia_test, LEGENDA_IA_PROVEDOR=fake, sem exportar o .env inteiro. A partir de 04_backend, um arquivo por vez: o teste novo, test_auth.py, test_seguranca.py, test_tokens_acesso.py; depois `ruff check .`.
+
+Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Doc. Não edite 00_docs/projeto/ nem o BACKLOG.md. Commit: `feat(backend): limite de requisições por usuário e token (GT184)` com rodapé `Refs GT184`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### GT185 · Contrato OpenAPI versionado no repositório, com teste de deriva
+- **Status:** todo
+- **Origem:** cliente-sugestoes-GT185
+- **Papel:** backend
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/app/scripts/exportar_openapi.py, 04_backend/openapi/openapi.json, 04_backend/tests/test_openapi_versionado.py, 04_backend/README.md, 00_docs/backlog-auto/GT185-openapi-versionado.md
+- **Doc:** 00_docs/backlog-auto/GT185-openapi-versionado.md
+- **Pronto:** `python -m app.scripts.exportar_openapi` grava `04_backend/openapi/openapi.json` (OpenAPI 3, chaves ordenadas, sem dados de ambiente); o arquivo é versionado; teste novo falha quando o arquivo diverge do gerado pela aplicação e diz o comando para atualizar; `/docs` continua desligado fora de desenvolvimento; teste e `ruff check .` verdes, ou o Doc diz o que não rodou.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: backend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: Especificacao_Integracao_Claude.md §2.1 (00_docs/cliente_sugestoes/) pede o contrato OpenAPI 3 versionado no repositório. Hoje o FastAPI gera o esquema, mas `/docs` e `/openapi.json` só existem em desenvolvimento (app/main.py:63-70) e nenhum arquivo é versionado. Publicar `/docs` em homologação depende de decisão (pergunta 12 da análise): não mude main.py. Análise: I-02 em 00_docs/cliente_sugestoes/analise-lacunas.md.
+
+Passos:
+1. Script app/scripts/exportar_openapi.py que importa `app.main.app`, chama `app.openapi()` e grava 04_backend/openapi/openapi.json com `indent=2`, `sort_keys=True`, `ensure_ascii=False` e quebra de linha final. Não dependa de banco nem de .env real (use as variáveis mínimas que os testes já usam; registre quais).
+2. Gere e versione o arquivo. Se a saída tiver algo que varia por ambiente (URL de servidor, versão de dependência), remova no script e explique no Doc.
+3. Teste novo tests/test_openapi_versionado.py: gera em memória e compara com o arquivo; ao divergir, falha com a mensagem "rode python -m app.scripts.exportar_openapi".
+4. Acrescente ao 04_backend/README.md uma linha sobre o comando.
+
+Validação a partir de 04_backend: o teste novo (não precisa de banco; se precisar, registre), depois `ruff check .`.
+
+Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Doc. Não edite 00_docs/projeto/ nem o BACKLOG.md. Commit: `feat(backend): contrato OpenAPI versionado (GT185)` com rodapé `Refs GT185`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### GT186 · Anexo II de componentes de terceiros e registro de dúvidas do cliente
+- **Status:** todo
+- **Origem:** cliente-sugestoes-GT186
+- **Papel:** analista
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** 00_docs/ANEXO_II_componentes.md, 00_docs/DUVIDAS.md, 00_docs/README.md, 00_docs/backlog-auto/GT186-anexo-ii-duvidas.md
+- **Doc:** 00_docs/backlog-auto/GT186-anexo-ii-duvidas.md
+- **Pronto:** `00_docs/ANEXO_II_componentes.md` lista toda dependência direta de 04_backend/requirements.txt e 03_frontend/package.json, as imagens Docker de 05_infra e os serviços externos (hospedagem, banco, IA), com nome, versão, licença, finalidade, custo e risco, e "não determinado" onde não der para conferir; `00_docs/DUVIDAS.md` traz as perguntas da §3 da análise com data, contexto, pergunta e opções; o índice 00_docs/README.md aponta os dois.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: analista.
+
+Contexto: o cliente pede o registro de dependências em ANEXO_II_componentes.md (nome, versão, licença, finalidade, custo, risco) e de dúvidas de domínio em DUVIDAS.md (00_docs/cliente_sugestoes/AGENTS_CLIENTE.md §3.9, §13.1, §13.6; Anexo II do contrato revisado em 01_output-context/Contrato_Revisado_Garra_Software.md). Pela DEC-09 a documentação fica em 00_docs/, não em /docs. Análise: A-16 e A-100 em 00_docs/cliente_sugestoes/analise-lacunas.md.
+
+Passos:
+1. 00_docs/ANEXO_II_componentes.md: uma tabela para backend (dependências diretas de 04_backend/requirements.txt), uma para frontend (dependencies e devDependencies de 03_frontend/package.json, versão do package-lock), uma para imagens Docker (FROM dos Dockerfiles e imagens de 05_infra/docker-compose*.yml) e uma para serviços externos citados em decisões (GitHub Pages, Render, Neon, DeepSeek, Cloudflare Tunnel; confira em 00_docs/projeto/decisoes.md). Licença: confira no pacote instalado (metadados do venv 04_backend/.venv ou node_modules/<pacote>/package.json); se não der, "não determinado". Custo: "gratuito" só para licenças livres sem serviço pago; para serviços, cite a decisão. Risco: só o que tiver evidência (ex.: licença copyleft, serviço fora do Brasil por decisão registrada).
+2. 00_docs/DUVIDAS.md: uma entrada por pergunta da §3 da análise (data 2026-12-02, contexto com IDs A-/I-/C-, pergunta, opções citadas pelo cliente ou pela decisão atual). Não responda nem invente opções técnicas novas.
+3. Acrescente os dois arquivos ao índice 00_docs/README.md, no formato que ele já usa.
+
+Não altere código, testes, 00_docs/projeto/ nem os documentos do cliente. Não invente licença, preço ou norma.
+
+Siga a "Regra de pronto" do BACKLOG.md: registre fontes e comandos usados no Doc. Commit: `docs: Anexo II de componentes e registro de dúvidas (GT186)` com rodapé `Refs GT186`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### GT187 · Contador de caracteres da legenda em todos os campos de legenda
+- **Status:** todo
+- **Origem:** cliente-sugestoes-GT187
+- **Papel:** frontend
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** baixa
+- **Toca:** 03_frontend/components/photo-annotation-editor.tsx, 03_frontend/components/foto-upload.tsx, 03_frontend/components/legenda-contador.tsx, 00_docs/backlog-auto/GT187-contador-legenda.md
+- **Doc:** 00_docs/backlog-auto/GT187-contador-legenda.md
+- **Pronto:** Todo campo onde se digita legenda de foto mostra "N/500 caracteres" atualizado a cada tecla, com destaque ao chegar a 90% e ao limite, usando `LEGENDA_MAX_LENGTH`; o painel de IA usa o mesmo componente; `npm run lint` e `npm run build` verdes; o Doc registra o resultado.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: frontend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: o cliente pede contador visível no limite de caracteres da legenda (00_docs/cliente_sugestoes/AGENTS_CLIENTE.md §7). O teto é 500 (`LEGENDA_MAX_LENGTH` em 03_frontend/lib/types.ts:248, espelho de 04_backend/app/schemas/foto.py:90). O contador só existe no painel de IA (03_frontend/components/legenda-ia-painel.tsx:407); o editor de anotação (photo-annotation-editor.tsx:516-521) não mostra. Limite por tipo de relatório depende de decisão (pergunta 15 da análise): mantenha o teto global. Análise: A-60 em 00_docs/cliente_sugestoes/analise-lacunas.md.
+
+Passos:
+1. Crie 03_frontend/components/legenda-contador.tsx: recebe `atual` e `maximo`, mostra "N/MAX caracteres", `aria-live="polite"`, cor de alerta (token existente) a partir de 90% e de erro no limite.
+2. Use o componente no editor de anotação, em todo campo de legenda de foto-upload.tsx (procure Textarea/Input de legenda) e no painel de IA, no lugar do texto atual.
+3. Não mude regras nem o teto; mantenha `maxLength`.
+
+Validação: em 03_frontend, `npm run lint` e depois `npm run build`, um de cada vez.
+
+Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Doc. Não edite 00_docs/projeto/ nem o BACKLOG.md. Commit: `feat(frontend): contador de caracteres nas legendas (GT187)` com rodapé `Refs GT187`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### GT188 · Editor de anotação: linha, marca-texto, recorte, cor branca, refazer e atalhos
+- **Status:** todo
+- **Origem:** cliente-sugestoes-GT188
+- **Papel:** frontend
+- **Depende:** GT187
+- **Ambiente:** offline
+- **Dificuldade:** alta
+- **Toca:** 03_frontend/components/photo-annotation-editor.tsx, 03_frontend/e2e/anotacao-editor-reabrir.spec.ts, 00_docs/backlog-auto/GT188-editor-ferramentas.md
+- **Doc:** 00_docs/backlog-auto/GT188-editor-ferramentas.md
+- **Pronto:** A barra do editor tem, com ícone, dica e atalho: recorte (C, com opção de travar 4:3), caneta (P), linha reta (L, Shift trava 0/45/90°), seta (A, Shift trava), retângulo (R), marca-texto (H, ~40% de opacidade), texto (T), cores 1 a 6 (vermelho padrão, amarelo, azul, verde, preto, branco), desfazer (Ctrl+Z, inclusive o recorte) e refazer (Ctrl+Y / Ctrl+Shift+Z), Salvar (Enter) e Cancelar (Esc); elipse continua disponível; o arquivo salvo continua sendo a imagem achatada (DEC-19); `npm run lint` e `npm run build` verdes; o Doc registra o resultado (e o E2E, se rodou).
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: frontend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: o cliente descreve o editor rápido de anotações (00_docs/cliente_sugestoes/AGENTS_CLIENTE.md §9.1). O editor atual (03_frontend/components/photo-annotation-editor.tsx, Fabric.js, DEC-19) tem seta, retângulo, elipse, texto, traço livre, 5 cores e desfazer. Faltam recorte, linha reta, marca-texto, cor branca, refazer e atalhos. Análise: A-78 a A-80 em 00_docs/cliente_sugestoes/analise-lacunas.md. A camada não destrutiva em JSON, espessura em 3 níveis e mover/apagar marcação dependem de decisão (perguntas 5 e 6): NÃO implemente; o salvamento continua achatando a imagem como hoje. O GT187 já mexeu neste arquivo (contador de legenda): preserve.
+
+Passos:
+1. Ferramentas novas: `line` (linha reta; Shift trava em 0°, 45° e 90°), `highlighter` (traço largo, opacidade ~0,4, sem cobrir o fundo), `crop` (retângulo com alças; proporção livre e opção de travar 4:3; ao confirmar, recorta a área visível antes de achatar). A seta também trava com Shift.
+2. Paleta fixa na ordem vermelho (padrão), amarelo, azul, verde, preto, branco; teclas 1 a 6; a cor vale para caneta, linha, seta, retângulo, marca-texto e texto. Mantenha a elipse.
+3. Histórico de ações com desfazer (Ctrl+Z) e refazer (Ctrl+Y e Ctrl+Shift+Z), sem limite na sessão, incluindo o recorte.
+4. Atalhos de ferramenta (C, P, L, A, R, H, T), Enter salva, Esc cancela; ignore atalhos enquanto o foco estiver num campo de texto (legenda ou caixa de texto do Fabric em edição). Dica (title/aria-label) com o atalho em cada botão.
+5. Uma barra única, sem menus nem painéis; visual com os componentes e tokens existentes.
+6. Ajuste 03_frontend/e2e/anotacao-editor-reabrir.spec.ts se ele depende da barra atual e acrescente nele um caso com o fluxo abrir, marcar com linha e marca-texto, desfazer, refazer, salvar.
+
+Validação: em 03_frontend, `npm run lint` e depois `npm run build`, um de cada vez. Se backend e banco de 05_infra estiverem no ar, rode só `npx playwright test e2e/anotacao-editor-reabrir.spec.ts`; se não, registre que não rodou.
+
+Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Doc. Não edite 00_docs/projeto/ nem o BACKLOG.md. Commit: `feat(frontend): ferramentas e atalhos do editor de anotação (GT188)` com rodapé `Refs GT188`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
