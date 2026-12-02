@@ -338,6 +338,8 @@ pip install -r requirements.txt
 pytest
 ```
 
+Contrato OpenAPI versionado (GT185): `python -m app.scripts.exportar_openapi` (a partir de 04_backend) regenera `openapi/openapi.json`; `tests/test_openapi_versionado.py` falha se o arquivo divergir da aplicação.
+
 Os testes de `tests/test_models.py` exigem o PostgreSQL do `05_infra/docker-compose.yml` rodando (usam `JSONB`, específico do dialeto PostgreSQL) e a migration aplicada. Cada teste remove os registros que cria.
 
 > **Ambiente (T01, T02 e T04, 2026-11-04):** use Python 3.12 (o 3.14 não instala o Pillow fixado). `requirements.txt` fixa `pytest>=9.1.1,<10.0` com `pytest-asyncio>=1.4.1,<1.5`; o 0.23.x não coleta com pytest 9, então valide qualquer troca com `python -m pytest --collect-only -q` (139 testes). Lint: `ruff check .` (configuração em [ruff.toml](ruff.toml)) retorna 0 erros; o ruff não está no `requirements.txt` (`pip install ruff` ou `uvx ruff`). A suíte de integração exige PostgreSQL com `alembic upgrade head`. Ver [pytest-compat.md](../00_docs/backlog-auto/pytest-compat.md), [ruff.md](../00_docs/backlog-auto/ruff.md), R-11 e DEC-31.
