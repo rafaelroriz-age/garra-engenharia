@@ -23,6 +23,13 @@ async def _validar_referencias(db: AsyncSession, dados: ContratoCreatePayload | 
             type_suffix="edificacao-nao-encontrada",
         )
 
+    # GT175: contratante inexistente passava pela validação e só esbarrava na FK; agora é 404 como o fiscal.
+    if dados.contratante_id is not None and await db.get(Responsavel, dados.contratante_id) is None:
+        raise NotFoundError(
+            f"Contratante '{dados.contratante_id}' não encontrado.",
+            type_suffix="contratante-nao-encontrado",
+        )
+
     ids_responsaveis = {dados.fiscal_id}
     for executor in dados.executores:
         ids_responsaveis.add(executor.responsavel_legal_id)
