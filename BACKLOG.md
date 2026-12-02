@@ -3532,7 +3532,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT181 · Trilha de auditoria das gravações da API
-- **Status:** todo
+- **Status:** doing
 - **Origem:** cliente-sugestoes-GT181
 - **Papel:** backend
 - **Depende:** —
