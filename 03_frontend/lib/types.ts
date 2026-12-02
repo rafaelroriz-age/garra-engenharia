@@ -39,6 +39,15 @@ export interface Edificacao {
   sistema_construtivo?: string | null;
   descricao_pavimentos?: string | null;
   area_total_m2?: number | null;
+  /** GT175: dados do local do serviço (todos opcionais). */
+  bairro?: string | null;
+  ano_construcao?: number | null;
+  numero_pavimentos?: number | null;
+  numero_unidades?: number | null;
+  area_terreno_m2?: number | null;
+  contato_local_nome?: string | null;
+  contato_local_telefone?: string | null;
+  orientacoes_acesso?: string | null;
   documentos_tecnicos?: Record<string, unknown> | null;
   created_at: string;
 }
