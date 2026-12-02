@@ -3678,7 +3678,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT186 · Anexo II de componentes de terceiros e registro de dúvidas do cliente
-- **Status:** doing
+- **Status:** done
 - **Origem:** cliente-sugestoes-GT186
 - **Papel:** analista
 - **Depende:** —
