@@ -223,6 +223,8 @@ async def listar_relatorios(
             emitido_em=relatorio.emitido_em,
             tem_pdf=bool(relatorio.pdf_key),
             tem_docx=bool(relatorio.docx_key),
+            pdf_sha256=relatorio.pdf_sha256,
+            docx_sha256=relatorio.docx_sha256,
             vigente=_numero_versao(relatorio.versao)
             == maxima[(relatorio.inspecao_id, relatorio.tipo)],
             inspecao_id=relatorio.inspecao_id,
