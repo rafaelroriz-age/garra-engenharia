@@ -3474,7 +3474,7 @@ Escreva em português do Brasil. Só altere 00_docs/cliente_sugestoes/analise-la
 Tarefas propostas em `00_docs/cliente_sugestoes/analise-lacunas.md` §4 (itens que não dependem de aditivo nem de decisão da Garra).
 
 ### GT179 · GUT inteiro de 1 a 5 e pontuação GUT calculada na API
-- **Status:** todo
+- **Status:** doing
 - **Origem:** cliente-sugestoes-GT179
 - **Papel:** backend
 - **Depende:** —
@@ -3503,7 +3503,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT180 · Hash SHA-256 do PDF e do DOCX emitidos
-- **Status:** todo
+- **Status:** doing
 - **Origem:** cliente-sugestoes-GT180
 - **Papel:** backend
 - **Depende:** —
@@ -3562,7 +3562,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT182 · Exportação completa em ZIP (JSON + arquivos)
-- **Status:** todo
+- **Status:** doing
 - **Origem:** cliente-sugestoes-GT182
 - **Papel:** backend
 - **Depende:** —
@@ -3651,7 +3651,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT185 · Contrato OpenAPI versionado no repositório, com teste de deriva
-- **Status:** todo
+- **Status:** doing
 - **Origem:** cliente-sugestoes-GT185
 - **Papel:** backend
 - **Depende:** —
@@ -3678,7 +3678,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT186 · Anexo II de componentes de terceiros e registro de dúvidas do cliente
-- **Status:** todo
+- **Status:** doing
 - **Origem:** cliente-sugestoes-GT186
 - **Papel:** analista
 - **Depende:** —
@@ -3704,7 +3704,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fontes e comandos usados no Doc
 ```
 
 ### GT187 · Contador de caracteres da legenda em todos os campos de legenda
-- **Status:** todo
+- **Status:** doing
 - **Origem:** cliente-sugestoes-GT187
 - **Papel:** frontend
 - **Depende:** —
