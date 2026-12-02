@@ -328,6 +328,7 @@ last_updated: 2026-11-26
 | **Atualização (T167, 2026-11-26)** | O runner passou a esperar a memória voltar (`--esperar-memoria-s`) e a retomar de um relatório do mesmo commit (`--retomar`) ([T167](../backlog-auto/runner-suite-retomada.md), DEC-74 proposta). Teste do runner 26 passed; a espera com memória realmente baixa e a suíte completa **não** foram exercitadas; segue na T169 e na T170. |
 | **Atualização (T169, 2026-11-26)** | Rodada única sobre `014a3a0` **incompleta**: 62 de 87 arquivos no host, 705 passed, 0 failed, 8 skipped (WeasyPrint/GTK ausente no Windows), 25 não rodados; `ruff` limpo ([T169](../backlog-auto/suite-completa-host-lote-r.md)). Não somar com a T166: o código mudou entre as duas. 239 fotos em 12,16 s dentro da suíte (limite 30 s). Pendentes a repetição isolada com 1500 MB e o container de WeasyPrint (T170). Segue aberto. |
 | **Atualização (T170, 2026-11-26)** | Os 10 arquivos de WeasyPrint passaram em container sobre `ac0b7a0` (131 passed, 0 skipped), incluídos os 7 testes que o host pulava na T166 ([T170](../backlog-auto/suite-weasyprint-container.md)). Imagem de desenvolvimento não reconstruída; a do Render não foi testada. Nenhum teste chama o PDF real do RFO (`rfo_pipeline.gerar_pdf`), conforme busca da tarefa. A rodada completa no host segue pendente. Segue aberto. |
+| **Atualização (T174, 2026-12-02)** | Primeiro teste do PDF real do RFO ([T174](../backlog-auto/rfo-pdf-real-container.md)): em container 3 passed e 1 xfailed; no host 4 skipped. Sem conferência visual (HT-09). O xfail virou o R-36. |
 | **Probabilidade / Impacto** | Alta / Média |
 | **Mitigação** | Rodar a suíte completa em container com `bcrypt<4.1` e `pytest-asyncio` (`docker compose build backend`; uma tag por worktree); reexecutar os testes de endpoint de legenda IA; um teste manual com chave real antes de ligar `deepseek` fora de desenvolvimento. `ruff check .` ainda acusa 10 erros em `e5a1f0c2b7d4_*`, `test_fotos_storage_key_unico.py`, `test_portal_versoes_relatorio.py` e `test_relatorio_unicidade.py` (DEC-46 pede zero antes do CI bloquear) |
 | **Gatilho de escalada** | Deploy de legenda IA ou de emissão em produção sem a suíte completa verde |
@@ -493,3 +494,14 @@ last_updated: 2026-11-26
 | **Mitigação** | Acrescentar `libharfbuzz-subset0` ao `apt-get install` dos dois Dockerfiles, reconstruir, repetir os testes de WeasyPrint e conferir tamanho e fidelidade do PDF. Não aplicado; ainda sem tarefa. |
 | **Gatilho de escalada** | Rebuild que traga uma versão nova do WeasyPrint |
 | **Responsável** | Engenheiro DevOps |
+
+### R-36 — PDF do RFO não traz a descrição das ocorrências estruturadas
+
+| Campo | Valor |
+|---|---|
+| **Origem** | [T174](../backlog-auto/rfo-pdf-real-container.md) (2026-12-02) |
+| **Descrição** | `04_backend/templates/rfo/rfo_template.html.j2` só imprime `visita.observacoes_lista` em "Ocorrências / Não Conformidades"; não há laço sobre `ocorrencias` do contexto. A `descricao` das ocorrências cadastradas não chega ao PDF emitido. Registrado como xfail estrito em `04_backend/tests/test_rfo_pipeline_pdf.py` (não confirmado se o DOCX tem a mesma lacuna). |
+| **Probabilidade / Impacto** | Alta / Médio |
+| **Mitigação** | Decidir com o cliente (HT-09) se o layout prevê a seção; se sim, acrescentar ao template um laço sobre `ocorrencias` e remover o `xfail`; se não, trocar o xfail por teste que afirme a ausência. Não aplicado. |
+| **Gatilho de escalada** | Cliente reclamar de ocorrência ausente no RFO emitido |
+| **Responsável** | Engenheiro de Software |
