@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { LegendaContador } from "@/components/legenda-contador";
 import { ApiErrorAlert } from "@/components/api-error-alert";
 
 const NIVEL_CERTEZA_LABEL: Record<NivelCertezaIA, string> = {
@@ -404,7 +405,7 @@ export function LegendaIAPainel({ foto, onFotoAtualizada, gravandoNoCard = false
               disabled={ocupado}
             />
             <p id={`${idBase}-texto-ajuda`} className="text-xs text-muted-foreground">
-              {texto.length}/{LEGENDA_MAX_LENGTH} caracteres
+              <LegendaContador atual={texto.length} maximo={LEGENDA_MAX_LENGTH} />
               {geradaEm ? ` · sugestão gerada em ${geradaEm}` : ""}
               {foto.nivel_certeza_ia ? ` · nível de certeza: ${NIVEL_CERTEZA_LABEL[foto.nivel_certeza_ia]}` : ""}
             </p>

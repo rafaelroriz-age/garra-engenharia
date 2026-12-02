@@ -8,6 +8,7 @@ import { LEGENDA_MAX_LENGTH, type StatusValidacaoIA } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { LegendaContador } from "@/components/legenda-contador";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -518,7 +519,14 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
                 value={legendaTexto}
                 onChange={(event) => setLegendaTexto(event.target.value)}
                 maxLength={LEGENDA_MAX_LENGTH}
+                aria-describedby="anotacao-legenda-contador"
                 className="min-h-[60px] text-sm"
+              />
+              <LegendaContador
+                id="anotacao-legenda-contador"
+                atual={legendaTexto.length}
+                maximo={LEGENDA_MAX_LENGTH}
+                className="block text-right"
               />
               {aprovada && legendaAlterada ? (
                 <p role="status" className="text-xs text-destructive">

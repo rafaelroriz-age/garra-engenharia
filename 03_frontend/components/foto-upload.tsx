@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Clipboard, GripVertical, ImageUp, Loader2, PencilRuler, Sparkles, Trash2 } from "lucide-react";
 
 import { api, ApiError } from "@/lib/api-client";
-import type { Foto, FotoUploadResult, OrigemFoto } from "@/lib/types";
+import { LEGENDA_MAX_LENGTH, type Foto, type FotoUploadResult, type OrigemFoto } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LegendaContador } from "@/components/legenda-contador";
 import { ApiErrorAlert } from "@/components/api-error-alert";
 import { PhotoAnnotationEditor } from "@/components/photo-annotation-editor";
 import { LegendaIAPainel } from "@/components/legenda-ia-painel";
@@ -71,6 +72,8 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
   const [avisoLegenda, setAvisoLegenda] = useState<string | null>(null);
   // Fotos com edição de legenda do card em gravação: o painel de IA não aprova enquanto isso (R-30).
   const [gravandoLegenda, setGravandoLegenda] = useState<string[]>([]);
+  // Comprimento atual do campo de legenda do card, por foto (GT187: contador visível).
+  const [comprimentoLegenda, setComprimentoLegenda] = useState<Record<string, number>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
   const fotosRef = useRef(fotos);
   // Legenda por IA (BL-35, RF-15): só a equipe (auditor/auxiliar) gera e aprova, como no backend
@@ -435,13 +438,24 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
                     defaultValue={foto.legenda ?? ""}
                     placeholder="Legenda técnica"
                     className="h-7 text-xs"
+                    maxLength={LEGENDA_MAX_LENGTH}
                     disabled={bloquearEscrita}
-                    aria-describedby={aprovadaEditavel ? avisoEdicaoId : undefined}
+                    aria-describedby={`legenda-${foto.id}-contador${aprovadaEditavel ? ` ${avisoEdicaoId}` : ""}`}
+                    onChange={(event) => {
+                      const { value } = event.target;
+                      setComprimentoLegenda((atual) => ({ ...atual, [foto.id]: value.length }));
+                    }}
                     onBlur={(event) => {
                       if (event.target.value !== (foto.legenda ?? "")) {
                         void updateLegenda(foto, event.target.value);
                       }
                     }}
+                  />
+                  <LegendaContador
+                    id={`legenda-${foto.id}-contador`}
+                    atual={comprimentoLegenda[foto.id] ?? (foto.legenda ?? "").length}
+                    maximo={LEGENDA_MAX_LENGTH}
+                    className="block text-right text-[11px]"
                   />
                   {aprovadaEditavel ? (
                     <p id={avisoEdicaoId} className="text-[11px] text-muted-foreground">
