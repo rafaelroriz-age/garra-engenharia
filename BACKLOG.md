@@ -3730,7 +3730,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT188 · Editor de anotação: linha, marca-texto, recorte, cor branca, refazer e atalhos
-- **Status:** todo
+- **Status:** doing
 - **Origem:** cliente-sugestoes-GT188
 - **Papel:** frontend
 - **Depende:** GT187
