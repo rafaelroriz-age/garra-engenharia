@@ -987,6 +987,7 @@ last_updated: 2026-11-26
 | **Contexto** | Ordenar só por coluna não única repetia e omitia registros entre páginas (R-34): na listagem de contratos, 8 itens com 6 ids distintos. |
 | **Decisão proposta** | Toda listagem paginada termina o `order_by` em coluna única (`id`). |
 | **Consequências** | Sem migration nem mudança no contrato da API. |
+| **Atualização (T172, 2026-12-02)** | Auditoria das listagens restantes feita: 17 consultas (listagens não paginadas e dados de relatório) ganharam `id` no fim da ordenação; `Visita.seq_numero` dentro de uma inspeção fica como está (`UNIQUE(inspecao_id, seq_numero)`). Em relatórios, o desempate usa `str(id)` por causa de UUID. Regra ampliada: toda ordenação por coluna não única termina em `id`. Referência: `00_docs/backlog-auto/ordenacao-desempate-listas.md`. Testes parciais (54 passed; 13 arquivos e `ruff` por rodar). |
 | **Referência** | `00_docs/backlog-auto/paginacao-desempate.md` |
 
 ## DEC-76 — Evidência de suíte completa vem do CI ou de terminal fora do Claude Code (proposta de T169)

@@ -476,6 +476,7 @@ last_updated: 2026-11-26
 | **Descrição** | O filtro e o cadastro de contratos pedem `page_size=100`; o seletor do dashboard usa o padrão de 20. Edificações além do limite não podem ser escolhidas ([T159](../backlog-auto/snapshot-coleta-banco.md)). |
 | **Atualização (T165, 2026-11-26)** | **Resolvido no código, não publicado:** os três seletores e o coletor do snapshot leem todas as páginas ([T165](../backlog-auto/seletores-edificacao.md)); E2E com API mockada, 2 passed; modo leitura ponta a ponta não rodado. Residual: a API ordena só por `nome`, e nomes iguais na divisa de páginas podem omitir uma edificação. A descrição acima é a situação anterior. |
 | **Atualização (T168, 2026-11-26)** | **Residual de ordenação resolvido no código, não publicado:** edificações, contratos e a listagem do portal desempatam por `id` ([T168](../backlog-auto/paginacao-desempate.md), DEC-75 proposta). O teste novo falhava antes em edificações e contratos; o caso do portal não reproduziu o defeito. Outras listagens paginadas não foram auditadas. |
+| **Atualização (T172, 2026-12-02)** | **Auditoria das demais listagens feita no código, não publicada:** responsáveis, mão de obra, medições, ocorrências, portal, relatórios emitidos, NBRs e dados de relatório desempatam por `id` ([T172](../backlog-auto/ordenacao-desempate-listas.md), DEC-75). Testes: 54 passed em 5 arquivos; 13 arquivos e `ruff check .` não rodaram por memória. Pendente: `ltip_pipeline`/`rfip_pipeline` (`_chave_ordem`). |
 | **Probabilidade / Impacto** | Média / Média |
 | **Mitigação** | Buscar por `nome` ou ler todas as páginas, ajustando junto as chaves que o coletor do snapshot grava. |
 | **Gatilho de escalada** | Mais de 20 edificações cadastradas |
@@ -487,6 +488,7 @@ last_updated: 2026-11-26
 |---|---|
 | **Origem** | [T170](../backlog-auto/suite-weasyprint-container.md) (2026-11-26) |
 | **Descrição** | A imagem de teste (WeasyPrint 70.0) emite `DeprecationWarning`: HarfBuzz-Subset será obrigatório em versões futuras. `Dockerfile` e `Dockerfile.render` do backend não o citam e `requirements.txt` aceita `weasyprint>=69.0` sem teto. Um rebuild com versão nova pode quebrar a geração de PDF (inferência a partir do aviso). |
+| **Atualização (T173, 2026-12-02)** | **Causa corrigida no código, não publicada:** `libharfbuzz-subset0` entrou nos dois Dockerfiles ([T173](../backlog-auto/weasyprint-harfbuzz-subset.md)); aviso ausente e 131 passed nos 10 arquivos de WeasyPrint. Resta: `weasyprint>=69.0` sem teto em `requirements.txt`; a imagem do deploy só muda após reconstruir; conferir um PDF real (HT-09). A mitigação abaixo foi aplicada. |
 | **Probabilidade / Impacto** | Média / Alto |
 | **Mitigação** | Acrescentar `libharfbuzz-subset0` ao `apt-get install` dos dois Dockerfiles, reconstruir, repetir os testes de WeasyPrint e conferir tamanho e fidelidade do PDF. Não aplicado; ainda sem tarefa. |
 | **Gatilho de escalada** | Rebuild que traga uma versão nova do WeasyPrint |

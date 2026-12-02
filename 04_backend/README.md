@@ -405,3 +405,4 @@ Somente leitura; gera `dataset_legenda.jsonl` (formato chat) e `metricas_legenda
 - O 429 de `/legenda-ia/gerar` traz o header `Retry-After` (a janela segue em memória por processo).
 - O upload de foto recusa JPEG truncado (422) mesmo com o WeasyPrint carregado, que liga `ImageFile.LOAD_TRUNCATED_IMAGES` no processo inteiro (T113; `tests/test_imagem_truncada.py`).
 - Variáveis e estado dos testes: [golive-backend.md](../00_docs/backlog-auto/golive-backend.md).
+- **Imagens e ordenação (T172, T173, 2026-12-02):** `Dockerfile` e `Dockerfile.render` instalam `libharfbuzz-subset0` (R-35); os 10 arquivos de WeasyPrint deram 131 passed na imagem nova, sem o aviso do HarfBuzz (só vale no deploy após reconstruir a imagem). Listagens e dados de relatório ordenam com `id` como último critério (DEC-75 proposta, R-34); a suíte completa e o `ruff` não rodaram depois dessa mudança.
