@@ -3503,7 +3503,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT180 · Hash SHA-256 do PDF e do DOCX emitidos
-- **Status:** done
+- **Status:** doing
 - **Origem:** cliente-sugestoes-GT180
 - **Papel:** backend
 - **Depende:** —
@@ -3704,7 +3704,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fontes e comandos usados no Doc
 ```
 
 ### GT187 · Contador de caracteres da legenda em todos os campos de legenda
-- **Status:** doing
+- **Status:** done
 - **Origem:** cliente-sugestoes-GT187
 - **Papel:** frontend
 - **Depende:** —
