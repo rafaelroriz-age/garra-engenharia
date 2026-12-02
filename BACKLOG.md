@@ -3651,7 +3651,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT185 · Contrato OpenAPI versionado no repositório, com teste de deriva
-- **Status:** doing
+- **Status:** done
 - **Origem:** cliente-sugestoes-GT185
 - **Papel:** backend
 - **Depende:** —
