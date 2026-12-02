@@ -1,0 +1,1240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://garra-engenharia.com.br/schemas/exportacao/1.0/exportacao.schema.json",
+  "title": "Exportação integral Garra Engenharia (formato 1.0)",
+  "description": "Descreve os arquivos JSON do ZIP de GET /api/v1/exportacao (GT182). A instância é um objeto cujas chaves são os caminhos dos arquivos dentro do ZIP e cujos valores são o conteúdo JSON de cada um. Para validar um arquivo isolado, use o subesquema em properties[<caminho>]. UUIDs como texto, datas em ISO 8601, Numeric como texto decimal.",
+  "type": "object",
+  "required": [
+    "dados/edificacoes.json",
+    "dados/contratos.json",
+    "dados/responsaveis.json",
+    "dados/inspecoes.json",
+    "dados/visitas.json",
+    "dados/ocorrencias.json",
+    "dados/fotos.json",
+    "dados/relatorios.json",
+    "dados/relatorio_conteudos.json",
+    "dados/sistemas_prediais.json",
+    "dados/subsistemas.json",
+    "dados/usuarios.json",
+    "faltantes.json",
+    "manifesto.json"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "dados/edificacoes.json": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/edificacao"
+      }
+    },
+    "dados/contratos.json": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/contrato"
+      }
+    },
+    "dados/responsaveis.json": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/responsavel"
+      }
+    },
+    "dados/inspecoes.json": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/inspecao"
+      }
+    },
+    "dados/visitas.json": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/visita"
+      }
+    },
+    "dados/ocorrencias.json": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ocorrencia"
+      }
+    },
+    "dados/fotos.json": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/foto"
+      }
+    },
+    "dados/relatorios.json": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/relatorio"
+      }
+    },
+    "dados/relatorio_conteudos.json": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/relatorio_conteudo"
+      }
+    },
+    "dados/sistemas_prediais.json": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/sistema_predial"
+      }
+    },
+    "dados/subsistemas.json": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/subsistema"
+      }
+    },
+    "dados/usuarios.json": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/usuario"
+      }
+    },
+    "faltantes.json": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/faltante"
+      }
+    },
+    "manifesto.json": {
+      "$ref": "#/$defs/manifesto"
+    }
+  },
+  "$defs": {
+    "contrato_executor": {
+      "type": "object",
+      "description": "Empresa executora do contrato.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "contrato_id",
+        "responsavel_legal_id",
+        "rte_id",
+        "razao_social",
+        "cnpj",
+        "endereco",
+        "art_execucao"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "contrato_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "responsavel_legal_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "rte_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "razao_social": {
+          "type": "string"
+        },
+        "cnpj": {
+          "type": "string"
+        },
+        "endereco": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "art_execucao": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "contrato_nbr": {
+      "type": "object",
+      "description": "NBR aplicável ao contrato.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "contrato_id",
+        "codigo_nbr",
+        "descricao"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "contrato_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "codigo_nbr": {
+          "type": "string"
+        },
+        "descricao": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "visita_mao_obra": {
+      "type": "object",
+      "description": "Mão de obra presente na visita.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "visita_id",
+        "funcao",
+        "quantidade"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "visita_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "funcao": {
+          "type": "string"
+        },
+        "quantidade": {
+          "type": "integer"
+        }
+      }
+    },
+    "visita_medicao": {
+      "type": "object",
+      "description": "Medição registrada na visita.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "visita_id",
+        "descricao",
+        "quantidade",
+        "unidade"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "visita_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "descricao": {
+          "type": "string"
+        },
+        "quantidade": {
+          "type": "number"
+        },
+        "unidade": {
+          "type": "string"
+        }
+      }
+    },
+    "edificacao": {
+      "type": "object",
+      "description": "Edificação inspecionada.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "nome",
+        "endereco",
+        "cep",
+        "cidade",
+        "uf",
+        "tipologia",
+        "sistema_construtivo",
+        "descricao_pavimentos",
+        "area_total_m2",
+        "bairro",
+        "ano_construcao",
+        "numero_pavimentos",
+        "numero_unidades",
+        "area_terreno_m2",
+        "contato_local_nome",
+        "contato_local_telefone",
+        "orientacoes_acesso",
+        "documentos_tecnicos",
+        "created_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nome": {
+          "type": "string"
+        },
+        "endereco": {
+          "type": "string"
+        },
+        "cep": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cidade": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "uf": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tipologia": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sistema_construtivo": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "descricao_pavimentos": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "area_total_m2": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "bairro": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ano_construcao": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "numero_pavimentos": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "numero_unidades": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "area_terreno_m2": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "contato_local_nome": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "contato_local_telefone": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "orientacoes_acesso": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "documentos_tecnicos": {
+          "description": "JSON livre (objeto ou lista), copiado como está no banco."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "contrato": {
+      "type": "object",
+      "description": "Contrato de serviço, com executores e NBRs aplicáveis embutidos.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "edificacao_id",
+        "fiscal_id",
+        "contratante_id",
+        "numero",
+        "tipo_servico",
+        "objeto",
+        "data_inicio",
+        "prazo_dias",
+        "art_fiscalizacao",
+        "observacoes_gerais",
+        "status",
+        "data_assinatura",
+        "valor_contrato",
+        "created_at",
+        "executores",
+        "nbrs"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "edificacao_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fiscal_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "contratante_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "numero": {
+          "type": "string"
+        },
+        "tipo_servico": {
+          "type": "string"
+        },
+        "objeto": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "data_inicio": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "prazo_dias": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "art_fiscalizacao": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "observacoes_gerais": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "type": "string"
+        },
+        "data_assinatura": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "valor_contrato": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+          "description": "Decimal exato como texto."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "executores": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/contrato_executor"
+          }
+        },
+        "nbrs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/contrato_nbr"
+          }
+        }
+      }
+    },
+    "responsavel": {
+      "type": "object",
+      "description": "Pessoa física ou jurídica: fiscal, contratante, responsável legal ou RTE.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "nome",
+        "tipo",
+        "cpf_cnpj",
+        "crea",
+        "email",
+        "telefone",
+        "titulo_profissional",
+        "qualificacoes",
+        "assinatura_storage_key",
+        "endereco",
+        "representante_legal",
+        "usuario_id",
+        "arquivo_assinatura"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nome": {
+          "type": "string"
+        },
+        "tipo": {
+          "type": "string"
+        },
+        "cpf_cnpj": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "crea": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "email": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "telefone": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "titulo_profissional": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "qualificacoes": {
+          "description": "JSON livre (objeto ou lista), copiado como está no banco."
+        },
+        "assinatura_storage_key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "endereco": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "representante_legal": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "usuario_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "arquivo_assinatura": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Caminho da imagem de assinatura no ZIP (arquivos/assinaturas/...), ou null."
+        }
+      }
+    },
+    "inspecao": {
+      "type": "object",
+      "description": "Inspeção (uma por contrato).",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "contrato_id",
+        "tipo",
+        "status",
+        "created_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "contrato_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "tipo": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "visita": {
+      "type": "object",
+      "description": "Visita de campo, com mão de obra e medições embutidas.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "inspecao_id",
+        "data",
+        "servicos_executados",
+        "observacoes",
+        "seq_numero",
+        "criado_por_id",
+        "mao_obra",
+        "medicoes"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "inspecao_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "data": {
+          "type": "string",
+          "format": "date"
+        },
+        "servicos_executados": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "observacoes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "seq_numero": {
+          "type": "integer"
+        },
+        "criado_por_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "mao_obra": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/visita_mao_obra"
+          }
+        },
+        "medicoes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/visita_medicao"
+          }
+        }
+      }
+    },
+    "ocorrencia": {
+      "type": "object",
+      "description": "Ocorrência (anomalia/falha) registrada na inspeção.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "inspecao_id",
+        "sistema_id",
+        "subsistema_id",
+        "localizacao",
+        "situacao",
+        "classificacao",
+        "tipo_anomalia",
+        "tipo_falha",
+        "grau_risco",
+        "prioridade",
+        "prioridade_sugerida",
+        "prioridade_ajustada_por_id",
+        "prioridade_ajustada_em",
+        "descricao",
+        "gut_gravidade",
+        "gut_urgencia",
+        "gut_tendencia",
+        "seq_numero",
+        "criado_por_id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "inspecao_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sistema_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "subsistema_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "localizacao": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "situacao": {
+          "type": "string"
+        },
+        "classificacao": {
+          "type": "string"
+        },
+        "tipo_anomalia": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tipo_falha": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "grau_risco": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "prioridade": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "prioridade_sugerida": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "prioridade_ajustada_por_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "prioridade_ajustada_em": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "descricao": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "gut_gravidade": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "gut_urgencia": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "gut_tendencia": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "seq_numero": {
+          "type": "integer"
+        },
+        "criado_por_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        }
+      }
+    },
+    "foto": {
+      "type": "object",
+      "description": "Metadados da foto; o binário está em `arquivo`.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "ocorrencia_id",
+        "visita_id",
+        "storage_key",
+        "legenda",
+        "origem",
+        "ordem",
+        "created_at",
+        "criado_por_id",
+        "legenda_bruta",
+        "legenda_ia_sugerida",
+        "nivel_certeza_ia",
+        "status_validacao_ia",
+        "alertas_ia",
+        "pendencias_ia",
+        "prompt_ia_id",
+        "prompt_conteudo_hash",
+        "legenda_ia_gerada_em",
+        "aprovado_por_id",
+        "aprovado_em",
+        "arquivo"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "ocorrencia_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "visita_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "storage_key": {
+          "type": "string"
+        },
+        "legenda": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "origem": {
+          "type": "string"
+        },
+        "ordem": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "criado_por_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "legenda_bruta": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "legenda_ia_sugerida": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nivel_certeza_ia": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status_validacao_ia": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "alertas_ia": {
+          "description": "JSON livre (objeto ou lista), copiado como está no banco."
+        },
+        "pendencias_ia": {
+          "description": "JSON livre (objeto ou lista), copiado como está no banco."
+        },
+        "prompt_ia_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "prompt_conteudo_hash": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "legenda_ia_gerada_em": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "aprovado_por_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "aprovado_em": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "arquivo": {
+          "type": "string",
+          "description": "Caminho do binário no ZIP: arquivos/fotos/<edificacao_id>/<contrato_id>/<inspecao_id>/<foto_id>.<ext>. Se constar em faltantes.json, não está no ZIP."
+        }
+      }
+    },
+    "relatorio": {
+      "type": "object",
+      "description": "Versão de relatório; binários em `arquivo_pdf` e `arquivo_docx`.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "inspecao_id",
+        "versao",
+        "tipo",
+        "status",
+        "pdf_key",
+        "docx_key",
+        "emitido_em",
+        "arquivo_pdf",
+        "arquivo_docx"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "inspecao_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "versao": {
+          "type": "string"
+        },
+        "tipo": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "pdf_key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "docx_key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "emitido_em": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "arquivo_pdf": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Caminho do PDF no ZIP (arquivos/relatorios/...), ou null se não houver."
+        },
+        "arquivo_docx": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Caminho do DOCX no ZIP (arquivos/relatorios/...), ou null se não houver."
+        }
+      }
+    },
+    "relatorio_conteudo": {
+      "type": "object",
+      "description": "Conteúdo narrativo e editorial do relatório, por inspeção e tipo.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "inspecao_id",
+        "tipo",
+        "dados",
+        "atualizado_por_id",
+        "atualizado_em"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "inspecao_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "tipo": {
+          "type": "string"
+        },
+        "dados": {
+          "description": "JSON livre (objeto ou lista), copiado como está no banco."
+        },
+        "atualizado_por_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "atualizado_em": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "sistema_predial": {
+      "type": "object",
+      "description": "Sistema predial referenciado pelas ocorrências.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "nome",
+        "ordem"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nome": {
+          "type": "string"
+        },
+        "ordem": {
+          "type": "integer"
+        }
+      }
+    },
+    "subsistema": {
+      "type": "object",
+      "description": "Subsistema predial referenciado pelas ocorrências.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "sistema_id",
+        "nome",
+        "ordem"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sistema_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nome": {
+          "type": "string"
+        },
+        "ordem": {
+          "type": "integer"
+        }
+      }
+    },
+    "usuario": {
+      "type": "object",
+      "description": "Usuário do sistema, só para resolver os campos `*_por_id` (sem e-mail nem senha).",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "nome",
+        "ativo",
+        "role"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nome": {
+          "type": "string"
+        },
+        "ativo": {
+          "type": "boolean"
+        },
+        "role": {
+          "type": "string"
+        }
+      }
+    },
+    "faltante": {
+      "type": "object",
+      "description": "Arquivo referenciado no banco e ausente no armazenamento.",
+      "additionalProperties": false,
+      "required": [
+        "entidade",
+        "id",
+        "campo",
+        "storage_key",
+        "caminho",
+        "motivo"
+      ],
+      "properties": {
+        "entidade": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "campo": {
+          "type": "string"
+        },
+        "storage_key": {
+          "type": "string"
+        },
+        "caminho": {
+          "type": "string",
+          "description": "Caminho que o arquivo teria no ZIP."
+        },
+        "motivo": {
+          "type": "string",
+          "description": "Classe do erro do storage (ex.: ObjectNotFoundError)."
+        }
+      }
+    },
+    "manifesto": {
+      "type": "object",
+      "description": "Resumo da exportação.",
+      "additionalProperties": false,
+      "required": [
+        "formato",
+        "versao",
+        "gerado_em",
+        "contagens",
+        "arquivos_copiados",
+        "arquivos_faltantes"
+      ],
+      "properties": {
+        "formato": {
+          "const": "garra-exportacao"
+        },
+        "versao": {
+          "type": "string"
+        },
+        "gerado_em": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "contagens": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "arquivos_copiados": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "arquivos_faltantes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
