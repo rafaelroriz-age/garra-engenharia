@@ -19,6 +19,7 @@ com 503 `gerador-relatorio-indisponivel`, nunca com 500.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import re
 import tempfile
@@ -452,6 +453,8 @@ async def emitir_relatorio(
             status=STATUS_EMITIDO,
             pdf_key=pdf_key,
             docx_key=docx_key,
+            pdf_sha256=hashlib.sha256(pdf).hexdigest(),
+            docx_sha256=hashlib.sha256(docx).hexdigest(),
             emitido_em=datetime.now(UTC),
         )
         db.add(relatorio)

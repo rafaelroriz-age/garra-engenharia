@@ -62,6 +62,8 @@ class RelatorioVersaoRead(BaseModel):
     emitido_em: datetime | None = None
     tem_pdf: bool
     tem_docx: bool
+    pdf_sha256: str | None = None
+    docx_sha256: str | None = None
 
 
 class RelatorioDownloadRead(PortalDownloadRead):

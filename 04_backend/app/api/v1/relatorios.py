@@ -121,6 +121,8 @@ async def listar_relatorios(
             emitido_em=r.emitido_em,
             tem_pdf=bool(r.pdf_key),
             tem_docx=bool(r.docx_key),
+            pdf_sha256=r.pdf_sha256,
+            docx_sha256=r.docx_sha256,
         )
         for r in await relatorio_service.listar_relatorios(db, inspecao_id)
     ]
