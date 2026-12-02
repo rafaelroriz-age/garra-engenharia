@@ -3321,7 +3321,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre commit, comandos e saídas em 0
 ```
 
 ### T174 · Teste que gera o PDF real do RFO com WeasyPrint em container
-- **Status:** todo
+- **Status:** doing
 - **Origem:** status-0.18(jj)
 - **Papel:** backend
 - **Depende:** T172, T173
@@ -3348,7 +3348,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 Tarefas com prefixo **G** (GTxxx) vêm das sugestões do cliente (Garra) em `00_docs/cliente_sugestoes/`.
 
 ### GT175 · Campos novos de local do serviço, contrato e contratante no backend
-- **Status:** todo
+- **Status:** doing
 - **Origem:** cliente-sugestoes-cadastro-backend
 - **Papel:** backend
 - **Depende:** —
@@ -3443,7 +3443,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 ```
 
 ### GT178 · Analisar as sugestões do cliente contra o sistema e propor as próximas tarefas
-- **Status:** todo
+- **Status:** doing
 - **Origem:** cliente-sugestoes-analise
 - **Papel:** analista
 - **Depende:** —
