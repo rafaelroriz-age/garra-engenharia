@@ -3342,3 +3342,128 @@ Execução: em container, como na T170 (Docker em C:/Program Files/Docker/Docker
 
 Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e saída em 00_docs/backlog-auto/rfo-pdf-real-container.md; decisões novas só como proposta no Doc. A conferência visual (HT-09) continua humana. Não edite 00_docs/projeto/ nem o BACKLOG.md, não commite .env ou chaves. Commit: `test(backend): PDF real do RFO em container (R-19)` com rodapé `Refs R-19`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
 ```
+
+## Bloco T — Sugestões do cliente: cadastro de contrato, contratante e local do serviço
+
+Tarefas com prefixo **G** (GTxxx) vêm das sugestões do cliente (Garra) em `00_docs/cliente_sugestoes/`.
+
+### GT175 · Campos novos de local do serviço, contrato e contratante no backend
+- **Status:** todo
+- **Origem:** cliente-sugestoes-cadastro-backend
+- **Papel:** backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** alta
+- **Toca:** 04_backend/app/models/edificacao.py, 04_backend/app/models/contrato.py, 04_backend/app/models/responsavel.py, 04_backend/app/schemas/edificacao.py, 04_backend/app/schemas/contrato.py, 04_backend/app/schemas/responsavel.py, 04_backend/app/repositories/edificacao_repository.py, 04_backend/app/repositories/contrato_repository.py, 04_backend/app/services/contrato_service.py, 04_backend/app/api/v1/contratos.py, 04_backend/alembic/versions, 04_backend/tests/test_cadastro_campos_cliente.py, 00_docs/backlog-auto/GT175-cadastro-campos-backend.md
+- **Doc:** 00_docs/backlog-auto/GT175-cadastro-campos-backend.md
+- **Pronto:** Migration nova (com downgrade) cria as colunas listadas no prompt, todas anuláveis; schemas de criação, atualização e leitura expõem os campos com as validações pedidas; PUT de Edificação, Contrato e Responsável preserva os campos novos ausentes no corpo; contratante_id inexistente é recusado com erro em português; teste novo cobre criação, leitura, atualização, preservação e validações; os testes existentes de edificações, contratos e responsáveis e `ruff check .` verdes, ou o Doc diz o que não rodou.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: backend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: o cliente pediu (00_docs/cliente_sugestoes/AGENTS_CLIENTE.md §6, blocos Edificação e Contrato de serviço) mais informação no cadastro sobre o contrato, o contratante e o local do serviço. Hoje a Edificação (app/models/edificacao.py) tem nome, endereço, CEP, cidade, UF, tipologia, sistema_construtivo (texto livre), descrição de pavimentos e área total; o Contrato (app/models/contrato.py) já tem `contratante_id` (FK para responsaveis), mas não tem data de assinatura nem valor; o Responsável (app/models/responsavel.py, usado também como contratante, tipo "contratante" ou "sindico") não tem endereço nem representante legal.
+
+Acrescente, todas anuláveis e opcionais na API:
+- Edificação (local do serviço): `bairro` (String(120)), `ano_construcao` (Integer, de 1800 até o ano corrente), `numero_pavimentos` (Integer >= 0), `numero_unidades` (Integer >= 0), `area_terreno_m2` (Float >= 0), `contato_local_nome` (String(120)), `contato_local_telefone` (String(40)), `orientacoes_acesso` (Text: ponto de referência, portaria, horários).
+- Contrato: `data_assinatura` (Date), `valor_contrato` (Numeric(14,2) >= 0; serializar como número decimal na API).
+- Responsável: `endereco` (Text) e `representante_legal` (String(160): quem assina pela pessoa jurídica, ex.: síndico do condomínio).
+
+Regras:
+1. Uma migration Alembic nova, encadeada ao head atual (`alembic heads` deve dar um só), com `downgrade()` que remove exatamente essas colunas. Sem dados default e sem backfill.
+2. Validações nos schemas Pydantic (mensagens em português); texto vazio ou só espaços vira `None`, como já é feito com `cidade`/`uf`.
+3. O PUT de Edificação já preserva `cidade`/`uf` ausentes (00_docs/backlog-auto/edificacao-put-preserva-cidade-uf.md, `CAMPOS_PRESERVAVEIS_AUSENTES` em app/repositories/edificacao_repository.py). Estenda o mesmo critério aos campos novos da Edificação e aplique-o aos campos novos de Contrato e Responsável, para que clientes antigos que não enviam os campos não os apaguem. Localize o repositório/serviço de Contrato e de Responsável que fazem o update e mude só o necessário; se precisar tocar arquivo fora do campo Toca (por exemplo app/api/v1/responsaveis.py ou um repositório de responsáveis), registre o motivo no Doc.
+4. Confira se a criação/atualização de Contrato valida que `contratante_id` existe; se não validar, recuse com 422 (ou o padrão de erro já usado para `fiscal_id`) e mensagem em português.
+5. Não altere os templates nem os contextos de relatório (app/services/report_generator/): a estrutura dos laudos segue os modelos do cliente. Registre no Doc, como proposta, onde cada campo novo poderia aparecer nos relatórios.
+6. Atualize seeds de demonstração (app/scripts/seed_demo.py) só se quebrarem; dados sempre fictícios.
+
+Teste novo em 04_backend/tests/test_cadastro_campos_cliente.py (siga o padrão de tests/test_edificacao_cidade_uf.py e tests/test_contratos.py, com marcador único por execução e limpeza só do que criar): criar e ler com os campos, PUT sem os campos preserva, PUT com `null` zera, validações (ano fora da faixa, negativos, valor negativo) dão 422, contratante inexistente é recusado.
+
+Ambiente: PostgreSQL de 05_infra/docker-compose.yml (localhost:5433; Docker em C:/Program Files/Docker/Docker/resources/bin), banco garra_engenharia_test (nunca o de dev), `alembic upgrade head` antes e confira `alembic downgrade -1` seguido de `alembic upgrade head` no banco de teste. Venv 04_backend/.venv do checkout principal se o worktree não tiver, LEGENDA_IA_PROVEDOR=fake, sem exportar o .env inteiro. A partir de 04_backend, um arquivo por vez: o teste novo, test_edificacoes.py, test_edificacao_cidade_uf.py, test_contratos.py, test_responsaveis.py, test_responsaveis_update.py; depois `ruff check .`. O PC tem pouca memória: um processo pesado por vez; o `timeout` do MSYS não encerra o pytest.
+
+Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e saída em 00_docs/backlog-auto/GT175-cadastro-campos-backend.md, incluindo a tabela campo → tipo → validação → onde aparece na API. Não edite 00_docs/projeto/ nem o BACKLOG.md, não commite .env ou chaves. Commit: `feat(backend): campos de local do serviço, contrato e contratante (GT175)` com rodapé `Refs GT175`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### GT176 · Formulário de Edificação com sistema construtivo em lista e dados do local do serviço
+- **Status:** todo
+- **Origem:** cliente-sugestoes-cadastro-edificacao
+- **Papel:** frontend
+- **Depende:** GT175
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** 03_frontend/app/edificacoes, 03_frontend/lib/types.ts, 03_frontend/lib/opcoes-cadastro.ts, 03_frontend/e2e/edificacoes-contratos.spec.ts, 00_docs/backlog-auto/GT176-edificacao-form-cliente.md
+- **Doc:** 00_docs/backlog-auto/GT176-edificacao-form-cliente.md
+- **Pronto:** O campo Sistema construtivo é um seletor com a lista do prompt e a opção "Outro (especificar)" que abre um campo de texto; valor salvo fora da lista aparece como Outro com o texto preservado; o formulário e o detalhe da Edificação mostram os campos novos do GT175 agrupados; `npm run lint` e `npm run build` verdes; o Doc registra o resultado (e o do E2E de edificações, se rodou).
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: frontend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: o cliente pediu que o campo SISTEMA CONSTRUTIVO da Edificação seja escolhido por lista e que o cadastro traga mais dados do local do serviço. O backend (GT175, 00_docs/backlog-auto/GT175-cadastro-campos-backend.md) acrescentou à Edificação: `bairro`, `ano_construcao`, `numero_pavimentos`, `numero_unidades`, `area_terreno_m2`, `contato_local_nome`, `contato_local_telefone`, `orientacoes_acesso`. Leia o Doc do GT175 para nomes e validações exatos. Formulário atual: 03_frontend/app/edificacoes/edificacao-form.tsx; detalhe: 03_frontend/app/edificacoes/detalhe/page.tsx; tipos: 03_frontend/lib/types.ts.
+
+Passos:
+1. Crie 03_frontend/lib/opcoes-cadastro.ts com a constante `SISTEMAS_CONSTRUTIVOS` (texto gravado = rótulo exibido), nesta ordem: "Concreto armado moldado in loco com vedação em alvenaria", "Alvenaria estrutural", "Alvenaria convencional (sem estrutura independente)", "Paredes de concreto moldadas in loco", "Estrutura pré-fabricada de concreto", "Estrutura metálica", "Estrutura mista (concreto e aço)", "Light steel frame", "Wood frame", e a opção "Outro (especificar)". Comente no arquivo que a lista é proposta e depende de confirmação da Garra (AGENTS_CLIENTE.md, listas [PREENCHER]).
+2. No formulário, troque o Input de sistema construtivo por um Select com essas opções. "Outro (especificar)" mostra um Input de texto obrigatório enquanto selecionado; o valor gravado é o texto digitado. Ao editar uma Edificação cujo valor não está na lista (ex.: "concreto armado com vedação em alvenaria" do seed), selecione Outro e preencha o texto com o valor atual, sem perdê-lo. Vazio continua permitido (grava null).
+3. Reorganize o formulário em grupos com título discreto: "Identificação e endereço" (nome, endereço, bairro, CEP, cidade, UF), "Características da edificação" (tipologia, sistema construtivo, ano de construção, nº de pavimentos, nº de unidades, área total, área do terreno, descrição de pavimentos) e "Contato e acesso no local" (nome e telefone do contato, orientações de acesso). Validação no cliente espelhando o backend (inteiros não negativos, ano na faixa), mensagens em português, erros 422 do backend mapeados para o campo como já é feito com UF. Envie todos os campos no PUT.
+4. No detalhe da Edificação, mostre os campos novos nos mesmos grupos, com traço quando vazio.
+5. Mantenha o visual atual (componentes de components/ui e tokens existentes); não altere regras de negócio.
+6. Se e2e/edificacoes-contratos.spec.ts preenche o sistema construtivo como texto, ajuste para o seletor.
+
+Validação: em 03_frontend, `npm run lint` e `npm run build`, um de cada vez. Se o ambiente permitir (backend e banco de 05_infra no ar), rode só `npx playwright test e2e/edificacoes-contratos.spec.ts`; se não, registre que não rodou.
+
+Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e saída em 00_docs/backlog-auto/GT176-edificacao-form-cliente.md. Não edite 00_docs/projeto/ nem o BACKLOG.md. Commit: `feat(frontend): sistema construtivo por lista e dados do local do serviço (GT176)` com rodapé `Refs GT176`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### GT177 · Formulário de Contrato com seletores de responsáveis, contratante e dados do contrato
+- **Status:** todo
+- **Origem:** cliente-sugestoes-cadastro-contrato
+- **Papel:** frontend
+- **Depende:** GT175, GT176
+- **Ambiente:** offline
+- **Dificuldade:** alta
+- **Toca:** 03_frontend/app/contratos, 03_frontend/app/responsaveis, 03_frontend/lib/types.ts, 03_frontend/lib/responsaveis.ts, 03_frontend/e2e/edificacoes-contratos.spec.ts, 03_frontend/e2e/dashboard.spec.ts, 00_docs/backlog-auto/GT177-contrato-form-cliente.md
+- **Doc:** 00_docs/backlog-auto/GT177-contrato-form-cliente.md
+- **Pronto:** Fiscal, responsável legal e RTE são escolhidos por seletor (sem digitar UUID); o contrato tem seletor de contratante e campos de data de assinatura e valor; o formulário de Responsável tem endereço e representante legal; o detalhe do contrato mostra blocos Contratante e Local do serviço; `npm run lint` e `npm run build` verdes; specs E2E que preenchiam UUID ajustados; o Doc registra o resultado.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: frontend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: o cliente pediu mais informação no cadastro sobre o contrato e o contratante (00_docs/cliente_sugestoes/AGENTS_CLIENTE.md §6, Contrato de serviço). Em 03_frontend/app/contratos/contrato-form.tsx, `fiscal_id`, `responsavel_legal_id` e `rte_id` ainda são digitados como UUID (o comentário do componente diz que faltava `GET /responsaveis`, que hoje existe em 04_backend/app/api/v1/responsaveis.py), e o `contratante_id`, que já existe no backend, não aparece no formulário. O GT175 (00_docs/backlog-auto/GT175-cadastro-campos-backend.md) acrescentou `data_assinatura` e `valor_contrato` ao Contrato e `endereco` e `representante_legal` ao Responsável; leia o Doc para nomes e validações exatos. O GT176 (00_docs/backlog-auto/GT176-edificacao-form-cliente.md) já mexeu em lib/types.ts e criou lib/opcoes-cadastro.ts.
+
+Passos:
+1. Crie 03_frontend/lib/responsaveis.ts com uma função que lista os responsáveis (confira no backend se a listagem pagina; se paginar, busque todas as páginas como lib/edificacoes.ts faz em `listarTodasEdificacoes`).
+2. No formulário de Contrato, troque os campos de UUID por Select com nome (e CREA ou CPF/CNPJ quando houver) dos responsáveis: fiscal (tipos fiscal primeiro), responsável legal e RTE de cada executora. Acrescente o seletor de Contratante (tipos contratante e síndico primeiro, opção vazia permitida) e um link para /responsaveis para cadastrar quem não estiver na lista. Valor salvo que não esteja na lista continua selecionado e visível (mostre o id), como o formulário de Responsável já faz com `tipo`.
+3. Acrescente ao Contrato os campos Data de assinatura e Valor do contrato (R$, aceita vírgula decimal, envia número). No número do contrato, use placeholder "NNN/AAAA" (padrão citado pelo cliente), sem bloquear outros formatos. Agrupe o formulário em "Dados do contrato", "Contratante", "Responsável técnico e ART", "Empresas executoras" e "NBRs aplicáveis".
+4. No formulário de Responsável (03_frontend/app/responsaveis/responsavel-form.tsx), acrescente Endereço e Representante legal e envie-os no PUT.
+5. No detalhe do contrato (03_frontend/app/contratos/detalhe/page.tsx), mostre: bloco Contratante (nome, CPF/CNPJ, representante legal, endereço, telefone, e-mail) e bloco Local do serviço (nome, endereço, bairro, cidade/UF, contato no local e orientações de acesso da edificação, com link para a edificação), além de data de assinatura e valor. Traço quando vazio.
+6. Atualize e2e/edificacoes-contratos.spec.ts e e2e/dashboard.spec.ts se preenchem os campos de UUID, para usar os seletores.
+7. Mantenha o visual atual e não altere regras de negócio.
+
+Validação: em 03_frontend, `npm run lint` e `npm run build`, um de cada vez. Se o ambiente permitir (backend e banco de 05_infra no ar), rode só os dois specs E2E acima; se não, registre que não rodou.
+
+Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e saída em 00_docs/backlog-auto/GT177-contrato-form-cliente.md. Não edite 00_docs/projeto/ nem o BACKLOG.md. Commit: `feat(frontend): contrato com contratante, seletores de responsáveis e dados do contrato (GT177)` com rodapé `Refs GT177`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### GT178 · Analisar as sugestões do cliente contra o sistema e propor as próximas tarefas
+- **Status:** todo
+- **Origem:** cliente-sugestoes-analise
+- **Papel:** analista
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** alta
+- **Toca:** 00_docs/cliente_sugestoes/analise-lacunas.md
+- **Doc:** 00_docs/cliente_sugestoes/analise-lacunas.md
+- **Pronto:** `00_docs/cliente_sugestoes/analise-lacunas.md` traz, para cada requisito dos dois documentos do cliente, a situação (atendido, parcial, ausente, depende de aditivo ou de decisão da Garra) com evidência de caminho no código, e a lista priorizada de tarefas propostas no formato do BACKLOG.md (sem gravá-las no BACKLOG.md).
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: analista.
+
+Contexto: o cliente (Garra Engenharia) entregou dois documentos de sugestões em 00_docs/cliente_sugestoes/: AGENTS_CLIENTE.md (contexto do negócio, perfis, tipos de relatório, modelo de domínio, regras, geração de documentos, editor de anotações, segurança) e Especificacao_Integracao_Claude.md (Fase 1: API REST documentada, tokens pessoais, exportação completa; Fase 2: conector MCP, que depende de termo aditivo). O sistema atual está em 03_frontend e 04_backend; requisitos e decisões em 00_docs/estudo-do-contexto.md, 00_docs/arquitetura.md e 00_docs/projeto/decisoes.md (leia só as seções relevantes). As tarefas GT175 a GT177 tratam do cadastro de contrato, contratante e local do serviço.
+
+Passos:
+1. Liste cada requisito verificável dos dois documentos (uma linha por requisito, com a seção de origem).
+2. Para cada um, dê a situação: atendido, parcial, ausente, depende de aditivo (o próprio documento diz) ou depende de decisão da Garra ([PREENCHER]/[DECIDIR]). Cada situação leva evidência: caminho de arquivo, rota da API, teste ou decisão (DEC-XX) que você conferiu. Onde não der para saber, escreva "não determinado".
+3. Aponte conflitos entre as sugestões e decisões já tomadas (ex.: stack, PDF, IA de legenda, hospedagem fora do Brasil), sem resolvê-los.
+4. Liste as perguntas que precisam de resposta da Garra antes de implementar.
+5. Proponha no máximo 10 tarefas priorizadas para os itens ausentes ou parciais que não dependem de aditivo nem de decisão pendente, no formato do BACKLOG.md (título, Papel, Depende, Ambiente, Dificuldade, Toca, Doc, Pronto e Prompt), com ids GT a partir de GT179. Não grave essas tarefas no BACKLOG.md.
+
+Escreva em português do Brasil. Só altere 00_docs/cliente_sugestoes/analise-lacunas.md: não altere código, testes, os dois documentos do cliente nem 00_docs/projeto/. Não invente regra técnica, norma ou texto-padrão de laudo. Siga a "Regra de pronto" do BACKLOG.md. Commit: `docs(cliente): análise de lacunas das sugestões do cliente (GT178)` com rodapé `Refs GT178`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
