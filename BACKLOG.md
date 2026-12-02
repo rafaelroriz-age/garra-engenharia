@@ -3562,7 +3562,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT182 · Exportação completa em ZIP (JSON + arquivos)
-- **Status:** doing
+- **Status:** blocked
 - **Origem:** cliente-sugestoes-GT182
 - **Papel:** backend
 - **Depende:** —
