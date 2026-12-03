@@ -3836,7 +3836,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 ```
 
 ### T178 · Concluir a rodada completa da suíte do backend (arquivos que a T169 não rodou)
-- **Status:** doing
+- **Status:** blocked
 - **Origem:** status-0.17(gg)
 - **Papel:** backend
 - **Depende:** T176, T177
