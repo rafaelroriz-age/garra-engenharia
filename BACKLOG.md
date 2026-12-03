@@ -3930,3 +3930,48 @@ Passo a passo, sempre a partir de 03_frontend e um comando por vez (este PC já 
 
 O Doc 00_docs/backlog-auto/frontend-validacao-pos-gt187-gt188.md deve ter: data, hash do commit (`git rev-parse --short HEAD`), versão do Node, tabela com cada comando e resultado real, falhas com saída, e uma seção 'Para o fechamento de lote' dizendo o que atualizar em status.md. Se algum comando não puder rodar (memória, porta), registre isso em vez de inventar resultado. Não toque em 00_docs/projeto/*.md compartilhados. Commit com Conventional Commits, ex.: `docs(frontend): validação pós GT187/GT188 (status-0.2)` e rodapé `Refs status-0.2`.
 ```
+
+### T183 · Reconciliar o status de T84–T88 (R-23) com os artefatos e propor o texto de fechamento
+- **Status:** todo
+- **Origem:** R-23
+- **Papel:** Engenheiro DevOps
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** baixa
+- **Toca:** 00_docs/backlog-auto/R23-reconciliacao-status.md
+- **Doc:** 00_docs/backlog-auto/R23-reconciliacao-status.md
+- **Pronto:** O Doc traz uma tabela T84, T85, T86, T87, T88 e T89 com: status no BACKLOG.md, Doc/artefato esperado, se o artefato existe no repositório (caminho verificado com ls) e conclusão (consistente ou divergente). Traz também o texto exato, para o fechamento de lote, com a nova redação da linha R-23 de riscos.md. Nenhum documento de gestão compartilhado foi editado.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Papel: Engenheiro DevOps (.github/agents/devops.agent.md). Contexto: o risco R-23 em 00_docs/projeto/riscos.md diz que o status do backlog não bate com os artefatos (T84/T86 `doing` sem Doc; T87/T88 fora do BACKLOG.md). A linha já informa que T87–T89 e T84 foram resolvidos em 2026-11-18 e que resta a T86. No BACKLOG.md a T86 hoje consta como `done`. Tarefa só de leitura e documentação: (1) no BACKLOG.md, localize T84, T85, T86, T87, T88 e T89 e anote status, campos `Toca` e `Doc`. (2) Para cada uma, confira com ls se os arquivos de `Toca`/`Doc` existem (por exemplo 00_docs/backlog-auto/e2e-modo-leitura.md e 03_frontend/e2e/modo-leitura-dec57.spec.ts para a T86) e leia no Doc se há resultado real registrado, não só intenção. Use `git log --oneline -- <arquivo>` para ver se o commit está na main local. (3) Conclua se R-23 pode ser dado como mitigado ou o que ainda diverge. (4) Registre tudo em 00_docs/backlog-auto/R23-reconciliacao-status.md: tabela, conclusão e a redação proposta da linha R-23 e do campo 'Resta' para riscos.md. Não edite riscos.md, status.md, decisoes.md nem os backlogs. Não rode testes (tarefa documental); diga isso no Doc. Não faça push.
+```
+
+### T184 · Atualizar READMEs com a exportação completa (GT182) e os atalhos do editor de anotação (GT188)
+- **Status:** todo
+- **Origem:** GT182-fechamento
+- **Papel:** Engenheiro de Software
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/README.md, 03_frontend/README.md, 03_frontend/e2e/README.md, 00_docs/backlog-auto/readmes-gt182-gt188.md
+- **Doc:** 00_docs/backlog-auto/readmes-gt182-gt188.md
+- **Pronto:** 04_backend/README.md cita a rota GET /api/v1/exportacao (só perfil auditor) e o esquema app/data/exportacao.schema.json; 03_frontend/README.md lista os atalhos reais do editor de anotação (conferidos no código); 03_frontend/e2e/README.md registra a nota sobre o fabric (6.9.1 instalado × 7.4.0 do lock). O Doc lista cada alteração com a linha do README e o arquivo de origem conferido. `git diff --stat` mostra só os quatro arquivos de `toca`.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Papel: Engenheiro de Software. Contexto: os Docs 00_docs/backlog-auto/GT182-exportacao-completa.md (seção 'Para o fechamento de lote') e 00_docs/backlog-auto/GT188-editor-ferramentas.md (idem) deixaram três pendências de documentação em READMEs, que não são documentos de gestão e podem ser editados aqui. (1) 04_backend/README.md: acrescente uma seção curta sobre `GET /api/v1/exportacao` (apenas `auditor`, ZIP com JSON e fotos, `manifesto.versao = "1.0"`, esquema em 04_backend/app/data/exportacao.schema.json, o que fica de fora: e-mail de login, hash de senha, URLs assinadas, tokens, tabelas de IA). Confirme cada afirmação lendo o código da rota (procure por `exportacao` em 04_backend/app/api/v1/) e o Doc da GT182; não invente. (2) 03_frontend/README.md: se houver seção do editor de fotos, ou criando uma curta, liste as ferramentas e atalhos reais de 03_frontend/components/photo-annotation-editor.tsx (leia o código; o Doc da GT188 cita L + Shift, H, R, E, Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z, Enter, Esc, recorte 4:3). Copie só o que está no código. (3) 03_frontend/e2e/README.md: registre que, na GT188, o node_modules da main estava com fabric 6.9.1, fora do lock (7.4.0), e que a correção é `npm ci` a partir de 03_frontend antes de rodar o E2E do editor. Confira a versão no package-lock.json. Não rode testes nem build (só texto); registre isso. Escreva o resultado em 00_docs/backlog-auto/readmes-gt182-gt188.md. Não toque em 00_docs/projeto/*. Faça um commit com escopo `docs` e rodapé `Refs GT182, GT188`. Sem push.
+```
+
+### T185 · Portal do Cliente: não expor contato do local e orientações de acesso das edificações
+- **Status:** todo
+- **Origem:** GT175-fechamento
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/app/api/v1/portal.py, 04_backend/app/schemas/portal_edificacao.py, 04_backend/tests/test_portal_edificacao_privacidade.py, 00_docs/backlog-auto/portal-edificacao-privacidade.md
+- **Doc:** 00_docs/backlog-auto/portal-edificacao-privacidade.md
+- **Pronto:** GET /api/v1/portal/edificacoes responde com um schema próprio que não contém `contato_local_nome`, `contato_local_telefone` nem `orientacoes_acesso`; os demais campos usados pelo frontend do portal continuam presentes. O teste novo passa no PostgreSQL de 05_infra (localhost:5433), assim como os testes de portal existentes; `ruff check .` limpo nos arquivos tocados. O Doc registra a decisão proposta (padrão conservador, LGPD) e o comando e saída dos testes. Se o PostgreSQL não estiver no ar, o Doc diz que os testes não rodaram.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Papel: Engenheiro Backend (.github/agents/backend.agent.md). Contexto: o Doc 00_docs/backlog-auto/GT175-cadastro-campos-backend.md (seção 'Efeito colateral', por volta da linha 80) registra que `GET /api/v1/portal/edificacoes` (04_backend/app/api/v1/portal.py, função `listar_edificacoes_portal`) responde com `EdificacaoRead`. Por isso o usuário do Portal do Cliente passou a ver `contato_local_nome`, `contato_local_telefone` e `orientacoes_acesso`, dados internos de campo que o AGENTS_CLIENTE.md §11 (00_docs/cliente_sugestoes/) manda tratar com cuidado (LGPD). Decisão de negócio: nenhuma foi tomada; adote o padrão conservador e reversível: o portal não expõe esses três campos. Passos: (1) leia portal.py e o schema `EdificacaoRead` em 04_backend/app/schemas/; veja quais campos o frontend do portal usa (grep em 03_frontend/app/portal e lib/types.ts, só leitura). (2) Crie 04_backend/app/schemas/portal_edificacao.py com `PortalEdificacaoRead`: todos os campos de `EdificacaoRead` menos os três acima (herde ou derive de forma que um campo novo de EdificacaoRead não vaze sem querer: prefira lista explícita de campos permitidos). (3) Use-o como `response_model` da rota do portal; não altere `EdificacaoRead` nem as rotas internas. (4) Escreva 04_backend/tests/test_portal_edificacao_privacidade.py: cria edificação com os três campos preenchidos, consulta como usuário do portal (veja como os testes de portal existentes fazem login e vínculo) e afirma que as chaves não aparecem no JSON, e que as rotas internas (`GET /api/v1/edificacoes/{id}`) ainda as devolvem. (5) Rode a partir de 04_backend, um comando por vez: `pytest tests/test_portal_edificacao_privacidade.py` e os testes de portal já existentes (`pytest -k portal`), depois `ruff check .`. Suba o PostgreSQL de 05_infra/docker-compose.yml se necessário e derrube os containers descartáveis ao terminar. (6) Registre em 00_docs/backlog-auto/portal-edificacao-privacidade.md: o que mudou, saída dos comandos, e a proposta de DEC (portal só expõe lista explícita de campos; reabrir se a Garra pedir o contato no portal). Não edite 00_docs/projeto/*. Commit `fix(backend): portal não expõe contato do local (GT175)` com rodapé `Refs GT175`. Sem push.
+```
