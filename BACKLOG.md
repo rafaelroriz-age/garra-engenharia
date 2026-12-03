@@ -3996,7 +3996,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: o risco R-13 (00_docs/projeto/
 ```
 
 ### T187 · Reavaliar o npm audit do frontend após Next 15 e Fabric 7 (R-12)
-- **Status:** doing
+- **Status:** blocked
 - **Origem:** R-12
 - **Papel:** Engenheiro Frontend
 - **Depende:** —
