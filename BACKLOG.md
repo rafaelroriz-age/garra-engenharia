@@ -3782,7 +3782,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### T176 · Fixar teto de versão do WeasyPrint após a passada com libharfbuzz-subset0
-- **Status:** todo
+- **Status:** doing
 - **Origem:** T173
 - **Papel:** devops
 - **Depende:** —
@@ -3809,7 +3809,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre commit, comandos, versões e sa
 ```
 
 ### T177 · Desempate por id em _chave_ordem do LTIP/RFIP e passada dos testes restantes da T172
-- **Status:** todo
+- **Status:** doing
 - **Origem:** T172
 - **Papel:** backend
 - **Depende:** —
