@@ -8,7 +8,8 @@ inválido, expirado ou usuário inexistente/inativo).
 GT183: o `Bearer` também pode ser um token de acesso pessoal (`garra_pat_...`). Nesse caso o
 usuário é o dono do token (herda o perfil, e o RBAC de `require_role` segue igual); token
 inválido, revogado ou expirado e dono inativo dão 401; escopo `leitura` só passa em GET/HEAD
-(qualquer outro método dá 403).
+(qualquer outro método dá 403); escopo `escrita` passa em qualquer método, exceto em `/api/v1/tokens*`
+(403: token não gerencia tokens).
 """
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -36,11 +37,13 @@ _CREDENTIALS_EXCEPTION = HTTPException(
 
 # Métodos que o escopo `leitura` aceita (GT183).
 _METODOS_LEITURA = frozenset({"GET", "HEAD"})
+# Rotas de gestão de tokens (`app.api.v1.tokens`): fechadas a tokens de escrita.
+_PREFIXO_TOKENS = "/api/v1/tokens"
 # `ultimo_uso_em` é gravado no máximo uma vez por janela, para não escrever no banco a cada GET.
 _JANELA_ULTIMO_USO = timedelta(minutes=1)
 
 
-async def _usuario_por_token_pessoal(token: str, metodo: str, db: AsyncSession) -> Usuario:
+async def _usuario_por_token_pessoal(token: str, metodo: str, caminho: str, db: AsyncSession) -> Usuario:
     partes = separar_token(token)
     if partes is None:
         raise _CREDENTIALS_EXCEPTION
@@ -65,6 +68,15 @@ async def _usuario_por_token_pessoal(token: str, metodo: str, db: AsyncSession) 
             status_code=status.HTTP_403_FORBIDDEN,
         )
 
+    if registro.escopo == "escrita" and caminho.startswith(_PREFIXO_TOKENS):
+        # Token de escrita não gera nem revoga tokens: um token vazado não se multiplica.
+        raise DomainError(
+            detail="A gestão de tokens de acesso exige login; token de acesso não pode criar nem revogar tokens.",
+            type_suffix="escopo-insuficiente",
+            title="Escopo insuficiente",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
     if registro.ultimo_uso_em is None or agora - registro.ultimo_uso_em >= _JANELA_ULTIMO_USO:
         await db.execute(update(TokenAcesso).where(TokenAcesso.id == registro.id).values(ultimo_uso_em=agora))
         await db.commit()
@@ -81,7 +93,7 @@ async def get_current_user(
         raise _CREDENTIALS_EXCEPTION
 
     if eh_token_pessoal(token):
-        return await _usuario_por_token_pessoal(token, request.method, db)
+        return await _usuario_por_token_pessoal(token, request.method, request.url.path, db)
 
     subject = decode_access_token(token)
     if subject is None:

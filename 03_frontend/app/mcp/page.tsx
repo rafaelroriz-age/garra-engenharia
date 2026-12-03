@@ -32,6 +32,11 @@ interface TokenCriado extends TokenAcesso {
   token: string;
 }
 
+const ESCOPOS = [
+  { valor: "leitura", label: "Leitura (só consulta)" },
+  { valor: "escrita", label: "Leitura e escrita (cria visitas e ocorrências, emite relatórios)" },
+];
+
 const EXPIRACOES = [
   { dias: 30, label: "30 dias" },
   { dias: 90, label: "90 dias" },
@@ -78,6 +83,7 @@ export default function McpPage() {
   const [erro, setErro] = useState<ApiError | Error | null>(null);
   const [nome, setNome] = useState("");
   const [dias, setDias] = useState(90);
+  const [escopo, setEscopo] = useState<string>("leitura");
   const [criando, setCriando] = useState(false);
   const [novo, setNovo] = useState<TokenCriado | null>(null);
 
@@ -108,7 +114,7 @@ export default function McpPage() {
       const criado = await api.post<TokenCriado>("/tokens", {
         usuario_id: usuario.id,
         nome: nome.trim(),
-        escopo: "leitura",
+        escopo,
         expira_em,
       });
       setNovo(criado);
@@ -145,7 +151,7 @@ export default function McpPage() {
       <PageHeader
         eyebrow="Integrações"
         title="Conexão MCP"
-        description="Conecte um assistente de IA (Claude, Cursor, VS Code) aos dados do Garra: edificações, inspeções, ocorrências e relatórios. O acesso é pelo seu perfil e, por ora, só de leitura."
+        description="Conecte um assistente de IA (Claude, Cursor, VS Code) aos dados do Garra: edificações, inspeções, ocorrências e relatórios. O acesso segue o seu perfil; o token pode ser só de leitura ou também de escrita."
       />
 
       <Card>
@@ -192,6 +198,21 @@ export default function McpPage() {
                   maxLength={100}
                   required
                 />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="mcp-escopo">Permissão</Label>
+                <select
+                  id="mcp-escopo"
+                  value={escopo}
+                  onChange={(e) => setEscopo(e.target.value)}
+                  className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  {ESCOPOS.map((o) => (
+                    <option key={o.valor} value={o.valor}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="mcp-validade">Validade</Label>

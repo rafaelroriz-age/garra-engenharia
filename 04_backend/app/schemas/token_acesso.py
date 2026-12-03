@@ -10,7 +10,7 @@ from typing import Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 # Conjunto fechado; espelha `app.models.token_acesso.ESCOPOS_TOKEN` e o CheckConstraint da tabela.
-EscopoToken = Literal["leitura"]
+EscopoToken = Literal["leitura", "escrita"]
 
 
 class TokenAcessoCreate(BaseModel):

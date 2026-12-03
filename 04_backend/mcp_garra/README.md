@@ -6,7 +6,7 @@ Servidor MCP que expõe a API do site a assistentes de IA. É cliente fino de `/
 
 Vai junto com o backend: `POST https://<backend>/mcp` (HTTP streamável, sem estado), montado em `app/main.py` por `mcp_garra.montagem`. Sem `Authorization: Bearer` responde 401; o token é repassado às chamadas internas da API (em processo, sem rede).
 
-1. Um auditor cria um token: `POST /api/v1/tokens` (escopo `leitura` para só consultar). O valor `garra_pat_...` aparece uma vez.
+1. Um auditor cria um token: `POST /api/v1/tokens` (escopo `leitura` só consulta; `escrita` libera as 4 ferramentas de escrita, mas nunca criar/revogar tokens). O valor `garra_pat_...` aparece uma vez.
 2. No cliente MCP: URL `https://<backend>/mcp` + cabeçalho `Authorization: Bearer garra_pat_...`.
    Claude Code: `claude mcp add --transport http garra https://<backend>/mcp --header "Authorization: Bearer garra_pat_..."`.
 
@@ -17,5 +17,5 @@ Vai junto com o backend: `POST https://<backend>/mcp` (HTTP streamável, sem est
 ## Ferramentas
 
 Leitura: edificações (listar, obter, dashboard), contratos, responsáveis, inspeção, visita, ocorrências, conteúdo e relatórios emitidos, URL de download, gabarito.
-Escrita (exige token com escopo de escrita): criar_visita, criar_ocorrencia, atualizar_ocorrencia, emitir_relatorio.
+Escrita (exige token com escopo `escrita`): criar_visita, criar_ocorrencia, atualizar_ocorrencia, emitir_relatorio.
 Testes: `tests/test_mcp_hospedado.py`.

@@ -244,3 +244,32 @@ async def test_token_de_cliente_so_acessa_portal(usuarios):
         resposta = client.get(rota, headers=headers)
         assert resposta.status_code == 403, rota
         assert resposta.json()["type"].endswith("/acesso-negado")
+
+
+async def test_token_de_escrita_altera_dados_mas_nao_gerencia_tokens(usuarios):
+    auditor = usuarios["auditor"]
+    criado = _criar_token(auditor, auditor, escopo="escrita")
+    assert criado["escopo"] == "escrita"
+    headers = _bearer(criado["token"])
+
+    # escrita passa: o erro (se houver) é de validação/negócio, nunca de escopo
+    resposta = client.put(f"/api/v1/edificacoes/{uuid.uuid4()}", json={"nome": "X"}, headers=headers)
+    assert resposta.status_code == 404, resposta.text
+
+    # mas não cria nem revoga tokens
+    for resposta in (
+        client.post("/api/v1/tokens", json={"usuario_id": str(auditor.id), "nome": "filho"}, headers=headers),
+        client.post(f"/api/v1/tokens/{criado['id']}/revogar", headers=headers),
+    ):
+        assert resposta.status_code == 403, resposta.text
+        assert resposta.json()["type"].endswith("/escopo-insuficiente")
+
+
+async def test_escopo_desconhecido_e_recusado_na_criacao(usuarios):
+    auditor = usuarios["auditor"]
+    resposta = client.post(
+        "/api/v1/tokens",
+        json={"usuario_id": str(auditor.id), "nome": "x", "escopo": "admin"},
+        headers=_jwt(auditor),
+    )
+    assert resposta.status_code == 422
