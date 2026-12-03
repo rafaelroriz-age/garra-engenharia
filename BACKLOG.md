@@ -3782,7 +3782,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### T176 · Fixar teto de versão do WeasyPrint após a passada com libharfbuzz-subset0
-- **Status:** doing
+- **Status:** done
 - **Origem:** T173
 - **Papel:** devops
 - **Depende:** —
