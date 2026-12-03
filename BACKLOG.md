@@ -4056,7 +4056,7 @@ Siga a "Regra de pronto" do BACKLOG.md (leia-a primeiro). Contexto: a DEC-61 (00
 ```
 
 ### T191 · Teste estático dos Dockerfiles do backend (harfbuzz, usuário não-root, sem segredos)
-- **Status:** doing
+- **Status:** blocked
 - **Origem:** DEC-60
 - **Papel:** Engenheiro DevOps
 - **Depende:** —
