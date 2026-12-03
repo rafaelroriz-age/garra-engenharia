@@ -3932,7 +3932,7 @@ O Doc 00_docs/backlog-auto/frontend-validacao-pos-gt187-gt188.md deve ter: data,
 ```
 
 ### T183 · Reconciliar o status de T84–T88 (R-23) com os artefatos e propor o texto de fechamento
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-23
 - **Papel:** Engenheiro DevOps
 - **Depende:** —
@@ -3947,7 +3947,7 @@ Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Papel: Engenheiro
 ```
 
 ### T184 · Atualizar READMEs com a exportação completa (GT182) e os atalhos do editor de anotação (GT188)
-- **Status:** todo
+- **Status:** doing
 - **Origem:** GT182-fechamento
 - **Papel:** Engenheiro de Software
 - **Depende:** —
@@ -3962,7 +3962,7 @@ Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Papel: Engenheiro
 ```
 
 ### T185 · Portal do Cliente: não expor contato do local e orientações de acesso das edificações
-- **Status:** todo
+- **Status:** doing
 - **Origem:** GT175-fechamento
 - **Papel:** Engenheiro Backend
 - **Depende:** —
