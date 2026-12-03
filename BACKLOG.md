@@ -3981,7 +3981,7 @@ Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Papel: Engenheiro
 ## Bloco V — Fechamento de riscos abertos: Ocorrências, dependências, assinaturas e few-shots
 
 ### T186 · Validar com PostgreSQL as correções L1–L7 de Ocorrências e fechar o R-13
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-13
 - **Papel:** Engenheiro Backend
 - **Depende:** —
