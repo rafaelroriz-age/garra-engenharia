@@ -11,6 +11,7 @@ from app.models.contrato import Contrato
 from app.models.contrato_executor import ContratoExecutor
 from app.models.contrato_nbr import ContratoNbr
 from app.models.edificacao import Edificacao
+from app.models.evento_auditoria import EventoAuditoria
 from app.models.foto import Foto
 from app.models.inspecao import Inspecao
 from app.models.localizacao import Localizacao
@@ -38,6 +39,7 @@ __all__ = [
     "ContratoExecutor",
     "ContratoNbr",
     "Edificacao",
+    "EventoAuditoria",
     "Foto",
     "Inspecao",
     "Localizacao",

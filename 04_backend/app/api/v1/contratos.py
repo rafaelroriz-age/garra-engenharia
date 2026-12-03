@@ -54,10 +54,10 @@ async def listar_contratos(
 async def criar_contrato(
     dados: ContratoCreatePayload,
     db: AsyncSession = Depends(get_db),
-    _usuario: Usuario = Depends(require_auditor),
+    usuario: Usuario = Depends(require_auditor),
 ) -> Contrato:
     """Cria um contrato com N empresas executoras e N NBRs (RN-06, RF-12), e a Inspeção originada."""
-    return await contrato_service.criar(db, dados)
+    return await contrato_service.criar(db, dados, usuario_id=usuario.id)
 
 
 @router.get("/{contrato_id}", response_model=ContratoDetalhe)
@@ -75,7 +75,7 @@ async def atualizar_contrato(
     contrato_id: uuid.UUID,
     dados: ContratoUpdatePayload,
     db: AsyncSession = Depends(get_db),
-    _usuario: Usuario = Depends(require_auditor),
+    usuario: Usuario = Depends(require_auditor),
 ) -> Contrato:
     """Atualiza um contrato, substituindo integralmente suas executoras e NBRs."""
-    return await contrato_service.atualizar(db, contrato_id, dados)
+    return await contrato_service.atualizar(db, contrato_id, dados, usuario_id=usuario.id)

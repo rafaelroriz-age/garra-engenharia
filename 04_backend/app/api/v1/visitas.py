@@ -38,10 +38,10 @@ async def atualizar_visita(
     visita_id: uuid.UUID,
     dados: VisitaUpdatePayload,
     db: AsyncSession = Depends(get_db),
-    _usuario: Usuario = Depends(require_equipe),
+    usuario: Usuario = Depends(require_equipe),
 ) -> Visita:
     """Atualiza data, serviços executados e/ou observações; campo omitido é preservado."""
-    return await visita_service.atualizar_visita(db, visita_id, dados)
+    return await visita_service.atualizar_visita(db, visita_id, dados, usuario_id=usuario.id)
 
 
 # ---------------------------------------------------------------- Mão de obra
@@ -62,10 +62,10 @@ async def adicionar_mao_obra(
     visita_id: uuid.UUID,
     dados: VisitaMaoObraCreatePayload,
     db: AsyncSession = Depends(get_db),
-    _usuario: Usuario = Depends(require_equipe),
+    usuario: Usuario = Depends(require_equipe),
 ) -> VisitaMaoObra:
     """Adiciona um registro de mão de obra (função + quantidade) a uma visita."""
-    return await visita_service.adicionar_mao_obra(db, visita_id, dados)
+    return await visita_service.adicionar_mao_obra(db, visita_id, dados, usuario_id=usuario.id)
 
 
 @router.get("/{visita_id}/mao-obra/{item_id}", response_model=VisitaMaoObraRead)
@@ -84,10 +84,10 @@ async def atualizar_mao_obra(
     item_id: uuid.UUID,
     dados: VisitaMaoObraCreatePayload,
     db: AsyncSession = Depends(get_db),
-    _usuario: Usuario = Depends(require_equipe),
+    usuario: Usuario = Depends(require_equipe),
 ) -> VisitaMaoObra:
     """Substitui função e quantidade de um registro de mão de obra (ambos obrigatórios)."""
-    return await visita_service.atualizar_mao_obra(db, visita_id, item_id, dados)
+    return await visita_service.atualizar_mao_obra(db, visita_id, item_id, dados, usuario_id=usuario.id)
 
 
 @router.delete("/{visita_id}/mao-obra/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -95,9 +95,9 @@ async def remover_mao_obra(
     visita_id: uuid.UUID,
     item_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    _usuario: Usuario = Depends(require_equipe),
+    usuario: Usuario = Depends(require_equipe),
 ) -> Response:
-    await visita_service.remover_mao_obra(db, visita_id, item_id)
+    await visita_service.remover_mao_obra(db, visita_id, item_id, usuario_id=usuario.id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -119,10 +119,10 @@ async def adicionar_medicao(
     visita_id: uuid.UUID,
     dados: VisitaMedicaoCreatePayload,
     db: AsyncSession = Depends(get_db),
-    _usuario: Usuario = Depends(require_equipe),
+    usuario: Usuario = Depends(require_equipe),
 ) -> VisitaMedicao:
     """Adiciona uma medição (descrição + quantidade + unidade) a uma visita."""
-    return await visita_service.adicionar_medicao(db, visita_id, dados)
+    return await visita_service.adicionar_medicao(db, visita_id, dados, usuario_id=usuario.id)
 
 
 @router.get("/{visita_id}/medicoes/{item_id}", response_model=VisitaMedicaoRead)
@@ -141,10 +141,10 @@ async def atualizar_medicao(
     item_id: uuid.UUID,
     dados: VisitaMedicaoCreatePayload,
     db: AsyncSession = Depends(get_db),
-    _usuario: Usuario = Depends(require_equipe),
+    usuario: Usuario = Depends(require_equipe),
 ) -> VisitaMedicao:
     """Substitui descrição, quantidade e unidade de uma medição (todos obrigatórios)."""
-    return await visita_service.atualizar_medicao(db, visita_id, item_id, dados)
+    return await visita_service.atualizar_medicao(db, visita_id, item_id, dados, usuario_id=usuario.id)
 
 
 @router.delete("/{visita_id}/medicoes/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -152,7 +152,7 @@ async def remover_medicao(
     visita_id: uuid.UUID,
     item_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    _usuario: Usuario = Depends(require_equipe),
+    usuario: Usuario = Depends(require_equipe),
 ) -> Response:
-    await visita_service.remover_medicao(db, visita_id, item_id)
+    await visita_service.remover_medicao(db, visita_id, item_id, usuario_id=usuario.id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

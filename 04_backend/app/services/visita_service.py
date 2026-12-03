@@ -17,7 +17,7 @@ from app.repositories import visita_repository
 from app.schemas.visita import VisitaCreatePayload, VisitaUpdatePayload
 from app.schemas.visita_mao_obra import VisitaMaoObraCreatePayload
 from app.schemas.visita_medicao import VisitaMedicaoCreatePayload
-from app.services import inspecao_service
+from app.services import auditoria_service, inspecao_service
 
 # Tipo de Inspeção que admite Visitas (RF-03: "Registro de Visitas para RFO"). A comparação passa
 # pelo enum (V1-01), que ignora caixa e espaços de dados gravados antes da normalização.
@@ -66,6 +66,7 @@ async def criar_visita(
     if await visita_repository.existe_visita_na_data(db, inspecao_id, dados.data):
         await db.rollback()
         raise _data_duplicada(dados.data)
+    auditoria_service.registrar(db, acao="criar", classe=Visita, usuario_id=criado_por_id)  # GT181
     try:
         return await visita_repository.create_visita(db, inspecao_id, dados, criado_por_id=criado_por_id)
     except IntegrityError as exc:
@@ -73,14 +74,18 @@ async def criar_visita(
         raise _conflito_de_unicidade(exc, dados.data) from exc
 
 
-async def atualizar_visita(db: AsyncSession, visita_id: uuid.UUID, dados: VisitaUpdatePayload) -> Visita:
+async def atualizar_visita(
+    db: AsyncSession, visita_id: uuid.UUID, dados: VisitaUpdatePayload, *, usuario_id: uuid.UUID | None = None
+) -> Visita:
     visita = await obter_por_id(db, visita_id)
+    antes = auditoria_service.snapshot(visita)
     data_alvo = dados.data if "data" in dados.model_fields_set else visita.data
     if data_alvo != visita.data:
         await visita_repository.bloquear_inspecao(db, visita.inspecao_id)
         if await visita_repository.existe_visita_na_data(db, visita.inspecao_id, data_alvo, exceto_id=visita.id):
             await db.rollback()
             raise _data_duplicada(data_alvo)
+    auditoria_service.registrar(db, acao="alterar", objeto=visita, antes=antes, usuario_id=usuario_id)
     try:
         return await visita_repository.update_visita(db, visita, dados)
     except IntegrityError as exc:
@@ -107,21 +112,35 @@ async def obter_mao_obra(db: AsyncSession, visita_id: uuid.UUID, item_id: uuid.U
 
 
 async def adicionar_mao_obra(
-    db: AsyncSession, visita_id: uuid.UUID, dados: VisitaMaoObraCreatePayload
+    db: AsyncSession, visita_id: uuid.UUID, dados: VisitaMaoObraCreatePayload, *, usuario_id: uuid.UUID | None = None
 ) -> VisitaMaoObra:
     await obter_por_id(db, visita_id)
+    auditoria_service.registrar(db, acao="criar", classe=VisitaMaoObra, usuario_id=usuario_id)
     return await visita_repository.add_mao_obra(db, visita_id, dados)
 
 
 async def atualizar_mao_obra(
-    db: AsyncSession, visita_id: uuid.UUID, item_id: uuid.UUID, dados: VisitaMaoObraCreatePayload
+    db: AsyncSession,
+    visita_id: uuid.UUID,
+    item_id: uuid.UUID,
+    dados: VisitaMaoObraCreatePayload,
+    *,
+    usuario_id: uuid.UUID | None = None,
 ) -> VisitaMaoObra:
     registro = await obter_mao_obra(db, visita_id, item_id)
+    auditoria_service.registrar(
+        db, acao="alterar", objeto=registro, antes=auditoria_service.snapshot(registro), usuario_id=usuario_id
+    )
     return await visita_repository.update_mao_obra(db, registro, dados)
 
 
-async def remover_mao_obra(db: AsyncSession, visita_id: uuid.UUID, item_id: uuid.UUID) -> None:
+async def remover_mao_obra(
+    db: AsyncSession, visita_id: uuid.UUID, item_id: uuid.UUID, *, usuario_id: uuid.UUID | None = None
+) -> None:
     registro = await obter_mao_obra(db, visita_id, item_id)
+    auditoria_service.registrar(
+        db, acao="excluir", objeto=registro, antes=auditoria_service.snapshot(registro), usuario_id=usuario_id
+    )
     await visita_repository.delete_item(db, registro)
 
 
@@ -144,19 +163,33 @@ async def obter_medicao(db: AsyncSession, visita_id: uuid.UUID, item_id: uuid.UU
 
 
 async def adicionar_medicao(
-    db: AsyncSession, visita_id: uuid.UUID, dados: VisitaMedicaoCreatePayload
+    db: AsyncSession, visita_id: uuid.UUID, dados: VisitaMedicaoCreatePayload, *, usuario_id: uuid.UUID | None = None
 ) -> VisitaMedicao:
     await obter_por_id(db, visita_id)
+    auditoria_service.registrar(db, acao="criar", classe=VisitaMedicao, usuario_id=usuario_id)
     return await visita_repository.add_medicao(db, visita_id, dados)
 
 
 async def atualizar_medicao(
-    db: AsyncSession, visita_id: uuid.UUID, item_id: uuid.UUID, dados: VisitaMedicaoCreatePayload
+    db: AsyncSession,
+    visita_id: uuid.UUID,
+    item_id: uuid.UUID,
+    dados: VisitaMedicaoCreatePayload,
+    *,
+    usuario_id: uuid.UUID | None = None,
 ) -> VisitaMedicao:
     registro = await obter_medicao(db, visita_id, item_id)
+    auditoria_service.registrar(
+        db, acao="alterar", objeto=registro, antes=auditoria_service.snapshot(registro), usuario_id=usuario_id
+    )
     return await visita_repository.update_medicao(db, registro, dados)
 
 
-async def remover_medicao(db: AsyncSession, visita_id: uuid.UUID, item_id: uuid.UUID) -> None:
+async def remover_medicao(
+    db: AsyncSession, visita_id: uuid.UUID, item_id: uuid.UUID, *, usuario_id: uuid.UUID | None = None
+) -> None:
     registro = await obter_medicao(db, visita_id, item_id)
+    auditoria_service.registrar(
+        db, acao="excluir", objeto=registro, antes=auditoria_service.snapshot(registro), usuario_id=usuario_id
+    )
     await visita_repository.delete_item(db, registro)
