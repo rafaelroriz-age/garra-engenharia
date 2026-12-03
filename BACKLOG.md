@@ -4011,7 +4011,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: o R-12 (00_docs/projeto/riscos
 ```
 
 ### T188 · Auditar assinaturas de responsáveis com chave inexistente no storage (consequência da DEC-64)
-- **Status:** doing
+- **Status:** blocked
 - **Origem:** DEC-64
 - **Papel:** Engenheiro Backend
 - **Depende:** —
