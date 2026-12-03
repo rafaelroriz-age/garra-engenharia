@@ -3909,7 +3909,7 @@ Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Contexto: o statu
 ```
 
 ### T182 · Validar o frontend inteiro (lint, build, E2E offline) depois das tarefas GT187 e GT188
-- **Status:** doing
+- **Status:** blocked
 - **Origem:** status-0.2
 - **Papel:** Engenheiro Frontend
 - **Depende:** GT187, GT188
