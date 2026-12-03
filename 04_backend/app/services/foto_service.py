@@ -18,7 +18,7 @@ from app.core.config import get_settings
 from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.models import Foto, Ocorrencia, Usuario, Visita
 from app.repositories import foto_repository
-from app.services import image_processing, prompt_ia_service
+from app.services import auditoria_service, image_processing, prompt_ia_service
 from app.services.legenda_ia import LegendaIAClient, montar_contexto, recuperacao, telemetria
 from app.services.storage.base import StorageClient
 from app.services.storage.s3_client import MAX_UPLOAD_SIZE_BYTES, ObjectNotFoundError
@@ -126,6 +126,7 @@ async def vincular_a_ocorrencia(
             f"Ocorrência '{ocorrencia_id}' não encontrada.", type_suffix="ocorrencia-nao-encontrada"
         )
     await _validar_chave_para_vinculo(db, storage_key, storage)
+    auditoria_service.registrar(db, acao="criar", classe=Foto, usuario_id=criado_por_id)  # GT181
     return await foto_repository.create(
         db,
         storage_key=storage_key,
@@ -145,6 +146,7 @@ async def vincular_a_visita(
     if visita is None:
         raise NotFoundError(f"Visita '{visita_id}' não encontrada.", type_suffix="visita-nao-encontrada")
     await _validar_chave_para_vinculo(db, storage_key, storage)
+    auditoria_service.registrar(db, acao="criar", classe=Foto, usuario_id=criado_por_id)  # GT181
     return await foto_repository.create(
         db,
         storage_key=storage_key,
@@ -195,6 +197,8 @@ async def atualizar(
     foto = await foto_repository.get_by_id_para_atualizacao(db, foto_id)
     if foto is None:
         raise NotFoundError(f"Foto '{foto_id}' não encontrada.", type_suffix="foto-nao-encontrada")
+    antes = auditoria_service.snapshot(foto)  # GT181: antes de qualquer mudança no objeto
+    acao = "alterar"
     campos = dict(campos)
     versao_lida = campos.pop("versao_lida", None)
     if campos.pop("aprovar_legenda_ia", False):
@@ -218,6 +222,7 @@ async def atualizar(
                 type_suffix="legenda-aprovada-vazia", title="Aprovação inválida",
             )
         campos["legenda"] = legenda
+        acao = "aprovar"
         foto.status_validacao_ia = STATUS_APROVADA
         foto.aprovado_por_id = usuario.id
         foto.aprovado_em = datetime.now(UTC)
@@ -228,6 +233,9 @@ async def atualizar(
     ):
         # DEC-42 B: mudar a legenda aprovada invalida a aprovação (fecha DP-10 de DEC-37).
         _invalidar_aprovacao(foto)
+    auditoria_service.registrar(
+        db, acao=acao, objeto=foto, antes=antes, usuario_id=usuario.id if usuario is not None else None
+    )
     return await foto_repository.update(db, foto, campos)
 
 
@@ -318,6 +326,10 @@ async def gerar_legenda_ia(
             precos=telemetria.Precos.de_settings(settings), resultado=resultado,
         )
 
+    # GT181: a sugestão (e a invalidação da aprovação) é uma alteração da foto; estado lido já travado.
+    auditoria_service.registrar(
+        db, acao="alterar", objeto=foto, antes=auditoria_service.snapshot(foto), usuario_id=usuario_id
+    )
     if "legenda_bruta" in campos:
         foto.legenda_bruta = legenda_bruta
     foto.legenda_ia_sugerida = resultado.legenda_sugerida
@@ -349,6 +361,9 @@ async def remover(db: AsyncSession, foto_id: uuid.UUID, storage: StorageClient, 
             type_suffix="acesso-negado", title="Acesso negado", status_code=403,
         )
     usuario_id = usuario.id  # lido antes do commit, que pode expirar objetos da sessão
+    auditoria_service.registrar(
+        db, acao="excluir", objeto=foto, antes=auditoria_service.snapshot(foto), usuario_id=usuario_id
+    )
     storage.delete(foto.storage_key)
     await foto_repository.delete(db, foto)
     if aprovada:

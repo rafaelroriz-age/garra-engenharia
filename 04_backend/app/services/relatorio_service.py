@@ -37,7 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.models import Foto, Inspecao, Relatorio
 from app.schemas.portal import PortalDownloadRead
-from app.services import portal_service
+from app.services import auditoria_service, portal_service
 from app.services.report_generator.imagem import otimizar_imagem
 from app.services.report_generator.legenda_foto import sinalizar_fotos_ia_em_rascunho
 from app.services.report_generator.ltip_contexto import (
@@ -401,10 +401,13 @@ async def emitir_relatorio(
     tipo: str,
     storage: StorageClient,
     renderizador: RenderizadorProtocol | None = None,
+    *,
+    usuario_id: uuid.UUID | None = None,
 ) -> Relatorio:
     """Gera PDF e DOCX do `tipo` e registra uma nova versão de `Relatorio`.
 
-    Sem `renderizador`, usa o do emissor (`Emissor.criar_renderizador`).
+    Sem `renderizador`, usa o do emissor (`Emissor.criar_renderizador`). A emissão entra na trilha
+    de auditoria (GT181) no mesmo commit da nova versão, com `usuario_id` como autor.
     """
     emissor = obter_emissor(tipo)
     await _exigir_inspecao_do_tipo(db, inspecao_id, emissor.tipo)
@@ -458,6 +461,7 @@ async def emitir_relatorio(
             emitido_em=datetime.now(UTC),
         )
         db.add(relatorio)
+        auditoria_service.registrar(db, acao="emitir", objeto=relatorio, usuario_id=usuario_id)
         await db.commit()
     except Exception:
         await db.rollback()
@@ -474,9 +478,11 @@ async def emitir_rfo(
     inspecao_id: uuid.UUID,
     storage: StorageClient,
     renderizador: RenderizadorProtocol,
+    *,
+    usuario_id: uuid.UUID | None = None,
 ) -> Relatorio:
     """Compatibilidade (BL-13): `emitir_relatorio` com tipo `RFO`."""
-    return await emitir_relatorio(db, inspecao_id, TIPO_RFO, storage, renderizador)
+    return await emitir_relatorio(db, inspecao_id, TIPO_RFO, storage, renderizador, usuario_id=usuario_id)
 
 
 # --- consulta e download (equipe interna) -------------------------------------------------

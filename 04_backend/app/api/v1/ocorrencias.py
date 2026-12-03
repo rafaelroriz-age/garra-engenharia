@@ -80,7 +80,7 @@ async def atualizar_ocorrencia(
 async def remover_ocorrencia(
     ocorrencia_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    _usuario: Usuario = Depends(require_equipe),
+    usuario: Usuario = Depends(require_equipe),
 ) -> None:
     """Remove uma ocorrência existente."""
-    await ocorrencia_service.remover(db, ocorrencia_id)
+    await ocorrencia_service.remover(db, ocorrencia_id, usuario_id=usuario.id)
