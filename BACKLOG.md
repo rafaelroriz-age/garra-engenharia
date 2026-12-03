@@ -4039,3 +4039,78 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: a DEC-64 (00_docs/projeto/deci
 ```text
 Siga a "Regra de pronto" do BACKLOG.md. Contexto: a DEC-67 (00_docs/projeto/decisoes.md) fez a T128 alinhar a instrução JSON do adapter DeepSeek (04_backend/app/services/legenda_ia/deepseek.py) à chave `legenda_tecnica` dos prompts, mas deixou os few-shots com `legenda_sugerida` (linha ~113, `resposta = {"legenda_sugerida": exemplo.legenda, ...}`) e uma frase na instrução (linha ~56) explicando o alias; o cache local não é invalidado e serve respostas antigas até o TTL. A DEC-67 lista como em aberto: trocar o alias nos few-shots e limpar o cache ao ativar o prompt compacto. Tarefa: (1) leia deepseek.py, tests/test_deepseek_instrucao_json.py e tests/test_legenda_ia_deepseek.py, e o módulo de cache/telemetria usado pelo adapter (app/services/legenda_ia/telemetria.py e onde a chave de cache é calculada). (2) Troque a chave dos few-shots para `legenda_tecnica` e remova da instrução a frase do alias; mantenha o parser lendo `dados.get("legenda_sugerida", dados.get("legenda_tecnica"))` (ou equivalente) sem mudar o contrato nem o schema do banco. (3) Faça a chave de cache incorporar uma versão do formato dos exemplos/da instrução (constante nova, por exemplo `FORMATO_EXEMPLOS = "v2"`), para que entradas antigas deixem de bater; não apague linhas de cache nem de `chamadas_ia`, e não crie migration. (4) Acrescente testes em test_deepseek_instrucao_json.py: few-shots usam `legenda_tecnica`; o parser aceita as duas chaves; a chave de cache difere da calculada com o formato antigo. Nenhum teste chama a API real: o conftest.py força o provedor fake; não exporte o .env principal (usa DeepSeek) nem leia DEEPSEEK_API_KEY. (5) Rode a partir de 04_backend/, um arquivo por vez e com limite de tempo: test_deepseek_instrucao_json.py, test_legenda_ia_deepseek.py e os testes de cache/telemetria da legenda IA que existirem (o PostgreSQL de 05_infra/docker-compose.yml em localhost:5433 precisa estar no ar para os que usam banco; senão registre que não rodou); depois `ruff check .`. Derrube containers descartáveis ao terminar. (6) Registre no Doc 00_docs/backlog-auto/ia-few-shots-legenda-tecnica.md o que mudou, que a qualidade da legenda NÃO foi medida (isso é da rodada `live` IA-07) e a proposta de decisão (complemento da DEC-67) sem editar decisoes.md. Não edite riscos.md, status.md, decisoes.md nem backlog-tarefas.md. Commit: `fix(backend): few-shots da legenda IA usam legenda_tecnica e cache versionado (DEC-67)` com rodapé `Refs DEC-67` e a linha de coautoria exigida. Não faça push.
 ```
+
+### T190 · Teste estático dos gatilhos dos workflows de CI, sync e Pages (DEC-61/DEC-72)
+- **Status:** todo
+- **Origem:** DEC-61
+- **Papel:** Engenheiro DevOps
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/tests/test_workflows_gatilhos.py, 00_docs/backlog-auto/workflows-gatilhos-teste.md
+- **Doc:** 00_docs/backlog-auto/workflows-gatilhos-teste.md
+- **Pronto:** Existe 04_backend/tests/test_workflows_gatilhos.py com testes passando que leem os YAMLs de .github/workflows e verificam: (1) o `name` do workflow de CI é exatamente o listado em `on.workflow_run.workflows` de sync-deploy-branches.yml e de deploy-pages.yml; (2) ambos filtram `branches: [main]` e exigem `conclusion == 'success'` e `event == 'push'` (ou equivalente já existente); (3) workflow_dispatch segue presente. `ruff check .` limpo em 04_backend. Resultado registrado no Doc, com a ressalva de que o caminho com CI verde não foi observado no GitHub.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md (leia-a primeiro). Contexto: a DEC-61 (00_docs/projeto/decisoes.md, ~linha 810) fez o sync-deploy-branches.yml disparar por `workflow_run` do CI só com sucesso na main, e a DEC-72 (~linha 948) fez o deploy-pages.yml fazer o mesmo. Se o `name:` do workflow de CI divergir do texto em `workflows:` dessas duas regras, o gatilho deixa de disparar em silêncio. Nenhum teste protege isso. Tarefa: crie 04_backend/tests/test_workflows_gatilhos.py (pytest, use PyYAML se já estiver em requirements; senão parse mínimo e NÃO adicione dependência sem registrar no Doc) que leia os arquivos de .github/workflows/ (caminho relativo ao arquivo de teste, subindo até a raiz do repositório) e verifique: (1) o `name` do workflow ci.yml é o mesmo listado em `on.workflow_run.workflows` de sync-deploy-branches.yml e de deploy-pages.yml (atenção: em PyYAML a chave `on` vira booleano True; trate); (2) esses gatilhos filtram a branch main e os jobs/condições exigem `conclusion == 'success'`; (3) `workflow_dispatch` continua presente nos dois; (4) o deploy-pages.yml faz checkout do `head_sha` do workflow_run. Se o teste revelar divergência real, NÃO altere os workflows: registre no Doc. Não faça push nem toque nas branches main_back/main_front/staging_*. Rode a partir de 04_backend/: `pytest tests/test_workflows_gatilhos.py` (se o conftest exigir PostgreSQL de 05_infra e ele não estiver no ar, registre que não rodou, em vez de inventar) e `ruff check .`. Registre no Doc 00_docs/backlog-auto/workflows-gatilhos-teste.md: o que foi verificado, saída dos testes, e que o caminho com CI verde segue não observado no GitHub. Não edite os documentos de gestão compartilhados. Commit: `test(backend): valida gatilhos dos workflows de CI/sync/Pages (DEC-61)` com rodapé `Refs DEC-61`.
+```
+
+### T191 · Teste estático dos Dockerfiles do backend (harfbuzz, usuário não-root, sem segredos)
+- **Status:** todo
+- **Origem:** DEC-60
+- **Papel:** Engenheiro DevOps
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/tests/test_dockerfiles_estatico.py, 00_docs/backlog-auto/dockerfiles-teste-estatico.md
+- **Doc:** 00_docs/backlog-auto/dockerfiles-teste-estatico.md
+- **Pronto:** Existe 04_backend/tests/test_dockerfiles_estatico.py passando, cobrindo os dois Dockerfiles do backend (o de desenvolvimento e 04_backend/Dockerfile.render): instalam `libharfbuzz-subset0`; nenhum faz COPY de `.env` ou chaves; o Dockerfile.render roda o app como `appuser` via `setpriv` (DEC-60 P3). `ruff check .` limpo. Resultado no Doc.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: a T173 (R-35, WeasyPrint) fez as imagens do backend instalarem `libharfbuzz-subset0`; a DEC-60 P3 (00_docs/projeto/decisoes.md ~linha 804) define que Dockerfile.render inicia como root só para preparar o disco e roda o uvicorn como `appuser` via `setpriv`. Nada impede uma regressão silenciosa. Tarefa: liste os Dockerfiles em 04_backend/ (ex.: Dockerfile, Dockerfile.render; confirme com Glob) e crie 04_backend/tests/test_dockerfiles_estatico.py, que lê esses arquivos como texto e verifica: (1) todos instalam `libharfbuzz-subset0`; (2) nenhum tem `COPY`/`ADD` de `.env`, `*.pem` ou chaves; (3) Dockerfile.render contém `setpriv` e referencia `appuser`; (4) nenhum usa tag `latest` na imagem base. Se algum Dockerfile não cumprir uma regra que já deveria valer, NÃO o altere: registre no Doc como achado. Não suba Docker nem apague imagens. A partir de 04_backend/: `pytest tests/test_dockerfiles_estatico.py` (se o conftest exigir PostgreSQL e ele não estiver no ar, registre que não rodou) e `ruff check .`. Registre no Doc 00_docs/backlog-auto/dockerfiles-teste-estatico.md. Commit `test(backend): teste estático dos Dockerfiles do backend (DEC-60)` / `Refs DEC-60`.
+```
+
+### T192 · Teste de consistência entre Settings, .env.example, compose e render.yaml (padrões seguros, DEC-63)
+- **Status:** todo
+- **Origem:** DEC-63
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** 04_backend/tests/test_env_consistencia.py, 00_docs/backlog-auto/env-consistencia-teste.md
+- **Doc:** 00_docs/backlog-auto/env-consistencia-teste.md
+- **Pronto:** Existe 04_backend/tests/test_env_consistencia.py passando que verifica: (1) todo campo de Settings (04_backend/app/core/config.py ou equivalente) com chave de ambiente tem entrada em 04_backend/.env.example, ou está numa lista explícita de exceções justificada no teste; (2) `LEGENDA_IA_RAG_ATIVO` tem padrão False no código e valor false nos exemplos de env, no compose de 05_infra e no render.yaml (DEC-63); (3) nenhum .env.example contém segredo real (JWT_SECRET_KEY e senhas só placeholders). Lacunas encontradas ficam listadas no Doc (não corrigidas aqui). `ruff check .` limpo.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: a DEC-63 (00_docs/projeto/decisoes.md ~linha 837) desligou `LEGENDA_IA_RAG_ATIVO` por padrão em código, exemplos de env e compose; um valor definido no Render prevalece (R-27). Variáveis novas costumam ficar fora do .env.example. Tarefa: localize a classe Settings (Grep por `BaseSettings` em 04_backend/app) e os arquivos 04_backend/.env.example, 05_infra/.env.example (se existir), 05_infra/docker-compose*.yml e render.yaml (Glob na raiz e 05_infra). Crie 04_backend/tests/test_env_consistencia.py com os três testes descritos em 'pronto', lendo os arquivos como texto/YAML com caminhos relativos ao arquivo de teste. Para (1), converta o nome do campo em MAIÚSCULAS; mantenha no próprio teste uma lista curta de exceções, cada uma com comentário do motivo. NÃO edite .env.example, compose nem render.yaml nesta tarefa: se achar variável faltando, registre no Doc como lacuna para outra tarefa (isto mantém `toca` disjunto das demais). Nunca leia nem exporte o .env principal (usa DeepSeek real). Rode a partir de 04_backend/: `pytest tests/test_env_consistencia.py` (se o conftest exigir PostgreSQL de 05_infra e ele não estiver no ar, registre que não rodou) e `ruff check .`. Registre no Doc 00_docs/backlog-auto/env-consistencia-teste.md: testes, saída e lista de lacunas. Commit `test(backend): consistência de variáveis de ambiente e padrão do RAG (DEC-63)` / `Refs DEC-63`.
+```
+
+### T193 · Caracterizar os caminhos de remoção de foto com legenda IA aprovada (DEC-69)
+- **Status:** todo
+- **Origem:** DEC-69
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/tests/test_foto_aprovada_caminhos_remocao.py, 00_docs/backlog-auto/foto-aprovada-caminhos-remocao.md
+- **Doc:** 00_docs/backlog-auto/foto-aprovada-caminhos-remocao.md
+- **Pronto:** Existe 04_backend/tests/test_foto_aprovada_caminhos_remocao.py passando com PostgreSQL, documentando o comportamento ATUAL (sem alterar código de app): (a) DELETE da foto aprovada por `auxiliar` → 403 e por `auditor` → 2xx; (b) editar a legenda da foto aprovada como auxiliar volta a `rascunho` e então a remoção por auxiliar é aceita; (c) excluir a ocorrência vinculada desvincula a foto aprovada sem exigir auditor. O Doc lista os três caminhos como opções para o dono (fechar ou aceitar), sem propor DEC nova além de texto no Doc.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: a DEC-69 (00_docs/projeto/decisoes.md ~linha 915) exige perfil auditor para remover foto com `status_validacao_ia = 'aprovada'`, mas lista caminhos que contornam isso (editar legenda → volta a rascunho → remover; excluir a ocorrência desvincula a foto). O dono precisa decidir fechar ou aceitar (R-30). Tarefa: SEM alterar código de app, escreva testes de caracterização em 04_backend/tests/test_foto_aprovada_caminhos_remocao.py. Veja como 04_backend/tests/test_seg_ia_06* (Glob por `seg_ia_06` e `foto_aprovada`) e os testes de fotos montam usuários auditor/auxiliar, ocorrência e foto aprovada, e reutilize essas fixtures/padrões; use o provedor fake (nunca o DeepSeek real, nunca exporte o .env principal). Cubra os casos (a), (b), (c) de 'pronto'. Se um comportamento real diferir do descrito na DEC-69, o teste deve registrar o comportamento real e o Doc deve apontar a divergência. Requer o PostgreSQL de 05_infra/docker-compose.yml (localhost:5433), subido com `docker compose` a partir de 05_infra/; se não subir, registre que não rodou, não invente resultado. Rode um pytest por vez: `pytest tests/test_foto_aprovada_caminhos_remocao.py` e `ruff check .` em 04_backend; derrube os containers descartáveis ao terminar e nunca apague imagens Docker. Registre no Doc 00_docs/backlog-auto/foto-aprovada-caminhos-remocao.md os testes, a saída e as três opções para o dono. Não edite decisoes.md/riscos.md. Commit `test(backend): caracteriza caminhos de remoção de foto aprovada (DEC-69)` / `Refs DEC-69`.
+```
+
+### T194 · Medir a resolução impressa das fotos do DOCX com o limite de 640 px e tornar o limite das vistorias configurável (DEC-70)
+- **Status:** todo
+- **Origem:** DEC-70
+- **Papel:** Engenheiro Backend
+- **Depende:** T192
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/app/services/, 04_backend/tests/test_docx_fotos_limite_vistorias.py, 04_backend/.env.example, 00_docs/backlog-auto/docx-fotos-limite-vistorias.md
+- **Doc:** 00_docs/backlog-auto/docx-fotos-limite-vistorias.md
+- **Pronto:** O limite de lado maior das fotos do DOCX da Vistoria Cautelar e da Residencial pode ser configurado por variável de ambiente nova (ex.: `DOCX_FOTO_MAX_LADO_VISTORIAS`), com padrão 640 (comportamento atual inalterado), documentada em 04_backend/.env.example. Teste novo passa mostrando que o padrão mantém 640 px e que um valor maior (ex.: 1260) é respeitado; os testes existentes de DOCX com fotos (test_docx_fotos*, test_ltip_docx_fotos) não regridem. O Doc registra a tabela de dpi (640 vs 1260) e deixa a escolha do valor definitivo ao dono. `pytest` dos arquivos tocados e `ruff check .` limpos.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: a DEC-70 (00_docs/projeto/decisoes.md ~linha 926) limitou a 640 px (JPEG q80) as fotos do DOCX do RFIP e das vistorias; as vistorias ficam com ~76–116 dpi, contra ~200 dpi no LTIP. O dono ainda não decidiu aceitar ou usar limite próprio nas vistorias (~1260 px dão 200 dpi em 160 mm). Para não bloquear a decisão, torne o limite configurável SEM mudar o padrão. Tarefa: (1) em 04_backend/app/services/ localize a função/constante que reduz fotos para 640 px (Grep `640` e `reduz` em 04_backend/app; veja 00_docs/backlog-auto/docx-fotos-reduzidas.md); (2) introduza uma variável de ambiente nova, lida via Settings (siga o padrão do projeto), usada só pelos pipelines da Vistoria Cautelar e da Vistoria Residencial, com padrão 640; LTIP e RFIP continuam com o limite atual; (3) acrescente a variável comentada a 04_backend/.env.example (dependência: a tarefa C só lê esse arquivo, não o altera); (4) crie 04_backend/tests/test_docx_fotos_limite_vistorias.py com foto sintética grande (Pillow) provando que o padrão reduz a 640 e que um valor maior é respeitado, sem exigir WeasyPrint (testes de DOCX não precisam dele; se precisarem, ambiente docker); (5) no Doc 00_docs/backlog-auto/docx-fotos-limite-vistorias.md calcule e registre a tabela de dpi para foto paisagem 4:3 e retrato em 160 mm com 640 e 1260 px e o tamanho do DOCX com 40 fotos sintéticas em cada limite. PDF, templates e layout.json não mudam (DEC-25). Não altere o padrão nem decida pelo dono. Requer PostgreSQL de 05_infra (localhost:5433) para os testes que dependem dele; se não estiver no ar, registre. Um pytest por vez, depois `ruff check .` em 04_backend; derrube containers ao terminar, não apague imagens. Commit `feat(backend): limite de foto do DOCX das vistorias configurável (DEC-70)` / `Refs DEC-70`.
+```
