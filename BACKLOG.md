@@ -3932,7 +3932,7 @@ O Doc 00_docs/backlog-auto/frontend-validacao-pos-gt187-gt188.md deve ter: data,
 ```
 
 ### T183 · Reconciliar o status de T84–T88 (R-23) com os artefatos e propor o texto de fechamento
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-23
 - **Papel:** Engenheiro DevOps
 - **Depende:** —
