@@ -12,8 +12,8 @@ from sqlalchemy import select
 
 from app.models import Relatorio
 from tests.test_relatorios_emissao_generica import (  # noqa: F401  (fixtures)
-    _TestSessionLocal,
     _auth,
+    _TestSessionLocal,
     _url,
     api,
     cenario,
@@ -26,7 +26,7 @@ def _sha(conteudo: bytes) -> str:
     return hashlib.sha256(conteudo).hexdigest()
 
 
-def test_emissao_grava_sha256_que_bate_com_o_storage(api, cenario):
+def test_emissao_grava_sha256_que_bate_com_o_storage(api, cenario):  # noqa: F811
     client, storage, _, _ = api
     rfo_id = cenario["rfo_id"]
     auditor = _auth(cenario["usuarios"]["auditor"])
@@ -45,7 +45,7 @@ def test_emissao_grava_sha256_que_bate_com_o_storage(api, cenario):
     assert item["tem_pdf"] is True and item["tem_docx"] is True and item["versao"] == "V01"
 
 
-def test_portal_expoe_os_mesmos_hashes(api, cenario):
+def test_portal_expoe_os_mesmos_hashes(api, cenario):  # noqa: F811
     client, storage, _, _ = api
     rfo_id = cenario["rfo_id"]
     assert client.post(_url(rfo_id, "RFO"), headers=_auth(cenario["usuarios"]["auditor"])).status_code == 201
@@ -57,7 +57,7 @@ def test_portal_expoe_os_mesmos_hashes(api, cenario):
     assert item["docx_sha256"] == _sha(storage.objetos[f"relatorios/{rfo_id}/rfo-v01.docx"])
 
 
-async def test_relatorio_antigo_sem_hash_aparece_com_null(api, cenario):
+async def test_relatorio_antigo_sem_hash_aparece_com_null(api, cenario):  # noqa: F811
     client, _, _, _ = api
     rfo_id = cenario["rfo_id"]
     async with _TestSessionLocal() as s:

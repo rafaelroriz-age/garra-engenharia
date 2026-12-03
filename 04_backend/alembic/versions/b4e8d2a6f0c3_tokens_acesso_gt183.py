@@ -7,7 +7,7 @@ segredo; `escopo` fechado por CheckConstraint (hoje só `leitura`).
 `downgrade()` remove a tabela (e seus índices).
 
 Revision ID: b4e8d2a6f0c3
-Revises: a8c4e2f6d1b3
+Revises: b9d3f5a7c1e2
 Create Date: 2026-12-02 00:00:00.000000
 
 """
@@ -19,7 +19,7 @@ from sqlalchemy.dialects import postgresql
 from alembic import op
 
 revision: str = "b4e8d2a6f0c3"
-down_revision: str | Sequence[str] | None = "a8c4e2f6d1b3"
+down_revision: str | Sequence[str] | None = "b9d3f5a7c1e2"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

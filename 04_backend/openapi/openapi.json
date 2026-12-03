@@ -2574,7 +2574,7 @@
           "gut_gravidade": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "integer"
               },
               {
                 "type": "null"
@@ -2585,7 +2585,7 @@
           "gut_tendencia": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "integer"
               },
               {
                 "type": "null"
@@ -2596,7 +2596,7 @@
           "gut_urgencia": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "integer"
               },
               {
                 "type": "null"
@@ -2789,6 +2789,19 @@
             ],
             "title": "Localizacao"
           },
+          "pontuacao_gut": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "G x U x T; `None` se faltar nota ou se o dado antigo não gerar produto inteiro.",
+            "readOnly": true,
+            "title": "Pontuacao Gut"
+          },
           "prioridade": {
             "anyOf": [
               {
@@ -2895,7 +2908,8 @@
           "sistema_id",
           "situacao",
           "classificacao",
-          "id"
+          "id",
+          "pontuacao_gut"
         ],
         "title": "OcorrenciaRead",
         "type": "object"
@@ -3272,6 +3286,17 @@
             "title": "Contrato Numero",
             "type": "string"
           },
+          "docx_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Docx Sha256"
+          },
           "edificacao_id": {
             "format": "uuid",
             "title": "Edificacao Id",
@@ -3309,6 +3334,17 @@
             "format": "uuid",
             "title": "Inspecao Id",
             "type": "string"
+          },
+          "pdf_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdf Sha256"
           },
           "status": {
             "title": "Status",
@@ -3568,6 +3604,17 @@
       "RelatorioVersaoRead": {
         "description": "Item de `GET /inspecoes/{id}/relatorios` (V1-02): versão emitida, sem as chaves do storage.",
         "properties": {
+          "docx_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Docx Sha256"
+          },
           "emitido_em": {
             "anyOf": [
               {
@@ -3584,6 +3631,17 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "pdf_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdf Sha256"
           },
           "status": {
             "title": "Status",
@@ -4177,6 +4235,213 @@
           "access_token"
         ],
         "title": "Token",
+        "type": "object"
+      },
+      "TokenAcessoCreate": {
+        "properties": {
+          "escopo": {
+            "const": "leitura",
+            "default": "leitura",
+            "title": "Escopo",
+            "type": "string"
+          },
+          "expira_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Data e hora de expiração com fuso; ausente = não expira.",
+            "title": "Expira Em"
+          },
+          "nome": {
+            "description": "Rótulo para reconhecer o token na lista.",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Nome",
+            "type": "string"
+          },
+          "usuario_id": {
+            "format": "uuid",
+            "title": "Usuario Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "usuario_id",
+          "nome"
+        ],
+        "title": "TokenAcessoCreate",
+        "type": "object"
+      },
+      "TokenAcessoCriado": {
+        "properties": {
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "escopo": {
+            "title": "Escopo",
+            "type": "string"
+          },
+          "expira_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expira Em"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "prefixo": {
+            "title": "Prefixo",
+            "type": "string"
+          },
+          "revogado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revogado Em"
+          },
+          "token": {
+            "description": "Token completo. Mostrado só nesta resposta; guarde-o agora.",
+            "title": "Token",
+            "type": "string"
+          },
+          "ultimo_uso_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Uso Em"
+          },
+          "usuario_id": {
+            "format": "uuid",
+            "title": "Usuario Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "usuario_id",
+          "nome",
+          "prefixo",
+          "escopo",
+          "criado_em",
+          "expira_em",
+          "revogado_em",
+          "ultimo_uso_em",
+          "token"
+        ],
+        "title": "TokenAcessoCriado",
+        "type": "object"
+      },
+      "TokenAcessoRead": {
+        "properties": {
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "escopo": {
+            "title": "Escopo",
+            "type": "string"
+          },
+          "expira_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expira Em"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "prefixo": {
+            "title": "Prefixo",
+            "type": "string"
+          },
+          "revogado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revogado Em"
+          },
+          "ultimo_uso_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Uso Em"
+          },
+          "usuario_id": {
+            "format": "uuid",
+            "title": "Usuario Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "usuario_id",
+          "nome",
+          "prefixo",
+          "escopo",
+          "criado_em",
+          "expira_em",
+          "revogado_em",
+          "ultimo_uso_em"
+        ],
+        "title": "TokenAcessoRead",
         "type": "object"
       },
       "UsoIADia": {
@@ -7220,6 +7485,160 @@
         "summary": "Listar Sistemas Prediais",
         "tags": [
           "dados-mestre"
+        ]
+      }
+    },
+    "/api/v1/tokens": {
+      "get": {
+        "operationId": "listar_tokens_api_v1_tokens_get",
+        "parameters": [
+          {
+            "description": "Filtra pelos tokens de um usuário.",
+            "in": "query",
+            "name": "usuario_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtra pelos tokens de um usuário.",
+              "title": "Usuario Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TokenAcessoRead"
+                  },
+                  "title": "Response Listar Tokens Api V1 Tokens Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Listar Tokens",
+        "tags": [
+          "tokens"
+        ]
+      },
+      "post": {
+        "operationId": "criar_token_api_v1_tokens_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenAcessoCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenAcessoCriado"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Criar Token",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/v1/tokens/{token_id}/revogar": {
+      "post": {
+        "description": "Revoga o token. Repetir a chamada não muda a data da primeira revogação.",
+        "operationId": "revogar_token_api_v1_tokens__token_id__revogar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Token Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenAcessoRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Revogar Token",
+        "tags": [
+          "tokens"
         ]
       }
     },

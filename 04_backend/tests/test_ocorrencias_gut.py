@@ -7,7 +7,7 @@ import uuid
 import pytest
 import pytest_asyncio
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
+from sqlalchemy import delete, or_
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -15,7 +15,15 @@ from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.security import create_access_token, hash_password
 from app.main import app
-from app.models import Contrato, Edificacao, Inspecao, Ocorrencia, Responsavel, SistemaPredial, Usuario
+from app.models import (
+    Contrato,
+    Edificacao,
+    Inspecao,
+    Ocorrencia,
+    Responsavel,
+    SistemaPredial,
+    Usuario,
+)
 
 _settings = get_settings()
 _test_engine = create_async_engine(_settings.database_url, poolclass=NullPool, future=True)
@@ -42,6 +50,14 @@ async def auth():
         usuario_id = usuario.id
     yield {"Authorization": f"Bearer {create_access_token(subject=str(usuario_id))}"}
     async with _TestSessionLocal() as session:
+        await session.execute(
+            delete(Ocorrencia).where(
+                or_(
+                    Ocorrencia.criado_por_id == usuario_id,
+                    Ocorrencia.prioridade_ajustada_por_id == usuario_id,
+                )
+            )
+        )
         await session.execute(delete(Usuario).where(Usuario.id == usuario_id))
         await session.commit()
 
