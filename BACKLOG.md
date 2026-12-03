@@ -3894,7 +3894,7 @@ Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Contexto: o statu
 ```
 
 ### T181 · Avaliar e fixar o teto de versão do WeasyPrint nos requirements do backend
-- **Status:** doing
+- **Status:** done
 - **Origem:** status-0.19(b)
 - **Papel:** Engenheiro Backend
 - **Depende:** T180
