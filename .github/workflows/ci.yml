@@ -85,18 +85,20 @@ jobs:
         run: ruff check .
         continue-on-error: true
 
-      # Os testes de storage/fotos precisam de um S3 real. `services:` não aceita o
-      # comando `server /data`, por isso o MinIO sobe num passo próprio.
-      - name: Subir MinIO e criar o bucket
+      # Os testes de storage/fotos precisam de um S3 real. As imagens `minio/minio` e `minio/mc`
+      # saíram do Docker Hub (o passo antigo, com `docker run`, passou a falhar), então o S3 é o
+      # `moto_server` (compatível com SigV4, path-style e URL pré-assinada, que é o que o
+      # `S3StorageClient` usa). O bucket é criado pelo próprio cliente (`_ensure_bucket_exists`).
+      - name: Subir S3 local (moto)
         run: |
-          docker run -d --name minio --network host \
-            -e MINIO_ROOT_USER -e MINIO_ROOT_PASSWORD minio/minio:latest server /data
+          pip install "moto[server]>=5,<6"
+          nohup moto_server -p 9000 > moto.log 2>&1 &
           for i in $(seq 1 30); do
-            curl -sf http://localhost:9000/minio/health/live && break
-            sleep 2
+            curl -s -o /dev/null http://localhost:9000/moto-api/ && exit 0
+            sleep 1
           done
-          docker run --rm --network host --entrypoint sh minio/mc:latest -c \
-            "mc alias set local http://localhost:9000 $MINIO_ROOT_USER $MINIO_ROOT_PASSWORD && mc mb --ignore-existing local/relatorios-prediais"
+          cat moto.log
+          exit 1
 
       # Os testes usam o schema real: sem as migrations o banco do service está vazio.
       - name: Aplicar migrations
