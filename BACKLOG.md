@@ -3344,7 +3344,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 ```
 
 ### T175 · Confirmar se o DOCX do RFO também omite a descrição das ocorrências estruturadas
-- **Status:** doing
+- **Status:** done
 - **Origem:** R-36
 - **Papel:** backend
 - **Depende:** —
