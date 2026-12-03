@@ -21,7 +21,7 @@ passlib[bcrypt]>=1.7.4,<2.0
 # Fixar <4.1 até o passlib publicar suporte oficial.
 bcrypt>=4.0,<4.1
 boto3>=1.43.56,<2.0
-weasyprint>=69.0
+weasyprint>=69.0,<71
 docxtpl>=0.17,<1.0
 # docxtpl.new_subdoc() (usado para embutir listas de fotos por visita, BL-22)
 # depende de docxcompose em tempo de import, mas não é uma dependência
