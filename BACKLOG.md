@@ -3343,6 +3343,29 @@ Execução: em container, como na T170 (Docker em C:/Program Files/Docker/Docker
 Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e saída em 00_docs/backlog-auto/rfo-pdf-real-container.md; decisões novas só como proposta no Doc. A conferência visual (HT-09) continua humana. Não edite 00_docs/projeto/ nem o BACKLOG.md, não commite .env ou chaves. Commit: `test(backend): PDF real do RFO em container (R-19)` com rodapé `Refs R-19`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
 ```
 
+### T175 · Confirmar se o DOCX do RFO também omite a descrição das ocorrências estruturadas
+- **Status:** todo
+- **Origem:** R-36
+- **Papel:** backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/tests/test_rfo_docx_ocorrencias.py, 00_docs/backlog-auto/rfo-docx-ocorrencias.md
+- **Doc:** 00_docs/backlog-auto/rfo-docx-ocorrencias.md
+- **Pronto:** Doc responde com evidência (trecho do template e saída do teste) se o DOCX do RFO imprime ou não a `descricao` das ocorrências; teste novo em tests/test_rfo_docx_ocorrencias.py gera o DOCX real, lê o texto com python-docx e afirma o comportamento observado (xfail estrito se for lacuna, teste normal se o DOCX imprime); o teste roda e a saída é registrada; nenhum template, código de app ou original em 01_output-context/ alterado; ruff check no arquivo novo limpo.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: backend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: o risco R-36 (00_docs/projeto/riscos.md, somente leitura) registra que o template PDF do RFO (04_backend/templates/rfo/rfo_template.html.j2) só imprime `visita.observacoes_lista` e não faz laço sobre `ocorrencias`, de modo que a `descricao` das ocorrências estruturadas não chega ao PDF. O teste 04_backend/tests/test_rfo_pipeline_pdf.py (T174, doc 00_docs/backlog-auto/rfo-pdf-real-container.md) registra isso como xfail estrito. Não está confirmado se o DOCX (04_backend/templates/rfo/rfo_template.docx, gerado por docxtpl em app/services/report_generator/rfo_pipeline.py) tem a mesma lacuna.
+
+O que fazer: (1) leia o pipeline e inspecione o rfo_template.docx (extraia o document.xml com zipfile e procure laços `{%p for ... %}` e as variáveis de ocorrência); (2) em 04_backend/tests/test_rfo_docx_ocorrencias.py gere o DOCX do RFO com um contexto que contenha uma ocorrência com `descricao` de marcador único (siga a montagem de contexto de test_rfo_pipeline_pdf.py/test_rfo_contexto.py) e leia o texto resultante com python-docx; afirme o comportamento observado — se a descrição NÃO aparece, use `pytest.mark.xfail(strict=True, reason=...)` apontando R-36; se aparece, teste normal; (3) Doc: resposta, evidência e a recomendação (como proposta, sem decidir; a decisão sobre incluir a seção é HUMANA, HT-09). Não altere templates, código de app nem 01_output-context/.
+
+Ambiente: se o teste não precisar de banco, rode sem; senão PostgreSQL de 05_infra/docker-compose.yml (localhost:5433), banco garra_engenharia_test, LEGENDA_IA_PROVEDOR=fake, sem exportar o .env inteiro. A partir de 04_backend: `pytest tests/test_rfo_docx_ocorrencias.py` (com pytest-timeout), depois `ruff check tests/test_rfo_docx_ocorrencias.py`. Um processo pesado por vez; o `timeout` do MSYS não encerra o pytest.
+
+Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e saída em 00_docs/backlog-auto/rfo-docx-ocorrencias.md. Não edite 00_docs/projeto/ nem o BACKLOG.md, não commite .env ou chaves. Commit: `test(backend): confirma se o DOCX do RFO imprime a descrição das ocorrências (R-36)` com rodapé `Refs R-36` e a linha Co-Authored-By exigida. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
 ## Bloco T — Sugestões do cliente: cadastro de contrato, contratante e local do serviço
 
 Tarefas com prefixo **G** (GTxxx) vêm das sugestões do cliente (Garra) em `00_docs/cliente_sugestoes/`.
