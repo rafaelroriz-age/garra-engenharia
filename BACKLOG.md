@@ -3622,7 +3622,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT184 · Limite de requisições por usuário e por token
-- **Status:** todo
+- **Status:** doing
 - **Origem:** cliente-sugestoes-GT184
 - **Papel:** backend
 - **Depende:** GT183
