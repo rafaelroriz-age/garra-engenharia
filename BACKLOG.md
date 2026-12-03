@@ -3592,7 +3592,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT183 · Tokens de acesso pessoais com escopo de leitura, revogáveis
-- **Status:** done
+- **Status:** blocked
 - **Origem:** cliente-sugestoes-GT183
 - **Papel:** backend
 - **Depende:** —
@@ -3622,7 +3622,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT184 · Limite de requisições por usuário e por token
-- **Status:** doing
+- **Status:** todo
 - **Origem:** cliente-sugestoes-GT184
 - **Papel:** backend
 - **Depende:** GT183
