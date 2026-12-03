@@ -3947,7 +3947,7 @@ Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Papel: Engenheiro
 ```
 
 ### T184 · Atualizar READMEs com a exportação completa (GT182) e os atalhos do editor de anotação (GT188)
-- **Status:** doing
+- **Status:** done
 - **Origem:** GT182-fechamento
 - **Papel:** Engenheiro de Software
 - **Depende:** —
