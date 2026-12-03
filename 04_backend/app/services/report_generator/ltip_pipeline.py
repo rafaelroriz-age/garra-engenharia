@@ -160,13 +160,20 @@ def _normalizar_ocorrencia(ocorrencia: dict[str, Any]) -> None:
             ocorrencia[chave] = VAZIO
 
 
-def _chave_ordem(ocorrencia: dict[str, Any]) -> tuple[int, str, int]:
-    """RN-11: dentro do sistema, por Subsistema (ordem do gabarito) e depois nº da foto."""
+def _chave_ordem(ocorrencia: dict[str, Any]) -> tuple[int, str, int, str, str, str]:
+    """RN-11: dentro do sistema, por Subsistema (ordem do gabarito) e depois nº da foto.
+
+    Desempate (R-34): `id` (quando o dict o traz; `ocorrencia_ctx` sempre traz), depois
+    descrição e localização, para que empates não dependam da ordem de entrada.
+    """
     ordem = ocorrencia.get("subsistema_ordem")
     return (
         _ORDEM_INDEFINIDA if ordem is None else ordem,
         str(ocorrencia.get("subsistema") or ""),
         ocorrencia.get("seq_numero") or 0,
+        str(ocorrencia.get("id") or ""),
+        str(ocorrencia.get("descricao") or ""),
+        str(ocorrencia.get("localizacao") or ""),
     )
 
 
