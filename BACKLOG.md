@@ -3413,7 +3413,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 ```
 
 ### GT177 · Formulário de Contrato com seletores de responsáveis, contratante e dados do contrato
-- **Status:** todo
+- **Status:** doing
 - **Origem:** cliente-sugestoes-cadastro-contrato
 - **Papel:** frontend
 - **Depende:** GT175, GT176
@@ -3532,7 +3532,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT181 · Trilha de auditoria das gravações da API
-- **Status:** todo
+- **Status:** doing
 - **Origem:** cliente-sugestoes-GT181
 - **Papel:** backend
 - **Depende:** —
@@ -3562,7 +3562,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT182 · Exportação completa em ZIP (JSON + arquivos)
-- **Status:** todo
+- **Status:** doing
 - **Origem:** cliente-sugestoes-GT182
 - **Papel:** backend
 - **Depende:** —
@@ -3730,7 +3730,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT188 · Editor de anotação: linha, marca-texto, recorte, cor branca, refazer e atalhos
-- **Status:** todo
+- **Status:** doing
 - **Origem:** cliente-sugestoes-GT188
 - **Papel:** frontend
 - **Depende:** GT187
