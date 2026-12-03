@@ -3981,7 +3981,7 @@ Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Papel: Engenheiro
 ## Bloco V — Fechamento de riscos abertos: Ocorrências, dependências, assinaturas e few-shots
 
 ### T186 · Validar com PostgreSQL as correções L1–L7 de Ocorrências e fechar o R-13
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-13
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -3996,7 +3996,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: o risco R-13 (00_docs/projeto/
 ```
 
 ### T187 · Reavaliar o npm audit do frontend após Next 15 e Fabric 7 (R-12)
-- **Status:** todo
+- **Status:** doing
 - **Origem:** R-12
 - **Papel:** Engenheiro Frontend
 - **Depende:** —
@@ -4011,7 +4011,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: o R-12 (00_docs/projeto/riscos
 ```
 
 ### T188 · Auditar assinaturas de responsáveis com chave inexistente no storage (consequência da DEC-64)
-- **Status:** todo
+- **Status:** doing
 - **Origem:** DEC-64
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -4026,7 +4026,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: a DEC-64 (00_docs/projeto/deci
 ```
 
 ### T189 · Alinhar few-shots do DeepSeek à chave legenda_tecnica e invalidar o cache (consequência da DEC-67)
-- **Status:** todo
+- **Status:** doing
 - **Origem:** DEC-67
 - **Papel:** Engenheiro Backend
 - **Depende:** —
