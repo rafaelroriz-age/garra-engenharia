@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test:unit": "node --test lib/sw-cache.test.ts lib/modo-leitura.test.ts",
+    "test:unit": "node --test lib/sw-cache.test.ts lib/modo-leitura.test.ts lib/edificacoes.test.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report"
@@ -19,9 +19,9 @@
     "@radix-ui/react-slot": "^1.3.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "fabric": "^6.0.0",
+    "fabric": "^7.4.0",
     "lucide-react": "^1.25.0",
-    "next": "14.2.35",
+    "next": "15.5.29",
     "next-themes": "^0.3.0",
     "react": "^18",
     "react-dom": "^18",
@@ -34,9 +34,14 @@
     "@types/react": "^18",
     "@types/react-dom": "^18",
     "eslint": "^8",
-    "eslint-config-next": "14.2.35",
+    "eslint-config-next": "15.5.29",
     "postcss": "^8",
     "tailwindcss": "^3.4.1",
     "typescript": "^5"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "$postcss"
+    }
   }
 }

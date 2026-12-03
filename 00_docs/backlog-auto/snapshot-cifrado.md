@@ -86,8 +86,7 @@ Chave = `"/api/v1" + path`, onde `path` é **exatamente** o argumento que a tela
 | `/api/v1/ia/uso` | nenhuma tela chama hoje (pedido pela tarefa); sem query = últimos 30 dias | — |
 | `/api/v1/sistemas-prediais`, `/api/v1/gabarito/tipos-anomalia`, `/api/v1/gabarito/tipos-falha`, `/api/v1/gabarito/localizacoes` | `app/inspecoes/ocorrencias/page.tsx` | — |
 | `/api/v1/responsaveis`, `/api/v1/responsaveis/{id}` | `lib/api-client.ts` `responsaveis.listar` | itens da lista |
-| `/api/v1/edificacoes` | `app/dashboard/page.tsx` (sem query) | — |
-| `/api/v1/edificacoes?page=1&page_size=100` | `app/contratos/page.tsx` (select de edificação) | — |
+| `/api/v1/edificacoes?page=N&page_size=100` | `lib/edificacoes.ts` (seletores de contratos e dashboard, T165) | percorre até `total` |
 | `/api/v1/edificacoes?page=N&page_size=10` | `app/edificacoes/page.tsx` (todas as páginas) | percorre até `total` |
 | `/api/v1/edificacoes/{id}`, `/api/v1/edificacoes/{id}/dashboard` | `app/edificacoes/detalhe`, `app/dashboard` | itens das páginas |
 | `/api/v1/contratos?page=N&page_size=10` | `app/contratos/page.tsx` sem filtro (todas as páginas) | percorre até `total` |

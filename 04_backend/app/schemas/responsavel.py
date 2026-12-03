@@ -1,13 +1,29 @@
 """Schemas Pydantic v2 de `Responsavel` (request/response), sem lógica de negócio."""
 import uuid
+from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
 # Bloco de assinatura dos laudos (V1-01): tetos para não aceitar payload gigante.
 TITULO_PROFISSIONAL_MAX = 120
 QUALIFICACAO_MAX = 300
 QUALIFICACOES_MAX_ITENS = 20
 STORAGE_KEY_MAX = 512
+# GT175: dados do contratante (texto `None` = sem limite, coluna Text).
+LIMITES_TEXTO_CONTRATANTE = {"endereco": None, "representante_legal": 160}
+
+
+def _normalizar_texto_contratante(valor: Any, info: ValidationInfo) -> Any:
+    """Apara espaços; vazio (ou só espaços) vira `None`; acima do limite da coluna é 422."""
+    if not isinstance(valor, str):
+        return valor
+    valor = valor.strip()
+    if not valor:
+        return None
+    limite = LIMITES_TEXTO_CONTRATANTE[info.field_name]
+    if limite is not None and len(valor) > limite:
+        raise ValueError(f"Use no máximo {limite} caracteres.")
+    return valor
 
 
 class ResponsavelBase(BaseModel):
@@ -21,6 +37,11 @@ class ResponsavelBase(BaseModel):
     titulo_profissional: str | None = Field(None, max_length=TITULO_PROFISSIONAL_MAX)
     qualificacoes: list[str] | None = Field(None, max_length=QUALIFICACOES_MAX_ITENS)
     assinatura_storage_key: str | None = Field(None, max_length=STORAGE_KEY_MAX)
+    # GT175: endereço do contratante e quem assina pela pessoa jurídica (ex.: síndico).
+    endereco: str | None = None
+    representante_legal: str | None = None
+
+    _normalizar_texto = field_validator(*LIMITES_TEXTO_CONTRATANTE, mode="before")(_normalizar_texto_contratante)
 
 
 class ResponsavelCreate(ResponsavelBase):
@@ -40,6 +61,11 @@ class ResponsavelUpdate(BaseModel):
     titulo_profissional: str | None = Field(None, max_length=TITULO_PROFISSIONAL_MAX)
     qualificacoes: list[str] | None = Field(None, max_length=QUALIFICACOES_MAX_ITENS)
     assinatura_storage_key: str | None = Field(None, max_length=STORAGE_KEY_MAX)
+    # GT175: endereço do contratante e quem assina pela pessoa jurídica (ex.: síndico).
+    endereco: str | None = None
+    representante_legal: str | None = None
+
+    _normalizar_texto = field_validator(*LIMITES_TEXTO_CONTRATANTE, mode="before")(_normalizar_texto_contratante)
 
 
 class ResponsavelRead(ResponsavelBase):

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 
 import { ApiErrorAlert } from "@/components/api-error-alert";
 import { PageHeader } from "@/components/page-header";
@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, responsaveis as responsaveisApi } from "@/lib/api-client";
-import type { Responsavel, ResponsavelInput } from "@/lib/types";
+import type { Responsavel, ResponsavelInput, ResponsavelUpdateInput } from "@/lib/types";
 import { useUsuarioAtual } from "@/lib/use-usuario-atual";
 import { useModoLeitura } from "@/lib/modo-leitura";
 import { ResponsavelForm, TIPOS_RESPONSAVEL } from "./responsavel-form";
@@ -25,14 +25,15 @@ const rotuloTipo = (tipo: string) => TIPOS_RESPONSAVEL.find((t) => t.value === t
 
 /**
  * Responsáveis (fiscal, RTE, responsável legal...) com os dados de assinatura dos
- * laudos (V1-06). A API tem `GET /responsaveis` e `POST /responsaveis` (só auditor);
- * não há rota de edição, então aqui só se lista e cadastra.
+ * laudos (V1-06). Cadastrar (`POST /responsaveis`) e editar (`PUT /responsaveis/{id}`)
+ * são ações só do auditor. A edição usa diálogo na própria página (`output: export`).
  */
 export default function ResponsaveisPage() {
   const [lista, setLista] = useState<Responsavel[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<ApiError | Error | null>(null);
   const [criando, setCriando] = useState(false);
+  const [editando, setEditando] = useState<Responsavel | null>(null);
   const { isAuditor } = useUsuarioAtual();
   const { bloquearEscrita } = useModoLeitura();
 
@@ -55,6 +56,17 @@ export default function ResponsaveisPage() {
   async function criar(input: ResponsavelInput) {
     await responsaveisApi.criar(input);
     setCriando(false);
+    await carregar();
+  }
+
+  async function atualizar(id: string, input: ResponsavelUpdateInput) {
+    // Nada mudou: fecha sem chamar a API.
+    if (Object.keys(input).length === 0) {
+      setEditando(null);
+      return;
+    }
+    await responsaveisApi.atualizar(id, input);
+    setEditando(null);
     await carregar();
   }
 
@@ -99,7 +111,22 @@ export default function ResponsaveisPage() {
             <li key={responsavel.id}>
               <Card>
                 <CardContent className="space-y-1 p-4 text-sm">
-                  <p className="break-words font-medium">{responsavel.nome}</p>
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="min-w-0 break-words font-medium">{responsavel.nome}</p>
+                    {isAuditor ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="shrink-0"
+                        aria-label={`Editar ${responsavel.nome}`}
+                        onClick={() => setEditando(responsavel)}
+                        disabled={bloquearEscrita}
+                      >
+                        <Pencil aria-hidden="true" />
+                        Editar
+                      </Button>
+                    ) : null}
+                  </div>
                   <p className="text-muted-foreground">
                     {rotuloTipo(responsavel.tipo)}
                     {responsavel.crea ? ` · CREA ${responsavel.crea}` : ""}
@@ -123,6 +150,23 @@ export default function ResponsaveisPage() {
           ))}
         </ul>
       )}
+
+      <Dialog open={editando !== null} onOpenChange={(aberto) => (aberto ? null : setEditando(null))}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Editar responsável</DialogTitle>
+            <DialogDescription>Dados de identificação e de assinatura nos laudos.</DialogDescription>
+          </DialogHeader>
+          {editando ? (
+            <ResponsavelForm
+              key={editando.id}
+              responsavel={editando}
+              onSubmit={(input) => atualizar(editando.id, input)}
+              onCancel={() => setEditando(null)}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -169,7 +169,11 @@ test.describe("Legenda por IA (BL-35)", () => {
     await page.getByRole("button", { name: "Confirmar aprovação" }).click();
 
     await expect(page.getByText(/^Aprovada em /)).toBeVisible();
-    expect(corpoAprovar).toEqual({ legenda: revisada, aprovar_legenda_ia: true });
+    expect(corpoAprovar).toEqual({
+      legenda: revisada,
+      aprovar_legenda_ia: true,
+      versao_lida: { legenda: "", legenda_ia_gerada_em: "2026-11-05T12:05:00Z" }, // T144
+    });
     await expect(page.getByLabel("Legenda da foto")).toHaveValue(revisada);
   });
 

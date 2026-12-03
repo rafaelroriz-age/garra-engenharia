@@ -12,13 +12,14 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.models import ChamadaIA
 from app.services.legenda_ia.contexto import ContextoLegenda
 from app.services.legenda_ia.contrato import LegendaIAResultado
+from app.services.legenda_ia.deepseek import FORMATO_EXEMPLOS
 
 _UM_MILHAO = Decimal(1_000_000)
 _SEIS_CASAS = Decimal("0.000001")
@@ -41,9 +42,23 @@ class Precos:
         )
 
 
-def chave_cache(prompt_hash: str, modelo: str, contexto: ContextoLegenda, extra: str = "") -> str:
-    """sha256 do JSON canônico de (prompt, modelo, contexto). `extra` separa variantes (ex.: modo/imagem)."""
-    corpo = {"prompt": prompt_hash, "modelo": modelo, "contexto": json.loads(contexto.canonico()), "extra": extra}
+def tem_resposta():
+    """Filtro SQL: a linha tem legenda de verdade. Cobre SQL NULL e JSON `null` (o ORM grava `None` em JSONB como 'null')."""
+    return func.coalesce(func.jsonb_typeof(ChamadaIA.resposta), "null") != "null"
+
+
+def chave_cache(
+    prompt_hash: str, modelo: str, contexto: ContextoLegenda, extra: str = "", formato: str = FORMATO_EXEMPLOS
+) -> str:
+    """sha256 do JSON canônico de (prompt, modelo, contexto, formato). `extra` separa variantes (ex.: modo/imagem);
+    `formato` é a versão da instrução/few-shots (`FORMATO_EXEMPLOS`): mudá-la invalida as entradas antigas."""
+    corpo = {
+        "prompt": prompt_hash,
+        "modelo": modelo,
+        "contexto": json.loads(contexto.canonico()),
+        "extra": extra,
+        "formato": formato,
+    }
     canonico = json.dumps(corpo, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(canonico.encode("utf-8")).hexdigest()
 
@@ -100,14 +115,16 @@ async def buscar_em_cache(db: AsyncSession, chave: str, ttl_h: int) -> LegendaIA
                 ChamadaIA.chave_cache == chave,
                 ChamadaIA.sucesso.is_(True),
                 ChamadaIA.origem == "api",
-                ChamadaIA.resposta.is_not(None),
+                tem_resposta(),
                 ChamadaIA.criado_em >= limite,
             )
             .order_by(ChamadaIA.criado_em.desc())
             .limit(1)
         )
     ).scalar_one_or_none()
-    return _resultado(linha.resposta) if linha is not None else None
+    if linha is None or linha.resposta is None:  # resposta nula nunca é acerto (DEC-52)
+        return None
+    return _resultado(linha.resposta)
 
 
 async def registrar(

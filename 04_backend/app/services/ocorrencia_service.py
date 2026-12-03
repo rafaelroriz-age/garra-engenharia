@@ -8,6 +8,7 @@ from app.core.errors import DomainError, NotFoundError
 from app.models import Ocorrencia
 from app.repositories import ocorrencia_repository
 from app.schemas.ocorrencia import OcorrenciaCreate
+from app.services import auditoria_service
 
 # RN-04 (DEC-29): mapeamento Grau de Risco CMM → Prioridade sugerida.
 _PRIORIDADE_POR_GRAU = {"CRITICO": 5, "MEDIO": 3, "MINIMO": 1}
@@ -55,6 +56,7 @@ async def criar(
         raise NotFoundError(f"Inspeção '{inspecao_id}' não encontrada.", type_suffix="inspecao-nao-encontrada")
     await _validar_referencias(db, dados)
     prioridade, prioridade_sugerida, ajustado_por_id, ajustado_em = _resolver_prioridade(dados, criado_por_id)
+    auditoria_service.registrar(db, acao="criar", classe=Ocorrencia, usuario_id=criado_por_id)  # GT181
     return await ocorrencia_repository.create(
         db,
         inspecao_id=inspecao_id,
@@ -77,6 +79,9 @@ async def atualizar(
     ocorrencia = await obter_por_id(db, ocorrencia_id)
     await _validar_referencias(db, dados)
     prioridade, prioridade_sugerida, ajustado_por_id, ajustado_em = _resolver_prioridade(dados, usuario_id)
+    auditoria_service.registrar(
+        db, acao="alterar", objeto=ocorrencia, antes=auditoria_service.snapshot(ocorrencia), usuario_id=usuario_id
+    )
     return await ocorrencia_repository.update(
         db,
         ocorrencia,
@@ -88,8 +93,11 @@ async def atualizar(
     )
 
 
-async def remover(db: AsyncSession, ocorrencia_id: uuid.UUID) -> None:
+async def remover(db: AsyncSession, ocorrencia_id: uuid.UUID, *, usuario_id: uuid.UUID | None = None) -> None:
     ocorrencia = await obter_por_id(db, ocorrencia_id)
+    auditoria_service.registrar(
+        db, acao="excluir", objeto=ocorrencia, antes=auditoria_service.snapshot(ocorrencia), usuario_id=usuario_id
+    )
     await ocorrencia_repository.delete(db, ocorrencia)
 
 

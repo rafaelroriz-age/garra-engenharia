@@ -14,18 +14,55 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ApiErrorAlert } from "@/components/api-error-alert";
 import { api, ApiError } from "@/lib/api-client";
 import { humanizeStatus } from "@/lib/utils";
-import type { ContratoDetail, ContratoInput } from "@/lib/types";
+import type { ContratoDetail, ContratoInput, Edificacao, Responsavel } from "@/lib/types";
+import { listarResponsaveis } from "@/lib/responsaveis";
 import { useUsuarioAtual } from "@/lib/use-usuario-atual";
 import { useModoLeitura } from "@/lib/modo-leitura";
 import { ContratoForm } from "../contrato-form";
 
-/** Detalhe de Contrato com executoras e NBRs (RF-02, RF-12, BL-09) — `GET /contratos/{id}`. */
+/** Texto vazio (ou só espaços) vira traço. */
+function traco(valor: string | null | undefined): string {
+  return valor?.trim() ? valor : "—";
+}
+
+/** `AAAA-MM-DD` → `DD/MM/AAAA`, sem passar por `Date` (evita deslocamento de fuso). */
+function formatarData(iso: string | null | undefined): string {
+  const partes = iso?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return partes ? `${partes[3]}/${partes[2]}/${partes[1]}` : traco(iso);
+}
+
+function formatarValor(valor: number | null | undefined): string {
+  if (valor === null || valor === undefined) return "—";
+  return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function juntar(partes: (string | null | undefined)[], separador: string): string {
+  return traco(partes.filter((parte) => parte?.trim()).join(separador));
+}
+
+/** Item de `<dl>` no padrão dos blocos do detalhe. */
+function Campo({ rotulo, valor, largo }: { rotulo: string; valor: React.ReactNode; largo?: boolean }) {
+  return (
+    <div className={largo ? "sm:col-span-2" : undefined}>
+      <dt className="text-muted-foreground">{rotulo}</dt>
+      <dd className="whitespace-pre-line font-medium">{valor}</dd>
+    </div>
+  );
+}
+
+/**
+ * Detalhe de Contrato com executoras e NBRs (RF-02, RF-12, BL-09) — `GET /contratos/{id}`.
+ * Os blocos Contratante e Local do serviço (GT177) vêm de `GET /responsaveis` e
+ * `GET /edificacoes/{id}`; se uma dessas leituras falhar, o bloco mostra traços.
+ */
 export default function ContratoDetailPage() {
   const params = { id: useIdParam() };
   const [contrato, setContrato] = useState<ContratoDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<ApiError | Error | null>(null);
   const [isEditing, setIsEditing] = useState(false);
+  const [responsaveis, setResponsaveis] = useState<Responsavel[] | null>(null);
+  const [edificacao, setEdificacao] = useState<Edificacao | null>(null);
   const { isAuditor } = useUsuarioAtual();
   const { bloquearEscrita } = useModoLeitura();
 
@@ -35,6 +72,12 @@ export default function ContratoDetailPage() {
     try {
       const data = await api.get<ContratoDetail>(`/contratos/${params.id}`);
       setContrato(data);
+      const [lista, local] = await Promise.allSettled([
+        listarResponsaveis(api.get),
+        api.get<Edificacao>(`/edificacoes/${data.edificacao_id}`),
+      ]);
+      setResponsaveis(lista.status === "fulfilled" ? lista.value : null);
+      setEdificacao(local.status === "fulfilled" ? local.value : null);
     } catch (err) {
       setError(err instanceof Error ? err : new Error("Falha ao carregar contrato."));
     } finally {
@@ -76,6 +119,15 @@ export default function ContratoDetailPage() {
   }
 
   if (!contrato) return null;
+
+  const contratante = contrato.contratante_id
+    ? responsaveis?.find((responsavel) => responsavel.id === contrato.contratante_id)
+    : undefined;
+  const nomeContratante = contratante
+    ? contratante.nome
+    : contrato.contratante_id
+      ? `ID ${contrato.contratante_id}`
+      : "—";
 
   return (
     <div className="space-y-6">
@@ -155,6 +207,14 @@ export default function ContratoDetailPage() {
                   <dd className="font-medium">{contrato.objeto ?? "—"}</dd>
                 </div>
                 <div>
+                  <dt className="text-muted-foreground">Data de assinatura</dt>
+                  <dd className="font-medium">{formatarData(contrato.data_assinatura)}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Valor do contrato</dt>
+                  <dd className="font-medium">{formatarValor(contrato.valor_contrato)}</dd>
+                </div>
+                <div>
                   <dt className="text-muted-foreground">Data de início</dt>
                   <dd className="font-medium">{contrato.data_inicio ?? "—"}</dd>
                 </div>
@@ -170,6 +230,51 @@ export default function ContratoDetailPage() {
                   <dt className="text-muted-foreground">Observações gerais</dt>
                   <dd className="font-medium">{contrato.observacoes_gerais ?? "—"}</dd>
                 </div>
+              </dl>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Contratante</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                <Campo rotulo="Nome" valor={nomeContratante} />
+                <Campo rotulo="CPF/CNPJ" valor={traco(contratante?.cpf_cnpj)} />
+                <Campo rotulo="Representante legal" valor={traco(contratante?.representante_legal)} />
+                <Campo rotulo="Telefone" valor={traco(contratante?.telefone)} />
+                <Campo rotulo="E-mail" valor={traco(contratante?.email)} />
+                <Campo rotulo="Endereço" valor={traco(contratante?.endereco)} largo />
+              </dl>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Local do serviço</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                <Campo
+                  rotulo="Edificação"
+                  valor={
+                    <Link
+                      href={`/edificacoes/detalhe?id=${contrato.edificacao_id}`}
+                      className="text-primary underline-offset-4 hover:underline"
+                    >
+                      {edificacao?.nome ?? contrato.edificacao_nome ?? `ID ${contrato.edificacao_id}`}
+                    </Link>
+                  }
+                />
+                <Campo rotulo="Endereço" valor={traco(edificacao?.endereco)} />
+                <Campo rotulo="Bairro" valor={traco(edificacao?.bairro)} />
+                <Campo rotulo="Cidade/UF" valor={juntar([edificacao?.cidade, edificacao?.uf], "/")} />
+                <Campo
+                  rotulo="Contato no local"
+                  valor={juntar([edificacao?.contato_local_nome, edificacao?.contato_local_telefone], " · ")}
+                />
+                <Campo rotulo="Orientações de acesso" valor={traco(edificacao?.orientacoes_acesso)} largo />
               </dl>
             </CardContent>
           </Card>

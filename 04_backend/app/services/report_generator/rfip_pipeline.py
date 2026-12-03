@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
-from PIL import Image
+from PIL import ExifTags, Image
 
 from app.services.report_generator.ltip_pipeline import (
     VAZIO,
@@ -42,6 +42,7 @@ from app.services.report_generator.ltip_pipeline import (
     _logo_data_uri,
     _mime,
     _normalizar_ocorrencia,
+    _reduzir_fotos,
     _storage_key_da_foto,
     agrupar_por_sistema,
 )
@@ -154,20 +155,28 @@ def gerar_pdf(contexto: dict[str, Any], fotos_bytes: dict[str, bytes], destino: 
     }
 
 
-def _inline_image(tpl: Any, conteudo: bytes, caixa_mm: tuple[float, float]) -> Any:
-    """`InlineImage` que cabe na caixa da foto da ficha sem deformar a imagem."""
+def _inline_image(tpl: Any, conteudo: bytes, caixa_mm: tuple[float, float], reduzida: bytes | None = None) -> Any:
+    """`InlineImage` que cabe na caixa da foto da ficha sem deformar a imagem.
+
+    O tamanho em mm sai das dimensões do original (`conteudo`); o que se embute é
+    `reduzida`, quando houver.
+    """
     from docx.shared import Mm
     from docxtpl import InlineImage
 
     largura_max, altura_max = caixa_mm
     with Image.open(io.BytesIO(conteudo)) as imagem:
         largura_px, altura_px = imagem.size
+        # A redução aplica a rotação do EXIF (orientações 5-8 trocam os lados).
+        if reduzida not in (None, conteudo) and imagem.getexif().get(ExifTags.Base.Orientation) in (5, 6, 7, 8):
+            largura_px, altura_px = altura_px, largura_px
+    embutida = conteudo if reduzida is None else reduzida
     if largura_px <= 0 or altura_px <= 0:
-        return InlineImage(tpl, io.BytesIO(conteudo), width=Mm(largura_max))
+        return InlineImage(tpl, io.BytesIO(embutida), width=Mm(largura_max))
     escala = min(largura_max / largura_px, altura_max / altura_px)
     return InlineImage(
         tpl,
-        io.BytesIO(conteudo),
+        io.BytesIO(embutida),
         width=Mm(largura_px * escala),
         height=Mm(altura_px * escala),
     )
@@ -183,8 +192,9 @@ def gerar_docx(
     """Renderiza o DOCX (docxtpl) a partir do template do RFIP.
 
     Cada ocorrência recebe `foto_docx` (`InlineImage` que cabe na caixa da
-    ficha; string vazia quando não há foto). A numeração de páginas é o campo
-    `PAGE` do rodapé do template.
+    ficha; string vazia quando não há foto), com a foto reduzida por
+    `reduzir_foto_docx` do LTIP. A numeração de páginas é o campo `PAGE` do
+    rodapé do template.
 
     Retorna o tempo (segundos) de `montagem_fotos`, `render_e_salvar` e
     `total`, além de `tamanho_bytes`.
@@ -196,10 +206,15 @@ def gerar_docx(
     caixa_mm = _caixa_foto_mm()
 
     inicio_fotos = time.perf_counter()
+    chaves = dict.fromkeys(_storage_key_da_foto(o) for s in ctx["sistemas"] for o in s["ocorrencias"])
+    reduzidas = _reduzir_fotos(fotos_bytes, [chave for chave in chaves if chave in fotos_bytes])
     for sistema in ctx["sistemas"]:
         for ocorrencia in sistema["ocorrencias"]:
             conteudo = _bytes_da_foto(ocorrencia, fotos_bytes)
-            ocorrencia["foto_docx"] = _inline_image(tpl, conteudo, caixa_mm) if conteudo else ""
+            reduzida = reduzidas.get(_storage_key_da_foto(ocorrencia))
+            if isinstance(reduzida, Exception):  # ilegível: segue o original, que falha como antes
+                reduzida = None
+            ocorrencia["foto_docx"] = _inline_image(tpl, conteudo, caixa_mm, reduzida) if conteudo else ""
     fim_fotos = time.perf_counter()
 
     tpl.render(ctx, autoescape=True)

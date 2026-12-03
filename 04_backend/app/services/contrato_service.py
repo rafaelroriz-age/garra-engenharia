@@ -13,6 +13,7 @@ from app.core.errors import DomainError, NotFoundError
 from app.models import Contrato, Edificacao, Responsavel
 from app.repositories import contrato_repository
 from app.schemas.contrato import ContratoCreatePayload, ContratoUpdatePayload
+from app.services import auditoria_service
 
 
 async def _validar_referencias(db: AsyncSession, dados: ContratoCreatePayload | ContratoUpdatePayload) -> None:
@@ -21,6 +22,13 @@ async def _validar_referencias(db: AsyncSession, dados: ContratoCreatePayload | 
         raise NotFoundError(
             f"Edificação '{dados.edificacao_id}' não encontrada.",
             type_suffix="edificacao-nao-encontrada",
+        )
+
+    # GT175: contratante inexistente passava pela validação e só esbarrava na FK; agora é 404 como o fiscal.
+    if dados.contratante_id is not None and await db.get(Responsavel, dados.contratante_id) is None:
+        raise NotFoundError(
+            f"Contratante '{dados.contratante_id}' não encontrado.",
+            type_suffix="contratante-nao-encontrado",
         )
 
     ids_responsaveis = {dados.fiscal_id}
@@ -65,7 +73,9 @@ async def obter_por_id(db: AsyncSession, contrato_id: uuid.UUID) -> Contrato:
     return contrato
 
 
-async def criar(db: AsyncSession, dados: ContratoCreatePayload) -> Contrato:
+async def criar(
+    db: AsyncSession, dados: ContratoCreatePayload, *, usuario_id: uuid.UUID | None = None
+) -> Contrato:
     if not dados.art_fiscalizacao.strip():
         raise DomainError(
             "ART de Fiscalização é obrigatória (RN-09).",
@@ -73,10 +83,18 @@ async def criar(db: AsyncSession, dados: ContratoCreatePayload) -> Contrato:
             title="Contrato inválido",
         )
     await _validar_referencias(db, dados)
+    # GT181: só as colunas do contrato; executoras e NBRs (tabelas filhas) ficam fora do diff.
+    auditoria_service.registrar(db, acao="criar", classe=Contrato, usuario_id=usuario_id)
     return await contrato_repository.create_with_executores_nbrs(db, dados)
 
 
-async def atualizar(db: AsyncSession, contrato_id: uuid.UUID, dados: ContratoUpdatePayload) -> Contrato:
+async def atualizar(
+    db: AsyncSession,
+    contrato_id: uuid.UUID,
+    dados: ContratoUpdatePayload,
+    *,
+    usuario_id: uuid.UUID | None = None,
+) -> Contrato:
     if not dados.art_fiscalizacao.strip():
         raise DomainError(
             "ART de Fiscalização é obrigatória (RN-09).",
@@ -85,4 +103,7 @@ async def atualizar(db: AsyncSession, contrato_id: uuid.UUID, dados: ContratoUpd
         )
     contrato = await obter_por_id(db, contrato_id)
     await _validar_referencias(db, dados)
+    auditoria_service.registrar(
+        db, acao="alterar", objeto=contrato, antes=auditoria_service.snapshot(contrato), usuario_id=usuario_id
+    )
     return await contrato_repository.update_with_executores_nbrs(db, contrato, dados)

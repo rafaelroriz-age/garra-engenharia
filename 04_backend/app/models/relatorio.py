@@ -30,6 +30,9 @@ class Relatorio(Base):
     status: Mapped[str] = mapped_column(String, nullable=False)
     pdf_key: Mapped[str] = mapped_column(String, nullable=True)
     docx_key: Mapped[str] = mapped_column(String, nullable=True)
+    # SHA-256 (hex) dos bytes enviados ao storage na emissão; NULL em relatórios anteriores (GT180).
+    pdf_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    docx_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
     emitido_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     inspecao: Mapped["Inspecao"] = relationship(back_populates="relatorios")

@@ -1,11 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { ExternalLink, Plus, RefreshCw, Trash2 } from "lucide-react";
 
-import type { ContratoDetail, ContratoExecutor, ContratoInput, ContratoNbr, Edificacao } from "@/lib/types";
-import { normalizePaginated, type Paginated } from "@/lib/types";
+import type {
+  ContratoDetail,
+  ContratoExecutor,
+  ContratoInput,
+  ContratoNbr,
+  Edificacao,
+  Responsavel,
+} from "@/lib/types";
 import { api, ApiError } from "@/lib/api-client";
+import { listarTodasEdificacoes } from "@/lib/edificacoes";
+import { gruposOpcoesResponsavel, listarResponsaveis } from "@/lib/responsaveis";
+import { withBasePath } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -40,6 +49,33 @@ function onlyDigits(value: string): string {
   return value.replace(/\D/g, "");
 }
 
+/** Valor salvo (número) exibido no padrão brasileiro: 158750.4 → "158.750,40". */
+function valorParaTexto(valor: number | null | undefined): string {
+  if (valor === null || valor === undefined) return "";
+  return valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/**
+ * Texto digitado → número. Aceita "1.234,56", "1234,56", "1234.56" e "R$ 1.500".
+ * Com vírgula, ela é o separador decimal e os pontos são de milhar; sem vírgula, só
+ * "1.500" / "1.234.567" (grupos de 3) são milhar. Devolve `NaN` se não for número.
+ */
+function textoParaValor(texto: string): number | null {
+  let limpo = texto.replace(/R\$/gi, "").replace(/\s/g, "");
+  if (!limpo) return null;
+  if (limpo.includes(",")) {
+    limpo = limpo.replace(/\./g, "").replace(",", ".");
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(limpo)) {
+    limpo = limpo.replace(/\./g, "");
+  }
+  return /^\d+(\.\d+)?$/.test(limpo) ? Number(limpo) : Number.NaN;
+}
+
+/** Mensagens do Pydantic chegam com o prefixo "Value error, ". */
+function mensagemCampo(message: string): string {
+  return message.replace(/^Value error,\s*/i, "");
+}
+
 interface ContratoFormProps {
   initialValue?: ContratoDetail;
   submitLabel: string;
@@ -47,23 +83,68 @@ interface ContratoFormProps {
   onCancel?: () => void;
 }
 
+interface SeletorResponsavelProps {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  responsaveis: Responsavel[];
+  tiposPreferidos: readonly string[];
+  rotuloPreferidos: string;
+  vazio: string;
+  invalido?: boolean;
+  carregando: boolean;
+}
+
+/** Select de Responsável com os tipos preferidos primeiro (DEC-23, `GET /responsaveis`). */
+function SeletorResponsavel({
+  id,
+  value,
+  onChange,
+  responsaveis,
+  tiposPreferidos,
+  rotuloPreferidos,
+  vazio,
+  invalido,
+  carregando,
+}: SeletorResponsavelProps) {
+  const grupos = gruposOpcoesResponsavel(responsaveis, tiposPreferidos, rotuloPreferidos, value);
+  return (
+    <Select id={id} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={invalido}>
+      <option value="">{carregando ? "Carregando responsáveis..." : vazio}</option>
+      {grupos.map((grupo) => (
+        <optgroup key={grupo.rotulo} label={grupo.rotulo}>
+          {grupo.opcoes.map((opcao) => (
+            <option key={opcao.value} value={opcao.value}>
+              {opcao.label}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </Select>
+  );
+}
+
 /**
- * Formulário de criação/edição de Contrato (RF-02, RF-12, RN-06, RN-09, BL-09),
+ * Formulário de criação/edição de Contrato (RF-02, RF-12, RN-06, RN-09, BL-09, GT177),
  * com arrays dinâmicos de empresas executoras e NBRs aplicáveis.
  *
- * Nota: `fiscal_id`, `responsavel_legal_id` e `rte_id` referenciam a entidade
- * `Responsavel`, para a qual `00_docs/arquitetura.md` Seção 4 ainda não define
- * um endpoint de listagem — por isso são preenchidos como UUID em texto.
- * Recomenda-se registrar `GET /responsaveis` como pendência de backend para
- * substituir esses campos por um seletor de busca.
+ * Fiscal, contratante, responsável legal e RTE são escolhidos na lista de
+ * `GET /responsaveis` (`lib/responsaveis.ts`). Um id salvo que não está na lista continua
+ * selecionado e aparece como "ID ... (não está na lista)".
  */
 export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: ContratoFormProps) {
   const [edificacoes, setEdificacoes] = useState<Edificacao[]>([]);
+  const [responsaveis, setResponsaveis] = useState<Responsavel[]>([]);
+  const [carregandoResponsaveis, setCarregandoResponsaveis] = useState(true);
+  const [erroResponsaveis, setErroResponsaveis] = useState(false);
   const [edificacaoId, setEdificacaoId] = useState(initialValue?.edificacao_id ?? "");
   const [fiscalId, setFiscalId] = useState(initialValue?.fiscal_id ?? "");
+  const [contratanteId, setContratanteId] = useState(initialValue?.contratante_id ?? "");
   const [numero, setNumero] = useState(initialValue?.numero ?? "");
   const [tipoServico, setTipoServico] = useState(initialValue?.tipo_servico ?? "RFO");
   const [objeto, setObjeto] = useState(initialValue?.objeto ?? "");
+  const [dataAssinatura, setDataAssinatura] = useState(initialValue?.data_assinatura ?? "");
+  const [valorContrato, setValorContrato] = useState(valorParaTexto(initialValue?.valor_contrato));
   const [dataInicio, setDataInicio] = useState(initialValue?.data_inicio ?? "");
   const [prazoDias, setPrazoDias] = useState(initialValue?.prazo_dias?.toString() ?? "");
   const [artFiscalizacao, setArtFiscalizacao] = useState(initialValue?.art_fiscalizacao ?? "");
@@ -78,12 +159,21 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
   const [error, setError] = useState<ApiError | Error | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  useEffect(() => {
-    api
-      .get<Paginated<Edificacao> | Edificacao[]>("/edificacoes?page=1&page_size=100")
-      .then((response) => setEdificacoes(normalizePaginated(response).items))
-      .catch(() => setEdificacoes([]));
+  const carregarResponsaveis = useCallback(() => {
+    setCarregandoResponsaveis(true);
+    setErroResponsaveis(false);
+    listarResponsaveis(api.get)
+      .then(setResponsaveis)
+      .catch(() => setErroResponsaveis(true))
+      .finally(() => setCarregandoResponsaveis(false));
   }, []);
+
+  useEffect(() => {
+    listarTodasEdificacoes(api.get)
+      .then(setEdificacoes)
+      .catch(() => setEdificacoes([]));
+    carregarResponsaveis();
+  }, [carregarResponsaveis]);
 
   function updateExecutor(index: number, patch: Partial<ContratoExecutor>) {
     setExecutores((prev) => prev.map((item, i) => (i === index ? { ...item, ...patch } : item)));
@@ -96,15 +186,17 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
   function validate(): boolean {
     const errors: Record<string, string> = {};
     if (!edificacaoId) errors.edificacao_id = "Selecione a edificação.";
-    if (!fiscalId.trim()) errors.fiscal_id = "Informe o identificador do engenheiro fiscal.";
+    if (!fiscalId.trim()) errors.fiscal_id = "Selecione o engenheiro fiscal.";
     if (!numero.trim()) errors.numero = "Informe o número do contrato.";
     if (!artFiscalizacao.trim()) errors.art_fiscalizacao = "ART de Fiscalização é obrigatória.";
+    if (Number.isNaN(textoParaValor(valorContrato)))
+      errors.valor_contrato = "Informe um valor numérico, ex.: 1.234,56.";
 
     executores.forEach((executor, index) => {
       if (!executor.razao_social.trim()) errors[`executor.${index}.razao_social`] = "Informe a razão social.";
       if (onlyDigits(executor.cnpj).length !== 14) errors[`executor.${index}.cnpj`] = "CNPJ deve ter 14 dígitos.";
       if (!executor.responsavel_legal_id.trim())
-        errors[`executor.${index}.responsavel_legal_id`] = "Informe o responsável legal.";
+        errors[`executor.${index}.responsavel_legal_id`] = "Selecione o responsável legal.";
       if (!executor.art_execucao.trim())
         errors[`executor.${index}.art_execucao`] = "ART de Execução é obrigatória para cada executora.";
     });
@@ -123,9 +215,13 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
       await onSubmit({
         edificacao_id: edificacaoId,
         fiscal_id: fiscalId.trim(),
+        // Sempre enviado: no PUT, ausente vira `null` no backend.
+        contratante_id: contratanteId || null,
         numero: numero.trim(),
         tipo_servico: tipoServico,
         objeto: objeto.trim() || null,
+        data_assinatura: dataAssinatura || null,
+        valor_contrato: textoParaValor(valorContrato),
         data_inicio: dataInicio || null,
         prazo_dias: prazoDias ? Number(prazoDias) : null,
         art_fiscalizacao: artFiscalizacao.trim(),
@@ -148,7 +244,7 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
         setError(err);
         const apiFieldErrors: Record<string, string> = {};
         err.errors.forEach((fieldError) => {
-          apiFieldErrors[fieldError.field] = fieldError.message;
+          apiFieldErrors[fieldError.field] = mensagemCampo(fieldError.message);
         });
         setFieldErrors((prev) => ({ ...prev, ...apiFieldErrors }));
       } else {
@@ -163,133 +259,230 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
       <ApiErrorAlert error={error} />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="edificacao_id" required>
-            Edificação
-          </Label>
-          <Select
-            id="edificacao_id"
-            value={edificacaoId}
-            onChange={(event) => setEdificacaoId(event.target.value)}
-            aria-invalid={Boolean(fieldErrors.edificacao_id)}
-            required
-          >
-            <option value="">Selecione...</option>
-            {edificacoes.map((edificacao) => (
-              <option key={edificacao.id} value={edificacao.id}>
-                {edificacao.nome}
-              </option>
-            ))}
-          </Select>
-          {fieldErrors.edificacao_id ? <p className="text-xs text-destructive">{fieldErrors.edificacao_id}</p> : null}
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="numero" required>
-            Número do contrato
-          </Label>
-          <Input
-            id="numero"
-            value={numero}
-            onChange={(event) => setNumero(event.target.value)}
-            aria-invalid={Boolean(fieldErrors.numero)}
-            required
-          />
-          {fieldErrors.numero ? <p className="text-xs text-destructive">{fieldErrors.numero}</p> : null}
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="tipo_servico" required>
-            Tipo de serviço
-          </Label>
-          <Select id="tipo_servico" value={tipoServico} onChange={(event) => setTipoServico(event.target.value)}>
-            {TIPOS_SERVICO.map((tipo) => (
-              <option key={tipo.value} value={tipo.value}>
-                {tipo.label}
-              </option>
-            ))}
-          </Select>
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="status">Status</Label>
-          <Select id="status" value={status} onChange={(event) => setStatus(event.target.value)}>
-            {STATUS_OPTIONS.map((item) => (
-              <option key={item.value} value={item.value}>
-                {item.label}
-              </option>
-            ))}
-          </Select>
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="fiscal_id" required>
-            Engenheiro fiscal (ID)
-          </Label>
-          <Input
-            id="fiscal_id"
-            value={fiscalId}
-            onChange={(event) => setFiscalId(event.target.value)}
-            placeholder="UUID do responsável"
-            aria-invalid={Boolean(fieldErrors.fiscal_id)}
-            required
-          />
-          {fieldErrors.fiscal_id ? <p className="text-xs text-destructive">{fieldErrors.fiscal_id}</p> : null}
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="art_fiscalizacao" required>
-            ART de Fiscalização
-          </Label>
-          <Input
-            id="art_fiscalizacao"
-            value={artFiscalizacao}
-            onChange={(event) => setArtFiscalizacao(event.target.value)}
-            aria-invalid={Boolean(fieldErrors.art_fiscalizacao)}
-            required
-          />
-          {fieldErrors.art_fiscalizacao ? (
-            <p className="text-xs text-destructive">{fieldErrors.art_fiscalizacao}</p>
-          ) : null}
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="data_inicio">Data de início</Label>
-          <Input
-            id="data_inicio"
-            type="date"
-            value={dataInicio ?? ""}
-            onChange={(event) => setDataInicio(event.target.value)}
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="prazo_dias">Prazo (dias)</Label>
-          <Input
-            id="prazo_dias"
-            type="number"
-            min="0"
-            value={prazoDias}
-            onChange={(event) => setPrazoDias(event.target.value)}
-          />
-        </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+        <span>
+          {erroResponsaveis
+            ? "Não foi possível carregar a lista de responsáveis."
+            : "Fiscal, contratante e responsáveis das executoras vêm do cadastro de Responsáveis."}
+        </span>
+        <a
+          href={withBasePath("/responsaveis")}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
+        >
+          Cadastrar responsável
+          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="sr-only">(abre em nova aba)</span>
+        </a>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="gap-1.5"
+          onClick={carregarResponsaveis}
+          disabled={carregandoResponsaveis}
+        >
+          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+          Atualizar lista
+        </Button>
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="objeto">Objeto do contrato</Label>
-        <Textarea id="objeto" value={objeto ?? ""} onChange={(event) => setObjeto(event.target.value)} rows={2} />
-      </div>
+      <fieldset className="space-y-4">
+        <legend className="text-sm font-semibold text-foreground">Dados do contrato</legend>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="edificacao_id" required>
+              Edificação
+            </Label>
+            <Select
+              id="edificacao_id"
+              value={edificacaoId}
+              onChange={(event) => setEdificacaoId(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.edificacao_id)}
+              required
+            >
+              <option value="">Selecione...</option>
+              {edificacoes.map((edificacao) => (
+                <option key={edificacao.id} value={edificacao.id}>
+                  {edificacao.nome}
+                </option>
+              ))}
+            </Select>
+            {fieldErrors.edificacao_id ? <p className="text-xs text-destructive">{fieldErrors.edificacao_id}</p> : null}
+          </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="observacoes_gerais">Observações gerais</Label>
-        <Textarea
-          id="observacoes_gerais"
-          value={observacoes ?? ""}
-          onChange={(event) => setObservacoes(event.target.value)}
-          rows={2}
-        />
-      </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="numero" required>
+              Número do contrato
+            </Label>
+            <Input
+              id="numero"
+              value={numero}
+              onChange={(event) => setNumero(event.target.value)}
+              placeholder="NNN/AAAA"
+              aria-invalid={Boolean(fieldErrors.numero)}
+              required
+            />
+            {fieldErrors.numero ? <p className="text-xs text-destructive">{fieldErrors.numero}</p> : null}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="tipo_servico" required>
+              Tipo de serviço
+            </Label>
+            <Select id="tipo_servico" value={tipoServico} onChange={(event) => setTipoServico(event.target.value)}>
+              {TIPOS_SERVICO.map((tipo) => (
+                <option key={tipo.value} value={tipo.value}>
+                  {tipo.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="status">Status</Label>
+            <Select id="status" value={status} onChange={(event) => setStatus(event.target.value)}>
+              {STATUS_OPTIONS.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="data_assinatura">Data de assinatura</Label>
+            <Input
+              id="data_assinatura"
+              type="date"
+              value={dataAssinatura ?? ""}
+              onChange={(event) => setDataAssinatura(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.data_assinatura)}
+            />
+            {fieldErrors.data_assinatura ? (
+              <p className="text-xs text-destructive">{fieldErrors.data_assinatura}</p>
+            ) : null}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="valor_contrato">Valor do contrato (R$)</Label>
+            <Input
+              id="valor_contrato"
+              inputMode="decimal"
+              value={valorContrato}
+              onChange={(event) => setValorContrato(event.target.value)}
+              placeholder="0,00"
+              aria-invalid={Boolean(fieldErrors.valor_contrato)}
+            />
+            {fieldErrors.valor_contrato ? (
+              <p className="text-xs text-destructive">{fieldErrors.valor_contrato}</p>
+            ) : null}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="data_inicio">Data de início</Label>
+            <Input
+              id="data_inicio"
+              type="date"
+              value={dataInicio ?? ""}
+              onChange={(event) => setDataInicio(event.target.value)}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="prazo_dias">Prazo (dias)</Label>
+            <Input
+              id="prazo_dias"
+              type="number"
+              min="0"
+              value={prazoDias}
+              onChange={(event) => setPrazoDias(event.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="objeto">Objeto do contrato</Label>
+          <Textarea id="objeto" value={objeto ?? ""} onChange={(event) => setObjeto(event.target.value)} rows={2} />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="observacoes_gerais">Observações gerais</Label>
+          <Textarea
+            id="observacoes_gerais"
+            value={observacoes ?? ""}
+            onChange={(event) => setObservacoes(event.target.value)}
+            rows={2}
+          />
+        </div>
+      </fieldset>
+
+      <Separator />
+
+      <fieldset className="space-y-4">
+        <legend className="text-sm font-semibold text-foreground">Contratante</legend>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="contratante_id">Contratante</Label>
+            <SeletorResponsavel
+              id="contratante_id"
+              value={contratanteId ?? ""}
+              onChange={setContratanteId}
+              responsaveis={responsaveis}
+              tiposPreferidos={["contratante", "sindico"]}
+              rotuloPreferidos="Contratantes e síndicos"
+              vazio="Sem contratante"
+              invalido={Boolean(fieldErrors.contratante_id)}
+              carregando={carregandoResponsaveis}
+            />
+            {fieldErrors.contratante_id ? (
+              <p className="text-xs text-destructive">{fieldErrors.contratante_id}</p>
+            ) : null}
+          </div>
+        </div>
+      </fieldset>
+
+      <Separator />
+
+      <fieldset className="space-y-4">
+        <legend className="text-sm font-semibold text-foreground">Responsável técnico e ART</legend>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="fiscal_id" required>
+              Engenheiro fiscal
+            </Label>
+            <SeletorResponsavel
+              id="fiscal_id"
+              value={fiscalId}
+              onChange={setFiscalId}
+              responsaveis={responsaveis}
+              tiposPreferidos={["fiscal"]}
+              rotuloPreferidos="Fiscais / responsáveis técnicos"
+              vazio="Selecione..."
+              invalido={Boolean(fieldErrors.fiscal_id)}
+              carregando={carregandoResponsaveis}
+            />
+            {fieldErrors.fiscal_id ? <p className="text-xs text-destructive">{fieldErrors.fiscal_id}</p> : null}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="art_fiscalizacao" required>
+              ART de Fiscalização
+            </Label>
+            <Input
+              id="art_fiscalizacao"
+              value={artFiscalizacao}
+              onChange={(event) => setArtFiscalizacao(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.art_fiscalizacao)}
+              required
+            />
+            {fieldErrors.art_fiscalizacao ? (
+              <p className="text-xs text-destructive">{fieldErrors.art_fiscalizacao}</p>
+            ) : null}
+          </div>
+        </div>
+      </fieldset>
 
       <Separator />
 
@@ -331,23 +524,36 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor={`executor-legal-${index}`} required>
-                  Responsável legal (ID)
+                  Responsável legal
                 </Label>
-                <Input
+                <SeletorResponsavel
                   id={`executor-legal-${index}`}
                   value={executor.responsavel_legal_id}
-                  onChange={(event) => updateExecutor(index, { responsavel_legal_id: event.target.value })}
-                  placeholder="UUID do responsável"
-                  aria-invalid={Boolean(fieldErrors[`executor.${index}.responsavel_legal_id`])}
+                  onChange={(value) => updateExecutor(index, { responsavel_legal_id: value })}
+                  responsaveis={responsaveis}
+                  tiposPreferidos={["responsavel_legal"]}
+                  rotuloPreferidos="Responsáveis legais"
+                  vazio="Selecione..."
+                  invalido={Boolean(fieldErrors[`executor.${index}.responsavel_legal_id`])}
+                  carregando={carregandoResponsaveis}
                 />
+                {fieldErrors[`executor.${index}.responsavel_legal_id`] ? (
+                  <p className="text-xs text-destructive">
+                    {fieldErrors[`executor.${index}.responsavel_legal_id`]}
+                  </p>
+                ) : null}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor={`executor-rte-${index}`}>RTE (ID)</Label>
-                <Input
+                <Label htmlFor={`executor-rte-${index}`}>RTE</Label>
+                <SeletorResponsavel
                   id={`executor-rte-${index}`}
                   value={executor.rte_id ?? ""}
-                  onChange={(event) => updateExecutor(index, { rte_id: event.target.value })}
-                  placeholder="UUID do RTE (opcional)"
+                  onChange={(value) => updateExecutor(index, { rte_id: value })}
+                  responsaveis={responsaveis}
+                  tiposPreferidos={["rte"]}
+                  rotuloPreferidos="RTEs"
+                  vazio="Sem RTE (opcional)"
+                  carregando={carregandoResponsaveis}
                 />
               </div>
               <div className="space-y-1.5">

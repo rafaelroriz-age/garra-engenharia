@@ -25,7 +25,7 @@ O problema que ele resolve é a produção manual desses documentos a partir de 
 | `00_docs/` | documentação ([índice](00_docs/README.md)) |
 | `01_output-context/` | originais do cliente: fonte dos templates, **não alterar** (binários fora do git) |
 | `02_prototipos/` | protótipos HTML estáticos das telas |
-| `03_frontend/` | Next.js 14 (App Router, PWA) — [README](03_frontend/README.md) |
+| `03_frontend/` | Next.js 15 (App Router, PWA) — [README](03_frontend/README.md) |
 | `04_backend/` | FastAPI, SQLAlchemy 2 async, Alembic, WeasyPrint, docxtpl — [README](04_backend/README.md) |
 | `05_infra/` | Docker Compose (PostgreSQL, MinIO, backend, frontend), Nginx, backup — [README](05_infra/README.md) |
 | `.github/` | CI/CD (`workflows/`), template de PR, instruções de agentes e prompts |

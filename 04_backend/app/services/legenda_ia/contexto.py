@@ -173,7 +173,7 @@ async def montar_contexto(
         linhas = await db.execute(
             select(ContratoNbr)
             .where(ContratoNbr.contrato_id == inspecao.contrato_id)
-            .order_by(ContratoNbr.codigo_nbr)
+            .order_by(ContratoNbr.codigo_nbr, ContratoNbr.id)
         )
         nbrs = tuple(
             NbrContexto(n.codigo_nbr, limpar_dados_pessoais(n.descricao))

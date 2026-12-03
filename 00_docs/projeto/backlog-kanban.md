@@ -7,7 +7,7 @@ related:
   - 00_docs/projeto/backlog-tarefas.md
   - 00_docs/projeto/decisoes.md
   - .vscode/mcp.json
-last_updated: 2026-09-17
+last_updated: 2026-11-26
 ---
 
 # Backlog Kanban — espelho para o Notion (DEC-20 / ADR-11)
@@ -35,11 +35,11 @@ last_updated: 2026-09-17
 | ID | Tarefa | Requisitos/Decisões | Agente |
 |---|---|---|---|
 | BL-19 | Confirmar versão vigente dos originais em `01_output-context/` | — | Gestor de Projeto |
-| BL-34 | Legendas assistidas por IA (backend): `prompts_ia`, campos em `Foto`, Adapter `LegendaIAClient` — 🟡 T25 (endpoints com cliente Fake; falta o adapter, B-04); T33 (aprovação só do auditor, invalidação) e T35 (limite de taxa 429, teto e saneamento da saída; DEC-42, proposta); T63 (cliente DeepSeek, modo texto), T65 (contexto técnico minimizado), T66/T67 parciais (prompt compacto e harness sem testes/golden set, R-18); T68 (telemetria `chamadas_ia`, cache local e `GET /ia/uso`, 14 testes; endpoints e aprovação não verificados); T69 (RAG por FTS + `pg_trgm`, migration `c6f2a8d4e1b9`, 1.056 trechos anonimizados, 138 testes; ganho de acurácia não medido); DEC-49, DEC-52 e DEC-53, propostas | RF-15, RN-16, RN-17, DEC-21 | Engenheiro Backend |
-| BL-35 | Legendas assistidas por IA (frontend): geração, revisão e aprovação da legenda sugerida — 🟡 T26 (painel pronto, testado com API mockada; falta backend real; o adapter DeepSeek existe desde a T63, sem chamada real); T34 (sem «Aprovar» para o auxiliar e aviso de invalidação) | RF-15, RN-16, RN-17 | Engenheiro Frontend |
+| BL-34 | Legendas assistidas por IA (backend): `prompts_ia`, campos em `Foto`, Adapter `LegendaIAClient` — 🟡 T160 (2026-11-26): os 4 testes instáveis do cliente DeepSeek isolados do ambiente (46 passed, [Doc](../backlog-auto/legenda-ia-deepseek-instavel.md)); suíte completa pendente (T161); T152 (2026-11-26): corrigida a fixture das 11 falhas apontadas pela T151 (56 testes dos dois arquivos passaram); T151 (2026-11-26): 11 testes de limites/retry falham por fixture desatualizada, sem correção ([Doc](../backlog-auto/suite-completa-pos-lote-n.md)); T25 (endpoints com cliente Fake; falta o adapter, B-04); T33 (aprovação só do auditor, invalidação) e T35 (limite de taxa 429, teto e saneamento da saída; DEC-42, proposta); T63 (cliente DeepSeek, modo texto), T65 (contexto técnico minimizado), T66/T67 completadas pelas T124/T127 (seed testado; golden set de 80 casos e harness com 31 testes; prompt compacto não avaliado com chave real, DEC-66 proposta); T126 corrigiu 2 testes por contaminação de cache, validados pela T130; T128 alinhou a instrução JSON (DEC-67 proposta); T131 conferiu o RAG desligado no banco; T68 (telemetria `chamadas_ia`, cache local e `GET /ia/uso`, 14 testes; endpoints e aprovação não verificados); T69 (RAG por FTS + `pg_trgm`, migration `c6f2a8d4e1b9`, 1.056 trechos anonimizados, 138 testes; ganho de acurácia não medido); DEC-49, DEC-52 e DEC-53, propostas; T134 (expurgo agendável, desligado, DEC-68 proposta) e T135 (SEG-IA-01/04 sem `xfail`); T139/T140 (SEG-IA-06: só `auditor` remove foto aprovada, DEC-69 proposta, contorno em aberto); T145 (trava de linha entre aprovar e remover; abertas as corridas de `gerar_legenda_ia`, R-30); T149 fechou as corridas de `gerar_legenda_ia` com aprovação e remoção (6 testes); T150 recusa com 409 a aprovação sobre tela desatualizada quando o cliente envia `versao_lida` (DEC-71 proposta; 11 testes; suíte completa na T151). | RF-15, RN-16, RN-17, DEC-21 | Engenheiro Backend |
+| BL-35 | Legendas assistidas por IA (frontend): geração, revisão e aprovação da legenda sugerida — 🟡 T26 (painel pronto, testado com API mockada; falta backend real; o adapter DeepSeek existe desde a T63, sem chamada real); T34 (sem «Aprovar» para o auxiliar e aviso de invalidação); T144 (painel acompanha a edição feita no card; API mockada); T150 (painel avisa o conflito 409, recarrega a foto e mantém o texto; **lint, build e E2E não rodados** na própria T150); T155 (2026-11-26: `lint`, `build` e 18 E2E com API mockada passaram, sem alterar código; sem teste contra o backend real) | RF-15, RN-16, RN-17 | Engenheiro Frontend |
 | BL-36 | Extensão da modelagem de dados para legendas assistidas por IA — ✅ T22 (migration `f7c2a9d4e6b1`) | RF-15, RN-16, RN-17, DEC-21 | Engenheiro Backend |
 | BL-37 | Storage/metadata do fluxo de legendas assistidas por IA — ✅ T23 (`prompt_ia_service.py`, `LegendaIAClient` + Fake) | RF-15, RN-16, RN-17 | Engenheiro Backend |
-| BL-38 | Integração do upload/edição de fotos com a geração de legendas por IA — 🟡 T24 (RFO) e T37 (Cautelar e Residencial); T36 (LTIP e RFIP); falta o alerta de fotos IA em rascunho | RF-15, RN-16, RN-17, BL-11 | Engenheiro Backend + Frontend |
+| BL-38 | Integração do upload/edição de fotos com a geração de legendas por IA — 🟡 T24 (RFO) e T37 (Cautelar e Residencial); T36 (LTIP e RFIP); alerta de fotos IA em rascunho na emissão (T99) e na tela de relatório (T100); falta o aviso no card da foto | RF-15, RN-16, RN-17, BL-11 | Engenheiro Backend + Frontend |
 | BL-39 | Integração do editor de anotação com o fluxo de aprovação de legendas por IA — 🟡 T38 (botão «Anotar foto»; anotação gera foto nova) | RF-15, RN-16, RN-17, BL-31 | Engenheiro Frontend |
 
 ## 🟡 To do (6)
@@ -51,7 +51,7 @@ last_updated: 2026-09-17
 | BL-27 | `docker-compose.prod.yml` + `nginx/nginx.conf` | DEC-14 | Engenheiro DevOps |
 | BL-29 | `backup-db.sh` / `restore-db.sh` + agendamento (verificado com stubs, T42) | DEC-14, RNF-08 | Engenheiro DevOps |
 | BL-32 | Portal do Cliente — dashboard e acompanhamento da auditoria (E2E, T41) | RF-13, RN-14 | Engenheiro Backend + Frontend |
-| BL-33 | Portal do Cliente — documentos/relatórios (download real aguarda B-02) (E2E, T41) | RF-13, RN-14 | Engenheiro Backend + Frontend |
+| BL-33 | Portal do Cliente — documentos/relatórios (download real aguarda B-02) (E2E, T41; T109: listagem com campo `vigente`) | RF-13, RN-14 | Engenheiro Backend + Frontend |
 
 ## 🟠 In progress (5)
 
@@ -61,7 +61,7 @@ last_updated: 2026-09-17
 | BL-11 | Upload de fotos (clipboard paste + upload manual) — T16: 9 lacunas; T19 corrigiu 8 (faltam `UNIQUE(storage_key)` e URL pré-assinada; T31: `origem` do vínculo em enum fechado) | RF-05, RNF-02 | Engenheiro Backend + Frontend |
 | BL-14 | CRUD de Ocorrências (sistema, subsistema, localização, classificação) — regras revisadas (T06); correções L1–L7 aplicadas (T08), testes ainda não rodados (sem PostgreSQL) | RF-04, RN-03, RN-05, RN-10 | Engenheiro Backend + Frontend |
 | BL-16 | Dashboard de saúde por edificação/sistema predial | RF-07 | Engenheiro Backend + Frontend |
-| BL-24 | Deploy de produção (Render) — faltam `POSTGRES_PASSWORD`/`JWT_SECRET_KEY` (LEGENDA_IA_* no compose/render, T40) | HT-04, DEC-22 | Engenheiro DevOps |
+| BL-24 | Deploy de produção (Render) — go-live preparado; T125 pôs os E2E de Service Worker e offline no job `e2e`; a T129 passou o de Service Worker localmente; o offline segue sem concluir (T129 e T133); (T110–T112, DEC-60 proposta); `main` enviada; falta o CI verde (falha no MinIO, ação humana; T114, T121 e T122 só na `main` local: Trivy limpo, inclusive no `Dockerfile.render`, e E2E completo verde localmente) para sincronizar `main_back`, configurar o Render e rodar o smoke-test (R-26, R-27); env conferido (T115) e compose de VPS válido (T117) | HT-04, DEC-22 | Engenheiro DevOps |
 
 ## 🟢 Done (22)
 
@@ -88,7 +88,7 @@ last_updated: 2026-09-17
 | BL-31 | Editor de anotação de fotos (Fabric.js) | RF-14, RN-15, DEC-19 | Engenheiro Frontend |
 | BL-40 | Template DOCX do Contrato de Prestação de Serviços | Administrativo | Engenheiro Backend |
 | BL-12 | Prototipagem do template HTML/CSS do RFO para PDF (WeasyPrint) — template do RFIP entregue em 2026-11-04 (T13), `rfip_pipeline.py` entregue (T18); mapeamento banco → contexto do RFIP entregue (T59); falta a conferência visual (HT-09, amostras geradas na T64 em `01_output-context/_amostras_ht09/v1/`) | RF-06, RNF-03, DEC-01 | Prototipagem e Documentação para Cliente |
-| BL-13 | Geração de DOCX do RFO via docxtpl (contexto a partir do banco pronto, T45; endpoint de emissão do RFO feito na T46; T47–T51: legenda pelo helper, 422 de completude, UNIQUE de versão e testes de versões no Portal; testes de integração ainda não executados); T57/T58/T60 (2026-11-11): emissão genérica por tipo com rota única, versões e download, `relatorio_conteudos`, e a Vistoria Cautelar emitível (DEC-50, proposta); T59: LTIP e RFIP emissíveis do banco; T62: tela de emissão, versões e download no frontend (`/inspecoes/[id]/relatorio`, `/responsaveis`); T64: seed `DEMO` e PDF/DOCX dos 5 tipos (HT-09 pendente) | RF-06, DEC-04 | Engenheiro Backend |
+| BL-13 | Geração de DOCX do RFO via docxtpl (contexto a partir do banco pronto, T45; endpoint de emissão do RFO feito na T46; T47–T51: legenda pelo helper, 422 de completude, UNIQUE de versão e testes de versões no Portal; testes de integração ainda não executados); T57/T58/T60 (2026-11-11): emissão genérica por tipo com rota única, versões e download, `relatorio_conteudos`, e a Vistoria Cautelar emitível (DEC-50, proposta); T59: LTIP e RFIP emissíveis do banco; T62: tela de emissão, versões e download no frontend (`/inspecoes/[id]/relatorio`, `/responsaveis`); T64: seed `DEMO` e PDF/DOCX dos 5 tipos (HT-09 pendente) ; T132: testes de unicidade de versão reativados (4 passed) | RF-06, DEC-04 | Engenheiro Backend |
 
 ---
 

@@ -98,6 +98,17 @@ class FotoDescartarUploadPayload(BaseModel):
     storage_key: str = Field(max_length=255)
 
 
+class FotoVersaoLida(BaseModel):
+    """O que o cliente viu da foto ao aprovar (controle otimista, T144).
+
+    Os dois campos são comparados com a linha travada: `legenda` (`null` equivale a `""`) e
+    `legenda_ia_gerada_em` (muda a cada geração). Divergência = 409 `legenda-ia-desatualizada`.
+    """
+
+    legenda: str | None = Field(default=None, max_length=LEGENDA_MAX_LENGTH)
+    legenda_ia_gerada_em: datetime | None = None
+
+
 class FotoUpdatePayload(BaseModel):
     """Payload de `PUT /fotos/{id}` — atualiza legenda e/ou ordem e, opcionalmente, aprova a
     sugestão de IA (DEC-37 DP-3). Campo ausente preserva; `legenda: null` limpa (DP-5).
@@ -110,6 +121,9 @@ class FotoUpdatePayload(BaseModel):
     ordem: int | None = Field(default=None, ge=0)
     # True aprova a sugestão: grava `legenda` (enviada ou, se ausente, a própria sugestão).
     aprovar_legenda_ia: bool = False
+    # Opcional para não quebrar clientes antigos (T144): ausente, a aprovação não confere a versão.
+    # Só é usado com `aprovar_legenda_ia=True`; sem aprovação, é ignorado.
+    versao_lida: FotoVersaoLida | None = None
 
 
 class LegendaIAGerarPayload(BaseModel):

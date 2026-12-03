@@ -9,6 +9,7 @@ Os testes de API exigem o PostgreSQL de 05_infra/docker-compose.yml (localhost:5
 com a migration `a9c3e5f7b1d2` aplicada; os de unidade não usam banco.
 """
 import uuid
+from types import SimpleNamespace
 
 import pytest
 import pytest_asyncio
@@ -18,6 +19,7 @@ from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from app.api.v1.responsaveis import get_storage_factory
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.security import create_access_token, hash_password
@@ -320,8 +322,11 @@ async def test_put_em_inspecao_inexistente_404(client, cenario):
     assert resposta.status_code == 404
 
 
-async def test_responsavel_expoe_campos_de_assinatura(client, cenario):
+async def test_responsavel_expoe_campos_de_assinatura(client, cenario, monkeypatch):
     auditor = cenario["usuarios"]["auditor"]
+    chave = f"fotos/{uuid.uuid4()}.png"  # formato exigido pela DEC-64
+    storage = SimpleNamespace(exists=lambda key: key == chave)  # sem MinIO
+    monkeypatch.setitem(app.dependency_overrides, get_storage_factory, lambda: lambda: storage)
     resposta = client.post(
         "/api/v1/responsaveis",
         json={
@@ -329,7 +334,7 @@ async def test_responsavel_expoe_campos_de_assinatura(client, cenario):
             "tipo": "fiscal",
             "titulo_profissional": "Engenheiro Civil",
             "qualificacoes": ["Membro titular do IBAPE-GO", "Especialista em Perícias"],
-            "assinatura_storage_key": "assinaturas/teste.png",
+            "assinatura_storage_key": chave,
         },
         headers=_auth(auditor),
     )
@@ -338,7 +343,7 @@ async def test_responsavel_expoe_campos_de_assinatura(client, cenario):
     try:
         assert corpo["titulo_profissional"] == "Engenheiro Civil"
         assert corpo["qualificacoes"] == ["Membro titular do IBAPE-GO", "Especialista em Perícias"]
-        assert corpo["assinatura_storage_key"] == "assinaturas/teste.png"
+        assert corpo["assinatura_storage_key"] == chave
         lido = client.get(f"/api/v1/responsaveis/{corpo['id']}", headers=_auth(auditor)).json()
         assert lido["qualificacoes"] == corpo["qualificacoes"]
     finally:

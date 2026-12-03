@@ -59,6 +59,8 @@ Com a dependência de produção, o 503 sai na resolução das dependências: 40
 
 Sem `aprovar_legenda_ia`, o `PUT` não toca nos campos de IA: edição manual numa foto sem sugestão mantém `status_validacao_ia = NULL`.
 
+Atualização (T150, DEC-71 proposta): o `PUT` aceita `versao_lida` opcional e responde 409 `legenda-ia-desatualizada` na aprovação sobre versão antiga; há também `GET /fotos/{id}`. Ver [legenda-ia-aprovacao-concorrente.md](legenda-ia-aprovacao-concorrente.md).
+
 ### Dependência injetável (DP-6)
 
 `app/services/legenda_ia/__init__.py:get_legenda_ia_client` é a dependência FastAPI. Hoje ela lança `DomainError` 503 (RFC 7807). Os testes a sobrescrevem com `app.dependency_overrides[get_legenda_ia_client] = lambda: FakeLegendaIAClient()`. O adapter real de BL-34 passará a ser devolvido por ela, sem mudar o endpoint nem o serviço.

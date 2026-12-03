@@ -6,8 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, Building2, CheckCircle2, ClipboardList, XCircle } from "lucide-react";
 
 import { api, ApiError } from "@/lib/api-client";
-import { normalizePaginated } from "@/lib/types";
-import type { DashboardEdificacao, Edificacao, Paginated } from "@/lib/types";
+import { listarTodasEdificacoes } from "@/lib/edificacoes";
+import type { DashboardEdificacao, Edificacao } from "@/lib/types";
 import { PageHeader } from "@/components/page-header";
 import { ApiErrorAlert } from "@/components/api-error-alert";
 import { Badge } from "@/components/ui/badge";
@@ -78,9 +78,8 @@ function DashboardContent() {
     async function carregarEdificacoes() {
       setLoadingEdificacoes(true);
       try {
-        const data = await api.get<Paginated<Edificacao> | Edificacao[]>("/edificacoes");
+        const lista = await listarTodasEdificacoes(api.get);
         if (cancelado) return;
-        const lista = normalizePaginated<Edificacao>(data).items;
         setEdificacoes(lista);
         if (!edificacaoId && lista.length > 0) {
           router.replace(`/dashboard?edificacaoId=${lista[0].id}`);

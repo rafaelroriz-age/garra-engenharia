@@ -6,7 +6,7 @@ Ver `00_docs/arquitetura.md` Seção 3 (Diagrama ER).
 import uuid
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -35,6 +35,9 @@ class Responsavel(Base):
     titulo_profissional: Mapped[str | None] = mapped_column(String, nullable=True)
     qualificacoes: Mapped[list[Any] | None] = mapped_column(JSONB, nullable=True)
     assinatura_storage_key: Mapped[str | None] = mapped_column(String, nullable=True)
+    # GT175: dados do contratante (pessoa jurídica): endereço e quem assina por ela (ex.: síndico).
+    endereco: Mapped[str | None] = mapped_column(Text, nullable=True)
+    representante_legal: Mapped[str | None] = mapped_column(String(160), nullable=True)
     usuario_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("usuarios.id"), nullable=True, unique=True
     )

@@ -31,6 +31,9 @@ from app.services.legenda_ia.saneamento import SaidaLegendaIAInvalida
 logger = logging.getLogger(__name__)
 
 LADO_MAX_PX = 1024
+# Versão do formato da instrução JSON e dos few-shots; entra na chave de cache (telemetria.chave_cache)
+# para que respostas geradas com o formato antigo ("legenda_sugerida" nos exemplos) deixem de bater (DEC-67).
+FORMATO_EXEMPLOS = "v2"
 MAX_REENVIOS = 2
 BACKOFF_BASE_S = 0.5
 # Contrato do cliente (prompt-lado-cliente.md §25) → enums de `foto.py` (NIVEIS_CERTEZA_IA).
@@ -52,9 +55,11 @@ _STATUS_COM_ALERTA = {
 }
 # Instrução fixa (parte do prefixo cacheável do `system`); aceita as chaves do prompt do cliente.
 _INSTRUCAO_JSON = (
-    'Responda somente com um objeto JSON: {"legenda_sugerida": string, '
-    '"alertas": [string], "pendencias": [string], "nivel_certeza": string, '
-    '"status_validacao": string}.'
+    "Responda somente com um objeto JSON, sem texto fora dele, com os campos definidos no prompt. "
+    'A legenda vai em "legenda_tecnica". Campos de apoio: '
+    '{"nivel_certeza": string, "status_validacao": string, "alertas": [string], '
+    '"pendencias": [string], "termos_preservados": [string], '
+    '"necessita_revisao_profissional": boolean}.'
 )
 _CHAVES_USO = ("prompt_tokens", "prompt_cache_hit_tokens", "prompt_cache_miss_tokens", "completion_tokens")
 
@@ -107,7 +112,7 @@ def _contexto_do_exemplo(exemplo: ExemploLegenda) -> ContextoLegenda:
 
 def _resposta_do_exemplo(exemplo: ExemploLegenda) -> str:
     """Resposta-modelo no mesmo formato JSON pedido no `system` (a legenda que o auditor aprovou)."""
-    resposta: dict[str, object] = {"legenda_sugerida": exemplo.legenda, "alertas": [], "pendencias": []}
+    resposta: dict[str, object] = {"legenda_tecnica": exemplo.legenda, "alertas": [], "pendencias": []}
     nivel = _NIVEL_CERTEZA_PROMPT.get(exemplo.nivel_certeza or "")
     if nivel:
         resposta["nivel_certeza"] = nivel

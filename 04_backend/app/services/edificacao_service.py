@@ -19,6 +19,7 @@ from app.schemas.dashboard import (
     DashboardGravidadePorSubsistema,
 )
 from app.schemas.edificacao import EdificacaoCreate, EdificacaoUpdate
+from app.services import auditoria_service
 
 
 async def listar(
@@ -44,12 +45,24 @@ async def obter_por_id(db: AsyncSession, edificacao_id: uuid.UUID) -> Edificacao
     return edificacao
 
 
-async def criar(db: AsyncSession, dados: EdificacaoCreate) -> Edificacao:
+async def criar(
+    db: AsyncSession, dados: EdificacaoCreate, *, usuario_id: uuid.UUID | None = None
+) -> Edificacao:
+    auditoria_service.registrar(db, acao="criar", classe=Edificacao, usuario_id=usuario_id)  # GT181
     return await edificacao_repository.create(db, dados)
 
 
-async def atualizar(db: AsyncSession, edificacao_id: uuid.UUID, dados: EdificacaoUpdate) -> Edificacao:
+async def atualizar(
+    db: AsyncSession,
+    edificacao_id: uuid.UUID,
+    dados: EdificacaoUpdate,
+    *,
+    usuario_id: uuid.UUID | None = None,
+) -> Edificacao:
     edificacao = await obter_por_id(db, edificacao_id)
+    auditoria_service.registrar(
+        db, acao="alterar", objeto=edificacao, antes=auditoria_service.snapshot(edificacao), usuario_id=usuario_id
+    )
     return await edificacao_repository.update(db, edificacao, dados)
 
 

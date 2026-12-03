@@ -4,9 +4,10 @@
 - `POST /fotos/upload-clipboard` — upload via clipboard paste em base64 (Opção A).
 - `POST /ocorrencias/{id}/fotos` — vincula foto (já enviada ao storage) a uma Ocorrência.
 - `POST /visitas/{id}/fotos` — vincula foto a uma Visita.
+- `GET /fotos/{id}` — lê uma foto (recarga do painel após conflito na aprovação, T144).
 - `PUT /fotos/{id}` — atualiza legenda/ordem e aprova a sugestão de IA (DEC-37 DP-3/DP-5).
 - `POST /fotos/{id}/legenda-ia/gerar` — sugestão de legenda por IA em rascunho (BL-34, DP-4).
-- `DELETE /fotos/{id}` — remove vínculo e objeto do storage.
+- `DELETE /fotos/{id}` — remove vínculo e objeto do storage (legenda aprovada: só auditor).
 - `DELETE /fotos/upload` — descarta upload nunca vinculado (DEC-39 D).
 
 Dados de campo: liberados à equipe (`auditor`/`auxiliar`), com autoria gravada
@@ -112,6 +113,16 @@ async def vincular_foto_a_visita(
     )
 
 
+@router.get("/fotos/{foto_id}", response_model=FotoRead)
+async def obter_foto(
+    foto_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    _usuario: Usuario = Depends(require_equipe),
+) -> Foto:
+    """Lê uma foto (mesmo acesso do `PUT`); o painel de IA recarrega por aqui após 409 (T144)."""
+    return await foto_service.obter(db, foto_id)
+
+
 @router.put("/fotos/{foto_id}", response_model=FotoRead)
 async def atualizar_foto(
     foto_id: uuid.UUID,
@@ -169,7 +180,10 @@ async def remover_foto(
     foto_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
     storage: StorageClient = Depends(get_storage_client),
-    _usuario: Usuario = Depends(require_equipe),
+    usuario: Usuario = Depends(require_equipe),
 ) -> None:
-    """Remove o vínculo (registro `Foto`) e o objeto correspondente no storage."""
-    await foto_service.remover(db, foto_id, storage)
+    """Remove o vínculo (registro `Foto`) e o objeto correspondente no storage.
+
+    Foto com legenda IA `aprovada` só é removida por `auditor` (403 para o auxiliar, SEG-IA-06).
+    """
+    await foto_service.remover(db, foto_id, storage, usuario=usuario)

@@ -110,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         conteudo = extrair_prompt(args.arquivo.read_text(encoding="utf-8"))
-    except (OSError, BlocoPromptInvalido) as exc:
+    except (OSError, ValueError) as exc:  # ValueError: BlocoPromptInvalido e arquivo não UTF-8.
         print(f"Erro ao ler o prompt em '{args.arquivo}': {exc}", file=sys.stderr)
         return 1
 

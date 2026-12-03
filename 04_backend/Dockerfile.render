@@ -13,9 +13,13 @@
 FROM python:3.12-slim
 
 # Bibliotecas de sistema exigidas pelo WeasyPrint para geração de PDF (DEC-01).
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# `apt-get upgrade` aplica as correções de segurança do Debian publicadas depois da imagem
+# base, como no `04_backend/Dockerfile` (T114, DEC-62, R-29).
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends \
     libpango-1.0-0 \
     libpangocairo-1.0-0 \
+    libharfbuzz-subset0 \
     libgdk-pixbuf-2.0-0 \
     libcairo2 \
     libffi-dev \
@@ -31,9 +35,11 @@ COPY . .
 
 RUN useradd --create-home --shell /usr/sbin/nologin appuser \
     && chown -R appuser:appuser /app
-USER appuser
 
 EXPOSE 8000
 
-# Shell form: necessário para expandir ${PORT} em tempo de execução.
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# Sem `USER appuser` aqui (T110): o disco persistente do Render é montado com dono root
+# em tempo de execução. `render-start.sh` (root) só prepara STORAGE_LOCAL_DIR para o
+# appuser e troca de usuário com `setpriv` antes do uvicorn, que nunca roda como root.
+# O script expande ${PORT} (Render injeta a variável; padrão 8000).
+CMD ["sh", "/app/render-start.sh"]

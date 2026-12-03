@@ -4,18 +4,26 @@
 header `Authorization`, valida/decodifica via `app.core.security` e carrega o
 `Usuario` correspondente. Retorna 401 em qualquer falha (token ausente,
 inválido, expirado ou usuário inexistente/inativo).
+
+GT183: o `Bearer` também pode ser um token de acesso pessoal (`garra_pat_...`). Nesse caso o
+usuário é o dono do token (herda o perfil, e o RBAC de `require_role` segue igual); token
+inválido, revogado ou expirado e dono inativo dão 401; escopo `leitura` só passa em GET/HEAD
+(qualquer outro método dá 403); escopo `escrita` passa em qualquer método, exceto em `/api/v1/tokens*`
+(403: token não gerencia tokens).
 """
 import uuid
+from datetime import UTC, datetime, timedelta
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.errors import DomainError, NotFoundError
 from app.core.security import decode_access_token
-from app.models import Responsavel, Usuario
+from app.core.tokens_acesso import eh_token_pessoal, segredo_confere, separar_token
+from app.models import Responsavel, TokenAcesso, Usuario
 
 # tokenUrl é apenas informativo para a documentação OpenAPI (login usa JSON, não form).
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
@@ -27,13 +35,65 @@ _CREDENTIALS_EXCEPTION = HTTPException(
 )
 
 
+# Métodos que o escopo `leitura` aceita (GT183).
+_METODOS_LEITURA = frozenset({"GET", "HEAD"})
+# Rotas de gestão de tokens (`app.api.v1.tokens`): fechadas a tokens de escrita.
+_PREFIXO_TOKENS = "/api/v1/tokens"
+# `ultimo_uso_em` é gravado no máximo uma vez por janela, para não escrever no banco a cada GET.
+_JANELA_ULTIMO_USO = timedelta(minutes=1)
+
+
+async def _usuario_por_token_pessoal(token: str, metodo: str, caminho: str, db: AsyncSession) -> Usuario:
+    partes = separar_token(token)
+    if partes is None:
+        raise _CREDENTIALS_EXCEPTION
+    prefixo, segredo = partes
+
+    registro = await db.scalar(select(TokenAcesso).where(TokenAcesso.prefixo == prefixo))
+    if registro is None or not segredo_confere(segredo, registro.hash):
+        raise _CREDENTIALS_EXCEPTION
+    agora = datetime.now(UTC)
+    if registro.revogado_em is not None or (registro.expira_em is not None and registro.expira_em <= agora):
+        raise _CREDENTIALS_EXCEPTION
+
+    usuario = await db.get(Usuario, registro.usuario_id)
+    if usuario is None or not usuario.ativo:
+        raise _CREDENTIALS_EXCEPTION
+
+    if registro.escopo == "leitura" and metodo.upper() not in _METODOS_LEITURA:
+        raise DomainError(
+            detail="Este token de acesso é só de leitura e não permite alterar dados.",
+            type_suffix="escopo-insuficiente",
+            title="Escopo insuficiente",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
+    if registro.escopo == "escrita" and caminho.startswith(_PREFIXO_TOKENS):
+        # Token de escrita não gera nem revoga tokens: um token vazado não se multiplica.
+        raise DomainError(
+            detail="A gestão de tokens de acesso exige login; token de acesso não pode criar nem revogar tokens.",
+            type_suffix="escopo-insuficiente",
+            title="Escopo insuficiente",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
+    if registro.ultimo_uso_em is None or agora - registro.ultimo_uso_em >= _JANELA_ULTIMO_USO:
+        await db.execute(update(TokenAcesso).where(TokenAcesso.id == registro.id).values(ultimo_uso_em=agora))
+        await db.commit()
+    return usuario
+
+
 async def get_current_user(
+    request: Request,
     token: str | None = Depends(oauth2_scheme),
     db: AsyncSession = Depends(get_db),
 ) -> Usuario:
     """Resolve o `Usuario` autenticado a partir do token `Bearer`, ou lança 401."""
     if token is None:
         raise _CREDENTIALS_EXCEPTION
+
+    if eh_token_pessoal(token):
+        return await _usuario_por_token_pessoal(token, request.method, request.url.path, db)
 
     subject = decode_access_token(token)
     if subject is None:
@@ -53,16 +113,18 @@ async def get_current_user(
 
 
 async def get_optional_user(
+    request: Request,
     token: str | None = Depends(oauth2_scheme),
     db: AsyncSession = Depends(get_db),
 ) -> Usuario | None:
     """Como `get_current_user`, mas devolve `None` em vez de 401 quando não autenticado.
 
     Usado por rotas que mudam de comportamento conforme haja ou não sessão
-    (ex.: bootstrap do primeiro usuário em `POST /auth/register`, BL-23).
+    (ex.: bootstrap do primeiro usuário em `POST /auth/register`, BL-23). O 403 de escopo de
+    um token pessoal (GT183) é `DomainError`, não `HTTPException`: não é engolido aqui.
     """
     try:
-        return await get_current_user(token=token, db=db)
+        return await get_current_user(request=request, token=token, db=db)
     except HTTPException:
         return None
 

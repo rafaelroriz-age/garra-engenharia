@@ -22,6 +22,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { PaginationBar } from "@/components/pagination-bar";
 import { ApiErrorAlert } from "@/components/api-error-alert";
 import { api, ApiError } from "@/lib/api-client";
+import { listarTodasEdificacoes } from "@/lib/edificacoes";
 import { humanizeStatus } from "@/lib/utils";
 import {
   normalizePaginated,
@@ -66,9 +67,8 @@ export default function ContratosPage() {
   const { bloquearEscrita } = useModoLeitura();
 
   useEffect(() => {
-    api
-      .get<Paginated<Edificacao> | Edificacao[]>("/edificacoes?page=1&page_size=100")
-      .then((response) => setEdificacoes(normalizePaginated(response).items))
+    listarTodasEdificacoes(api.get)
+      .then(setEdificacoes)
       .catch(() => setEdificacoes([]));
   }, []);
 

@@ -88,6 +88,8 @@ Sistema web (PWA) da Garra Engenharia para automatizar a produção de relatóri
 |---|---|---|
 | [contrato-prestacao-servicos-desenvolvimento.md](contrato-prestacao-servicos-desenvolvimento.md) | registro | Minuta do contrato de desenvolvimento e manutenção |
 | [analise-comparativa-contratos.md](analise-comparativa-contratos.md) | registro | Comparação entre o contrato original e a versão revisada pela contratante |
+| [ANEXO_II_componentes.md](ANEXO_II_componentes.md) | vivo | Anexo II: dependências do backend e do frontend, imagens Docker e serviços externos, com versão, licença, finalidade, custo e risco (GT186) |
+| [DUVIDAS.md](DUVIDAS.md) | vivo | Dúvidas de domínio e de escopo para a Garra, uma entrada por pergunta da análise de lacunas (GT186) |
 
 ## Insumos do cliente
 

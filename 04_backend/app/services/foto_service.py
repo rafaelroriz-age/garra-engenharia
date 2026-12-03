@@ -6,6 +6,7 @@ reprocessamento. Uploads nunca aceitam URL fornecida pelo cliente (A10).
 """
 import base64
 import binascii
+import logging
 import re
 import time
 import uuid
@@ -17,10 +18,12 @@ from app.core.config import get_settings
 from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.models import Foto, Ocorrencia, Usuario, Visita
 from app.repositories import foto_repository
-from app.services import image_processing, prompt_ia_service
+from app.services import auditoria_service, image_processing, prompt_ia_service
 from app.services.legenda_ia import LegendaIAClient, montar_contexto, recuperacao, telemetria
 from app.services.storage.base import StorageClient
 from app.services.storage.s3_client import MAX_UPLOAD_SIZE_BYTES, ObjectNotFoundError
+
+logger = logging.getLogger(__name__)
 
 _PRESIGNED_URL_EXPIRES_IN_SECONDS = 15 * 60
 
@@ -43,6 +46,18 @@ def _validar_storage_key(storage_key: str) -> None:
             "storage_key inválida: use a chave devolvida por /fotos/upload ou /fotos/upload-clipboard.",
             type_suffix="storage-key-invalida",
             title="Foto inválida",
+        )
+
+
+def validar_assinatura_storage_key(storage_key: str, storage: StorageClient) -> None:
+    """Assinatura do responsável (V1-01): mesma regra de formato e existência no bucket do
+    vínculo de foto. Não exige ausência de vínculo, pois a imagem não é uma `Foto`."""
+    _validar_storage_key(storage_key)
+    if not storage.exists(storage_key):
+        raise DomainError(
+            "A imagem da assinatura não existe no storage; envie-a antes de vincular.",
+            type_suffix="assinatura-storage-key-inexistente",
+            title="Assinatura inválida",
         )
 
 
@@ -111,6 +126,7 @@ async def vincular_a_ocorrencia(
             f"Ocorrência '{ocorrencia_id}' não encontrada.", type_suffix="ocorrencia-nao-encontrada"
         )
     await _validar_chave_para_vinculo(db, storage_key, storage)
+    auditoria_service.registrar(db, acao="criar", classe=Foto, usuario_id=criado_por_id)  # GT181
     return await foto_repository.create(
         db,
         storage_key=storage_key,
@@ -130,6 +146,7 @@ async def vincular_a_visita(
     if visita is None:
         raise NotFoundError(f"Visita '{visita_id}' não encontrada.", type_suffix="visita-nao-encontrada")
     await _validar_chave_para_vinculo(db, storage_key, storage)
+    auditoria_service.registrar(db, acao="criar", classe=Foto, usuario_id=criado_por_id)  # GT181
     return await foto_repository.create(
         db,
         storage_key=storage_key,
@@ -147,6 +164,22 @@ def _invalidar_aprovacao(foto: Foto) -> None:
     foto.aprovado_em = None
 
 
+def _versao_divergente(foto: Foto, versao_lida) -> bool:
+    """True se a foto travada não é mais a que o cliente viu (`legenda` e instante da sugestão)."""
+    lida = versao_lida if isinstance(versao_lida, dict) else versao_lida.model_dump()
+    if (foto.legenda or "") != (lida.get("legenda") or ""):
+        return True
+    return foto.legenda_ia_gerada_em != lida.get("legenda_ia_gerada_em")
+
+
+async def obter(db: AsyncSession, foto_id: uuid.UUID) -> Foto:
+    """Lê uma foto (o painel recarrega após 409 `legenda-ia-desatualizada`, T144)."""
+    foto = await foto_repository.get_by_id(db, foto_id)
+    if foto is None:
+        raise NotFoundError(f"Foto '{foto_id}' não encontrada.", type_suffix="foto-nao-encontrada")
+    return foto
+
+
 async def atualizar(
     db: AsyncSession, foto_id: uuid.UUID, campos: dict, *, usuario: Usuario | None = None
 ) -> Foto:
@@ -155,14 +188,28 @@ async def atualizar(
     Com `aprovar_legenda_ia=True`, aprova a sugestão de IA (DEC-37 DP-3): `legenda` recebe o
     texto enviado ou, se ausente, a própria sugestão; `aprovado_por_id`/`aprovado_em` vêm de
     `usuario` (token), nunca do payload. Sem aprovação, os campos de IA não mudam.
+    A linha fica travada até o commit, serializando com `remover` (R-30).
+
+    `versao_lida` (T144, opcional): o que o cliente viu (`legenda`, `legenda_ia_gerada_em`). Na
+    aprovação, é comparado com a linha já travada; divergência = 409 `legenda-ia-desatualizada`
+    e nada é gravado. Ausente, a aprovação segue sem conferir (clientes antigos).
     """
-    foto = await foto_repository.get_by_id(db, foto_id)
+    foto = await foto_repository.get_by_id_para_atualizacao(db, foto_id)
     if foto is None:
         raise NotFoundError(f"Foto '{foto_id}' não encontrada.", type_suffix="foto-nao-encontrada")
+    antes = auditoria_service.snapshot(foto)  # GT181: antes de qualquer mudança no objeto
+    acao = "alterar"
     campos = dict(campos)
+    versao_lida = campos.pop("versao_lida", None)
     if campos.pop("aprovar_legenda_ia", False):
         if usuario is None:
             raise ValueError("A aprovação exige o usuário autenticado.")
+        if versao_lida is not None and _versao_divergente(foto, versao_lida):
+            raise ConflictError(
+                "A legenda ou a sugestão da IA mudou depois que você abriu a foto. "
+                "Revise a versão atual antes de aprovar.",
+                type_suffix="legenda-ia-desatualizada",
+            )
         if foto.status_validacao_ia is None:
             raise DomainError(
                 "A foto não tem sugestão de legenda por IA para aprovar.",
@@ -175,6 +222,7 @@ async def atualizar(
                 type_suffix="legenda-aprovada-vazia", title="Aprovação inválida",
             )
         campos["legenda"] = legenda
+        acao = "aprovar"
         foto.status_validacao_ia = STATUS_APROVADA
         foto.aprovado_por_id = usuario.id
         foto.aprovado_em = datetime.now(UTC)
@@ -185,6 +233,9 @@ async def atualizar(
     ):
         # DEC-42 B: mudar a legenda aprovada invalida a aprovação (fecha DP-10 de DEC-37).
         _invalidar_aprovacao(foto)
+    auditoria_service.registrar(
+        db, acao=acao, objeto=foto, antes=antes, usuario_id=usuario.id if usuario is not None else None
+    )
     return await foto_repository.update(db, foto, campos)
 
 
@@ -201,6 +252,10 @@ async def gerar_legenda_ia(
     Telemetria e cache local (R-10): a mesma entrada (prompt, modelo, contexto) dentro do TTL
     reaproveita o último resultado de sucesso sem chamar a API; cada geração vira uma linha em
     `chamadas_ia` (origem `api` ou `cache_local`; erro do provedor também é registrado e relançado).
+
+    Corridas (T149): nenhuma trava durante a chamada externa. Depois dela (ou do acerto de cache) a
+    foto é relida com trava, até o commit, e a invalidação vale sobre o estado atual. Se a foto foi
+    removida, a chamada é registrada sem `foto_id` e a resposta é 404, mesmo se o provedor falhou.
     """
     foto = await foto_repository.get_by_id(db, foto_id)
     if foto is None:
@@ -228,11 +283,20 @@ async def gerar_legenda_ia(
         prompt_ia_id=prompt.id, prompt_conteudo_hash=prompt_hash,
     )
 
+    async def registrar_com_foto_travada(**chamada) -> Foto:
+        """Trava a foto antes de inserir a chamada (a FK exige a linha); quem chama faz o commit."""
+        atual = await foto_repository.get_by_id_para_atualizacao(db, foto_id)
+        if atual is None:
+            await telemetria.registrar(db, **{**comum, **chamada, "foto_id": None})  # commita
+            raise NotFoundError(f"Foto '{foto_id}' não encontrada.", type_suffix="foto-nao-encontrada")
+        await telemetria.registrar(db, commit=False, **comum, **chamada)
+        return atual
+
     resultado = await telemetria.buscar_em_cache(db, chave, settings.legenda_ia_cache_ttl_h)
     if resultado is not None:
-        await telemetria.registrar(
-            db, origem="cache_local", sucesso=True, modelo=resultado.modelo or modelo,
-            modo=resultado.modo, latencia_ms=0, commit=False, **comum,
+        foto = await registrar_com_foto_travada(
+            origem="cache_local", sucesso=True, modelo=resultado.modelo or modelo,
+            modo=resultado.modo, latencia_ms=0,
         )
     else:
         imagem: bytes | None = None
@@ -249,18 +313,23 @@ async def gerar_legenda_ia(
             resultado = await cliente.gerar_legenda(contexto, prompt.conteudo, imagem)
         except Exception as exc:
             # Só o tipo do erro: sem mensagem (pode ecoar conteúdo) e sem chave.
-            await telemetria.registrar(
-                db, origem="api", sucesso=False, modelo=modelo, modo="imagem" if enviar_imagem else "texto",
+            await registrar_com_foto_travada(
+                origem="api", sucesso=False, modelo=modelo, modo="imagem" if enviar_imagem else "texto",
                 latencia_ms=round((time.perf_counter() - inicio) * 1000),
-                erro_tipo=(getattr(exc, "type_suffix", None) or type(exc).__name__)[:100], **comum,
+                erro_tipo=(getattr(exc, "type_suffix", None) or type(exc).__name__)[:100],
             )
+            await db.commit()
             raise
-        await telemetria.registrar(
-            db, origem="api", sucesso=True, modelo=resultado.modelo or modelo, modo=resultado.modo,
+        foto = await registrar_com_foto_travada(
+            origem="api", sucesso=True, modelo=resultado.modelo or modelo, modo=resultado.modo,
             latencia_ms=round((time.perf_counter() - inicio) * 1000), uso=resultado.uso,
-            precos=telemetria.Precos.de_settings(settings), resultado=resultado, commit=False, **comum,
+            precos=telemetria.Precos.de_settings(settings), resultado=resultado,
         )
 
+    # GT181: a sugestão (e a invalidação da aprovação) é uma alteração da foto; estado lido já travado.
+    auditoria_service.registrar(
+        db, acao="alterar", objeto=foto, antes=auditoria_service.snapshot(foto), usuario_id=usuario_id
+    )
     if "legenda_bruta" in campos:
         foto.legenda_bruta = legenda_bruta
     foto.legenda_ia_sugerida = resultado.legenda_sugerida
@@ -276,12 +345,30 @@ async def gerar_legenda_ia(
     return foto
 
 
-async def remover(db: AsyncSession, foto_id: uuid.UUID, storage: StorageClient) -> None:
-    foto = await foto_repository.get_by_id(db, foto_id)
+async def remover(db: AsyncSession, foto_id: uuid.UUID, storage: StorageClient, *, usuario: Usuario) -> None:
+    """Remove o registro e o objeto; foto com legenda IA aprovada só sai por `auditor` (SEG-IA-06).
+
+    A linha fica travada da leitura até o commit: a checagem não usa um estado vencido (R-30).
+    """
+    foto = await foto_repository.get_by_id_para_atualizacao(db, foto_id)
     if foto is None:
         raise NotFoundError(f"Foto '{foto_id}' não encontrada.", type_suffix="foto-nao-encontrada")
+    aprovada = foto.status_validacao_ia == STATUS_APROVADA
+    # Antes de qualquer efeito: a recusa preserva o objeto no storage e o registro.
+    if aprovada and usuario.role != "auditor":
+        raise DomainError(
+            "Somente o auditor pode remover uma foto com legenda aprovada.",
+            type_suffix="acesso-negado", title="Acesso negado", status_code=403,
+        )
+    usuario_id = usuario.id  # lido antes do commit, que pode expirar objetos da sessão
+    auditoria_service.registrar(
+        db, acao="excluir", objeto=foto, antes=auditoria_service.snapshot(foto), usuario_id=usuario_id
+    )
     storage.delete(foto.storage_key)
     await foto_repository.delete(db, foto)
+    if aprovada:
+        # Trilha da remoção: só ids, sem legenda, chave de storage ou dado pessoal.
+        logger.info("Foto com legenda aprovada removida: foto_id=%s usuario_id=%s", foto_id, usuario_id)
 
 
 async def descartar_upload(db: AsyncSession, storage_key: str, storage: StorageClient) -> None:

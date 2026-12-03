@@ -11,8 +11,9 @@ Convenções herdadas do LTIP:
 
 - WeasyPrint importado de forma preguiçosa, dentro de `gerar_pdf` (GTK/Pango só
   existem no container); o HTML e o DOCX são testáveis em qualquer máquina.
-- Nada é importado de `rfo_pipeline`/`ltip_pipeline`: os auxiliares comuns estão
-  duplicados de forma mínima (extração para módulo comum: sugestão no doc).
+- Nada é importado de `rfo_pipeline`; de `ltip_pipeline`, só a redução das fotos
+  do DOCX. Os demais auxiliares comuns estão duplicados de forma mínima
+  (extração para módulo comum: sugestão no doc).
 - Jinja2 e docxtpl com `autoescape=True`.
 - O módulo não acessa o MinIO: o chamador entrega `fotos_bytes` por `storage_key`.
   Foto referenciada e ausente em `fotos_bytes` levanta `KeyError`.
@@ -37,6 +38,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from app.services.report_generator.foto_fetcher import RegistroDeFotos, criar_url_fetcher
 from app.services.report_generator.legenda_foto import legenda_para_relatorio
+from app.services.report_generator.ltip_pipeline import _reduzir_fotos
 
 TEMPLATES_DIR = Path(__file__).resolve().parents[3] / "templates"
 HTML_TEMPLATE_NAME = "vistoria_residencial/vistoria_residencial_template.html.j2"
@@ -211,7 +213,8 @@ def gerar_docx(
     """Renderiza o DOCX (docxtpl) a partir do template base da Vistoria Residencial.
 
     Cada foto recebe `imagem` (`InlineImage`, o que o template usa em
-    `{{ foto.imagem }}`); foto sem `storage_key` fica com `imagem` vazia.
+    `{{ foto.imagem }}`); foto sem `storage_key` fica com `imagem` vazia. As fotos
+    são reduzidas por `reduzir_foto_docx` do LTIP.
 
     Retorna o tempo (segundos) de `montagem_fotos`, `render_e_salvar` e
     `total`, além de `tamanho_bytes`.
@@ -223,8 +226,13 @@ def gerar_docx(
     contexto_docx = normalizar_contexto(contexto)
 
     inicio_fotos = time.perf_counter()
+    chaves = dict.fromkeys(foto.get("storage_key") for foto in contexto_docx["fotos"])
+    reduzidas = _reduzir_fotos(fotos_bytes, [chave for chave in chaves if chave in fotos_bytes])
     for foto in contexto_docx["fotos"]:
         conteudo = _bytes_da_foto(foto, fotos_bytes)
+        reduzida = reduzidas.get(foto.get("storage_key"))
+        if isinstance(reduzida, bytes):  # ilegível: segue o original, que falha como antes
+            conteudo = reduzida
         foto["imagem"] = InlineImage(tpl, io.BytesIO(conteudo), width=Mm(LARGURA_FOTO_DOCX_MM)) if conteudo else ""
     fim_fotos = time.perf_counter()
 
