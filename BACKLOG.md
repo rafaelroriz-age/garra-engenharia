@@ -4026,7 +4026,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: a DEC-64 (00_docs/projeto/deci
 ```
 
 ### T189 · Alinhar few-shots do DeepSeek à chave legenda_tecnica e invalidar o cache (consequência da DEC-67)
-- **Status:** doing
+- **Status:** done
 - **Origem:** DEC-67
 - **Papel:** Engenheiro Backend
 - **Depende:** —
