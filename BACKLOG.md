@@ -3879,7 +3879,7 @@ Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Contexto: o statu
 ```
 
 ### T180 · Concluir a validação do desempate por id (DEC-75): rodar os arquivos de teste que faltam
-- **Status:** todo
+- **Status:** doing
 - **Origem:** status-0.19(c)
 - **Papel:** Engenheiro Backend
 - **Depende:** T179
