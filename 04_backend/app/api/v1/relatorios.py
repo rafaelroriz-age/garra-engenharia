@@ -58,6 +58,7 @@ def _emitido(relatorio: Relatorio) -> RelatorioEmitidoRead:
         tem_pdf=bool(relatorio.pdf_key),
         tem_docx=bool(relatorio.docx_key),
         criado_em=relatorio.emitido_em,
+        fotos_ia_em_rascunho=list(getattr(relatorio, "fotos_ia_em_rascunho", [])),
     )
 
 
@@ -70,12 +71,12 @@ def _emitido(relatorio: Relatorio) -> RelatorioEmitidoRead:
 async def emitir_relatorio_rfo(
     inspecao_id: uuid.UUID,
     _dados: RelatorioEmitirPayload | None = Body(default=None),
-    _usuario: Usuario = Depends(require_auditor),
+    usuario: Usuario = Depends(require_auditor),
     db: AsyncSession = Depends(get_db),
     storage: StorageClient = Depends(get_storage_client),
     renderizador: RenderizadorProtocol = Depends(get_renderizador_rfo),
 ) -> RelatorioEmitidoRead:
-    relatorio = await relatorio_service.emitir_rfo(db, inspecao_id, storage, renderizador)
+    relatorio = await relatorio_service.emitir_rfo(db, inspecao_id, storage, renderizador, usuario_id=usuario.id)
     return _emitido(relatorio)
 
 
@@ -89,14 +90,14 @@ async def emitir_relatorio_por_tipo(
     inspecao_id: uuid.UUID,
     tipo: str,
     _dados: RelatorioEmitirPayload | None = Body(default=None),
-    _usuario: Usuario = Depends(require_auditor),
+    usuario: Usuario = Depends(require_auditor),
     db: AsyncSession = Depends(get_db),
     storage: StorageClient = Depends(get_storage_client),
     fabrica: FabricaRenderizador = Depends(get_renderizador_por_tipo),
 ) -> RelatorioEmitidoRead:
     emissor = relatorio_service.obter_emissor(tipo)  # 422 antes de tocar no banco
     relatorio = await relatorio_service.emitir_relatorio(
-        db, inspecao_id, emissor.tipo, storage, fabrica(emissor.tipo)
+        db, inspecao_id, emissor.tipo, storage, fabrica(emissor.tipo), usuario_id=usuario.id
     )
     return _emitido(relatorio)
 
@@ -120,6 +121,8 @@ async def listar_relatorios(
             emitido_em=r.emitido_em,
             tem_pdf=bool(r.pdf_key),
             tem_docx=bool(r.docx_key),
+            pdf_sha256=r.pdf_sha256,
+            docx_sha256=r.docx_sha256,
         )
         for r in await relatorio_service.listar_relatorios(db, inspecao_id)
     ]

@@ -38,7 +38,7 @@ test.describe("Edificações e contratos (auditor)", () => {
 
     await page.getByRole("button", { name: "Nova edificação" }).click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Nome").fill(nome);
+    await dialog.getByRole("textbox", { name: "Nome", exact: true }).fill(nome);
     await dialog.getByLabel("Endereço").fill(endereco);
     await dialog.getByRole("button", { name: "Criar edificação" }).click();
     await expect(dialog).toBeHidden();
@@ -92,7 +92,7 @@ test.describe("Edificações e contratos (auditor)", () => {
     await page.goto("/edificacoes");
     await page.getByRole("button", { name: "Nova edificação" }).click();
     const dialogEd = page.getByRole("dialog");
-    await dialogEd.getByLabel("Nome").fill(nomeEdificacao);
+    await dialogEd.getByRole("textbox", { name: "Nome", exact: true }).fill(nomeEdificacao);
     await dialogEd.getByLabel("Endereço").fill("Av. dos Contratos, 200");
     await dialogEd.getByRole("button", { name: "Criar edificação" }).click();
     await expect(dialogEd).toBeHidden();
@@ -107,7 +107,7 @@ test.describe("Edificações e contratos (auditor)", () => {
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Criar contrato" }).click();
     await expect(
-      dialog.getByText(/ART de Fiscalização é obrigatória \(RN-09\)/),
+      dialog.getByText(/^ART de Fiscalização é obrigatória\.$/),
     ).toBeVisible();
 
     // Preenche o contrato com 2 executoras (RN-06) e 2 NBRs.
@@ -140,12 +140,13 @@ test.describe("Edificações e contratos (auditor)", () => {
         .selectOption({ label: nomeEdificacao });
       await dialog.getByLabel("Número do contrato").fill(numero);
       await dialog.getByLabel("Tipo de serviço").selectOption("LTIP");
-      await dialog.getByLabel("Engenheiro fiscal (ID)").fill(fiscalId);
+      // Seletores de Responsável (GT177): o valor da opção é o id.
+      await dialog.getByLabel("Engenheiro fiscal").selectOption(fiscalId);
       await dialog.getByLabel("ART de Fiscalização").fill("ART-FISC-E2E");
 
       await dialog.locator("#executor-razao-0").fill(razao1);
       await dialog.locator("#executor-cnpj-0").fill(cnpj1);
-      await dialog.locator("#executor-legal-0").fill(legal1);
+      await dialog.locator("#executor-legal-0").selectOption(legal1);
       await dialog.locator("#executor-art-0").fill("ART-EXEC-A");
 
       await dialog
@@ -153,7 +154,7 @@ test.describe("Edificações e contratos (auditor)", () => {
         .click();
       await dialog.locator("#executor-razao-1").fill(razao2);
       await dialog.locator("#executor-cnpj-1").fill(cnpj2);
-      await dialog.locator("#executor-legal-1").fill(legal2);
+      await dialog.locator("#executor-legal-1").selectOption(legal2);
       await dialog.locator("#executor-art-1").fill("ART-EXEC-B");
 
       await dialog.locator("#nbr-codigo-0").fill("NBR 16747");

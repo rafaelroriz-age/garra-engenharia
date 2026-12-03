@@ -3,6 +3,7 @@ import asyncio
 import base64
 import io
 import json
+import os
 
 import httpx
 import pytest
@@ -21,6 +22,19 @@ from app.services.legenda_ia.deepseek import ProvedorIAIndisponivel, reduzir_ima
 from app.services.legenda_ia.saneamento import SaidaLegendaIAInvalida
 
 CHAVE = "sk-teste-nao-logar"
+
+
+def _isolar_configuracao(monkeypatch) -> None:
+    """`Settings()` só com os padrões e o que o teste passar: sem `.env` e sem ambiente (R-19)."""
+    monkeypatch.setitem(Settings.model_config, "env_file", None)
+    for nome in list(os.environ):
+        if nome.lower() in Settings.model_fields:
+            monkeypatch.delenv(nome)
+
+
+@pytest.fixture(autouse=True)
+def _configuracao_isolada(monkeypatch):
+    _isolar_configuracao(monkeypatch)
 
 
 def _jpeg(lado: int = 2000) -> bytes:
@@ -161,6 +175,19 @@ def test_log_nao_contem_chave_nem_imagem(caplog):
 
 def _usar(monkeypatch, **campos) -> None:
     monkeypatch.setattr("app.services.legenda_ia.get_settings", lambda: Settings(**campos))
+
+
+def test_configuracao_dos_testes_ignora_ambiente_e_env(monkeypatch, tmp_path):
+    (tmp_path / ".env").write_text(f"LEGENDA_IA_PROVEDOR=deepseek\nDEEPSEEK_API_KEY={CHAVE}\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setitem(Settings.model_config, "env_file", ".env")
+    monkeypatch.setenv("LEGENDA_IA_PROVEDOR", "deepseek")
+    monkeypatch.setenv("deepseek_api_key", CHAVE)
+
+    _isolar_configuracao(monkeypatch)
+
+    s = Settings()
+    assert (s.legenda_ia_provedor, s.deepseek_api_key) == ("fake", None)
 
 
 def test_padrao_e_fake_e_nao_exige_chave(monkeypatch):

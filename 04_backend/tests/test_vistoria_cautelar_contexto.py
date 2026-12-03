@@ -13,7 +13,7 @@ import pytest
 import pytest_asyncio
 from fastapi.testclient import TestClient
 from PIL import Image
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -31,6 +31,7 @@ from app.models import (
     Relatorio,
     Responsavel,
     SistemaPredial,
+    Subsistema,
     Usuario,
 )
 from app.models.tipo_servico import TipoServico
@@ -73,8 +74,7 @@ def _jpeg() -> bytes:
     return buffer.getvalue()
 
 
-@pytest_asyncio.fixture
-async def cenario():
+async def _criar_cenario():
     """Inspeção VISTORIA_CAUTELAR com 2 sistemas, 3 ocorrências e 3 fotos (uma com IA em rascunho)."""
     sufixo = uuid.uuid4().hex[:8]
     chaves = {
@@ -157,7 +157,7 @@ async def cenario():
         )  # fmt: skip
         await s.commit()
 
-        yield {
+        return {
             "auditor": auditor,
             "inspecao_id": inspecao.id,
             "chaves": chaves,
@@ -167,17 +167,48 @@ async def cenario():
             "fiscal_id": fiscal.id,
         }
 
-        ocorrencias = [oc_hidraulica.id, oc_fachada.id, oc_hall.id]
-        await s.execute(delete(Relatorio).where(Relatorio.inspecao_id == inspecao.id))
+
+# Marcas exclusivas deste arquivo: nomes "V1-04", números "CT-V104-", e-mails "auditor-v104-".
+async def _limpar_marcados() -> None:
+    """Apaga o que este arquivo cria, inclusive resíduo de execução interrompida.
+
+    Casa só as marcas acima; nenhum outro registro do banco é tocado. Ordem das
+    deleções respeita as FKs (fotos → relatórios → ocorrências → inspeções → contratos →
+    subsistemas → sistemas → edificações → responsáveis → usuários). Relatorio_conteudos
+    cai em cascata com a inspeção.
+    """
+    sistemas = select(SistemaPredial.id).where(
+        SistemaPredial.nome.like("Revestimentos V1-04 %") | SistemaPredial.nome.like("Hidráulica V1-04 %")
+    )
+    edificacoes = select(Edificacao.id).where(Edificacao.nome.like("Condomínio V1-04 %"))
+    contratos = select(Contrato.id).where(Contrato.numero.like("CT-V104-%") | Contrato.edificacao_id.in_(edificacoes))
+    inspecoes = select(Inspecao.id).where(Inspecao.contrato_id.in_(contratos))
+    ocorrencias = select(Ocorrencia.id).where(Ocorrencia.inspecao_id.in_(inspecoes))
+    async with _TestSessionLocal() as s:
         await s.execute(delete(Foto).where(Foto.ocorrencia_id.in_(ocorrencias)))
-        await s.execute(delete(Ocorrencia).where(Ocorrencia.id.in_(ocorrencias)))
-        await s.execute(delete(Inspecao).where(Inspecao.id == inspecao.id))  # cascata: relatorio_conteudos
-        await s.execute(delete(Contrato).where(Contrato.id == contrato.id))
-        await s.execute(delete(Edificacao).where(Edificacao.id == edificacao.id))
-        await s.execute(delete(SistemaPredial).where(SistemaPredial.id.in_([revestimentos.id, hidraulica.id])))
-        await s.execute(delete(Responsavel).where(Responsavel.id == fiscal.id))
-        await s.execute(delete(Usuario).where(Usuario.id == auditor.id))
+        await s.execute(delete(Relatorio).where(Relatorio.inspecao_id.in_(inspecoes)))
+        await s.execute(delete(Ocorrencia).where(Ocorrencia.inspecao_id.in_(inspecoes)))
+        await s.execute(delete(Inspecao).where(Inspecao.contrato_id.in_(contratos)))
+        await s.execute(delete(Contrato).where(Contrato.id.in_(contratos)))
+        await s.execute(delete(Subsistema).where(Subsistema.sistema_id.in_(sistemas)))
+        await s.execute(delete(SistemaPredial).where(SistemaPredial.id.in_(sistemas)))
+        await s.execute(delete(Edificacao).where(Edificacao.id.in_(edificacoes)))
+        await s.execute(delete(Responsavel).where(Responsavel.nome == "Eng. Fiscal V1-04"))
+        await s.execute(delete(Usuario).where(Usuario.email.like("auditor-v104-%@garra.com")))
         await s.commit()
+
+
+@pytest_asyncio.fixture
+async def cenario():
+    """Cria o cenário da Vistoria Cautelar e apaga tudo no teardown, mesmo se o teste falhar.
+
+    Antes de criar, remove resíduo de execução anterior interrompida (só o que tem as marcas deste arquivo).
+    """
+    await _limpar_marcados()
+    try:
+        yield await _criar_cenario()
+    finally:
+        await _limpar_marcados()
 
 
 def _dados_conteudo(cenario, *, parecer: str | None = PARECER) -> dict:

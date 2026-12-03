@@ -3,7 +3,7 @@ title: Registro de Decisões — Sistema de Automação de Relatórios Prediais
 type: gestao
 status: ativo
 owner: Garra Engenharia
-last_updated: 2026-09-17
+last_updated: 2026-11-26
 ---
 
 # Registro de Decisões (Decision Log)
@@ -480,6 +480,7 @@ last_updated: 2026-09-17
 | **Contexto** | `npm audit` em `03_frontend`: 30 pacotes (2 críticos, 11 altos, 17 moderados); em produção (`--omit=dev`), 13 pacotes. O risco real concentra-se no `next` 14.2.35 (crítico, em runtime, sem correção em 14.x); `fabric` 6.9.1 e a cadeia `canvas`/`tar` têm exposição baixa/média. Ver [npm-audit.md](../backlog-auto/npm-audit.md). |
 | **Alternativas** | (a) só `npm audit fix` sem `--force`; (b) upgrade do Next para 15.5.28+ ou 16.x (provável React 19) e do fabric para 7.4.0; (c) `npm audit fix --force` (descartada: propõe downgrades inválidos de eslint e eslint-config-next). |
 | **Decisão proposta** | (1) Rodar `npm audit fix` sem `--force` nos 5 pacotes sem major (brace-expansion, js-yaml, nanoid, postcss-selector-parser, source-map-js). (2) Tratar o upgrade do Next como prioridade antes do próximo deploy de produção, em tarefa própria. (3) Fabric 7 junto ou depois, com teste do editor de fotos (RF-14). (4) Nunca usar `--force`. (5) Opcional: gate de CI com `npm audit --omit=dev --audit-level=critical`. |
+| **Atualização (T114, 2026-11-25)** | Itens (2) e (3) executados na `main` local: `next` 15.5.29 e `fabric` ^7.4.0 (DEC-62). O editor de fotos não foi verificado por E2E (R-29); `npm audit` não foi rodado de novo. |
 | **Consequências** | A T03 não alterou nenhum arquivo do frontend (só análise). Os upgrades majors exigem teste de todas as rotas e do editor de anotação. Risco associado: R-12. | **Atualização (T07, 2026-11-04):** o item 1 foi aplicado (`package-lock.json`, 19 pacotes, sem major): achados 30 → 26, produção 13 → 10. Exceção: a cópia `brace-expansion` 1.1.16 permanece (eslint 8 e cadeia fabric 6 → canvas) até os itens 2–4. Ver [npm-audit-fix.md](../backlog-auto/npm-audit-fix.md).
 | **Referência** | `00_docs/backlog-auto/npm-audit.md`, `03_frontend/package.json`, `03_frontend/Dockerfile.render` |
 
@@ -600,7 +601,7 @@ last_updated: 2026-09-17
 | **Decisão proposta** | (A) Aprovar legenda IA só com perfil `auditor`; o auxiliar gera e edita rascunho (muda `test_auxiliar_gera_e_aprova` e a UI da T26). (B) Regerar ou editar legenda aprovada zera `aprovado_*` e volta a `rascunho`, o que fecha DP-10. (C) Limite de taxa por usuário e por foto em `gerar`, e tamanho máximo/saneamento da saída do LLM (`legenda_ia_sugerida`, alertas, pendências), antes de BL-34 ligar o adapter real. (D) Delimitar `legenda_bruta` no adapter (injeção de prompt). |
 | **Consequências** | (C) e (D) bloqueiam produção do adapter real, junto de R-10. Decidir L15 (vínculo usuário↔contrato, DEC-27) continua pendente (SEG-IA-07). |
 | **Referência** | `00_docs/backlog-auto/seguranca-legenda-ia.md` |
-| **Andamento (T33–T35, 2026-11-06)** | (A) e (B) implementados no backend (T33, `legenda-ia-aprovacao-auditor.md`) e no painel (T34, `legenda-ia-aprovacao-frontend.md`). (C) e (D) implementados em `app/services/legenda_ia/` (T35, `legenda-ia-limites.md`): limite por usuário (10 por 60 s, 200 por dia) e por foto (5 por hora), com 429 antes de baixar a imagem; saída truncada em 500 caracteres e saneada (marcação, controle Unicode), `legenda_bruta` delimitada no envio e gravada original. Os defaults são escolha do agente, sem medição de uso: o dono deve revê-los. Pendente para a decisão ser considerada cumprida: orçamento global (SEG-IA-01), contador compartilhado entre workers (hoje em memória por processo), `Retry-After` no header, variáveis `LEGENDA_IA_*` no compose, e a revisão do adapter por SEG-IA-08. SEG-IA-06 (auxiliar remove foto aprovada) não está coberto por nenhum item. |
+| **Andamento (T33–T35, 2026-11-06)** | (A) e (B) implementados no backend (T33, `legenda-ia-aprovacao-auditor.md`) e no painel (T34, `legenda-ia-aprovacao-frontend.md`). (C) e (D) implementados em `app/services/legenda_ia/` (T35, `legenda-ia-limites.md`): limite por usuário (10 por 60 s, 200 por dia) e por foto (5 por hora), com 429 antes de baixar a imagem; saída truncada em 500 caracteres e saneada (marcação, controle Unicode), `legenda_bruta` delimitada no envio e gravada original. Os defaults são escolha do agente, sem medição de uso: o dono deve revê-los. Pendente para a decisão ser considerada cumprida: orçamento global (SEG-IA-01), contador compartilhado entre workers (hoje em memória por processo), `Retry-After` no header, variáveis `LEGENDA_IA_*` no compose, e a revisão do adapter por SEG-IA-08. SEG-IA-06 (auxiliar remove foto aprovada) não está coberto por nenhum item. **Atualização (T139, T140, 2026-11-25):** SEG-IA-06 tratado (DEC-69), com contorno em aberto (R-30). |
 
 ## DEC-43 — `origem` da foto: enum fechado no backend (proposta de T27)
 
@@ -770,3 +771,232 @@ last_updated: 2026-09-17
 | **Decisão** | (P1) Backend FastAPI + PostgreSQL 16 portátil + arquivos em disco rodam no PC do dono; dados fora do git (`05_infra/local/` no `.gitignore`; cluster em `%LOCALAPPDATA%\garra\pgdata`, fora do OneDrive; dumps diários em `05_infra/local/backups/`). (P2) Um agente (tarefa agendada no logon do Windows) atualiza o código (`git pull --ff-only` em `main`), sobe tudo, abre `cloudflared tunnel --url` e publica a URL aleatória em `api.json`. (P3) O front estático segue no Pages do próprio repositório (`https://rafaelroriz-age.github.io/garra-engenharia/`, `deploy-pages.yml`, DEC-55). (P4) A branch órfã `snapshot` do mesmo repositório guarda `api.json` (URL, online, heartbeat) e `snapshot.enc`: respostas de leitura da equipe cifradas com AES-256-GCM (PBKDF2-SHA256 600k a partir da senha da equipe), sem fotos, documentos nem portal. (P5) PC desligado ⇒ o site abre em modo leitura com o snapshot, pedindo a senha da equipe, e bloqueia toda gravação; quando o PC volta, o front sai do modo leitura sozinho. (P6) Storage local com download por URL assinada (HMAC) servida pelo próprio FastAPI, para bastar um túnel. |
 | **Consequências** | Custo zero. Gravações só com o PC ligado e conectado. URL da API muda a cada boot (descoberta pelo `api.json`; cache do raw do GitHub até ~5 min). Dados cifrados ficam públicos: a força da senha da equipe é a proteção (mínimo 16 caracteres). Portal do cliente só funciona com o PC ligado. Perda do PC ⇒ restaurar o último dump (sincronizado pelo OneDrive) em outro PC. `render.yaml`, `Dockerfile.render` e a sincronização de `main_front`/`main_back` são aposentados (T85). |
 | **Referência** | BACKLOG.md Bloco G (T79–T86), `05_infra/local/`, DEC-55, DEC-56, R-22 |
+
+## DEC-58 — Neon como banco de produção, com backend ainda no PC; backup diário por `pg_dump` (proposta de T87–T89)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-18 |
+| **Status** | Proposta (aguarda aprovação do dono) — ajusta DEC-57 P1 |
+| **Contexto** | DEC-57 colocou o PostgreSQL portátil no PC do dono. O dono preferiu um Postgres gerenciado gratuito que escala a zero e não expira (Neon), mantendo o backend, o túnel, o `api.json` e o snapshot no PC. |
+| **Decisão proposta** | (P1) `POSTGRES_MODO=neon`: o runtime local (`garra-local.ps1`) aponta para o Neon por conexão **direta** (sem `-pooler`, por causa do asyncpg) com `POSTGRES_SSL=true`; senha só no `.env` local. (P2) `POSTGRES_MODO=local` (Postgres portátil da DEC-57 P1) passa a ser opcional e fallback. (P3) O plano gratuito do Neon não substitui backup: o subcomando `backup` e a rotina diária do agente fazem `pg_dump -Fc` do Neon (`PGSSLMODE=require`) para `05_infra/local/backups/`, validado por `pg_restore --list`, retenção de 14 dumps (`BACKUP_RETENCAO`). (P4) Migração dos dados do `garra-db` (Render) para o Neon por `importar-render.ps1 -DestinoUrl`; só apagar o `garra-db` depois da conferência OK. (P5) O Neon oferece bucket, mas **por ora o storage de arquivos (fotos, PDF, DOCX) não migra para ele**: segue no MinIO/S3-compatível (`MINIO_*`, ADR-02) ou no disco local (`STORAGE_PROVEDOR=local`, T80). Usar o bucket do Neon fica como evolução futura, a decidir. |
+| **Consequências** | Banco sobrevive ao PC desligado e independe de disco local. Cold start de ~1–2 s após 5 min ocioso. Dumps contêm dados pessoais e ficam na pasta sincronizada pelo OneDrive (`.gitignore` cobre o git). Restauração de dump real e o teste contra o Neon real dependem do dono (HT). |
+| **Referência** | `00_docs/backlog-auto/neon-banco.md`, `migrar-render-neon.md`, `neon-backup.md`; `05_infra/README.md` § "Banco no Neon (DEC-58)"; `00_docs/configuracao.md` §7; DEC-57 |
+
+## DEC-59 — Retenção da resposta da IA, `cidade`/`uf` em Edificação e logout multiaba (proposta de T94–T97)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-18 |
+| **Status** | Proposta (aguarda aprovação do dono) — complementa DEC-50 P5, DEC-52 e DEC-56 |
+| **Contexto** | Os Docs de T94, T95, T96 e T97 registraram escolhas que não estavam nas decisões vigentes. |
+| **Decisão proposta** | (P1) `chamadas_ia.resposta` é anulada (SQL `NULL`) após o TTL por `python -m app.scripts.limpar_chamadas_ia` (dry-run por padrão, `--aplicar` grava); com `LEGENDA_IA_CACHE_TTL_H=0` o script usa 720 h e avisa. Cache nunca trata `resposta` nula (SQL `NULL` ou JSON `null`) como acerto. Sugestão a decidir: `registrar()` gravar SQL `NULL` em vez de JSON `null`. (P2) `PUT /responsaveis/{id}` só para `auditor`, atualização parcial; `nome` e `tipo` não aceitam `null`; `usuario_id` deve existir (422) e ser exclusivo (409); sem regra de unicidade de e-mail/CPF. (P3) Com `cidade` e `uf` preenchidas em `Edificacao`, elas prevalecem sobre o endereço na `local_emissao`; só `cidade` prevalece e sai sem UF se o endereço for de outra cidade; só `uf` é ignorada; os parsers de endereço ficam como fallback para dados antigos. (P4) Logout em uma aba limpa o cache de dados do SW nas demais pelo evento `storage` da chave do token. |
+| **Consequências** | **Lacunas fechadas em 2026-11-18:** `POST /responsaveis` com `usuario_id` já vinculado devolve 409 (inexistente, 422), mesma regra do `PUT` (T103); `PUT /edificacoes/{id}` preserva `cidade`/`uf` ausentes e só limpa com `null`/vazio explícito (T104); `registrar()` grava SQL `NULL` em `chamadas_ia.resposta` via `JSONB(none_as_null=True)`, sem migration (T105; linhas legadas com JSON `null` seguem inofensivas). Aba fechada no logout não é limpa (TTL de 5 min limita). Substitui a consequência «logout em outra aba não limpa o cache» da DEC-56 e a de retenção da DEC-52. |
+| **Referência** | `00_docs/backlog-auto/ia-retencao-chamadas.md`, `responsaveis-update.md`, `edificacao-cidade-uf.md`, `pwa-logout-multiaba.md` |
+
+## DEC-60 — Go-live no Render + GitHub Pages com API fixa (proposta de T108, T110–T112)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-24 |
+| **Status** | Proposta (aguarda aprovação do dono). Se aprovada, substitui o alvo de produção da DEC-57 (PC) e da DEC-58 (Neon) |
+| **Contexto** | O bloco GL do backlog-auto, os commits e o `sync-deploy-branches.yml` citam "DEC-59" para o go-live no Render, mas a DEC-59 registrada neste documento trata de outro assunto e nenhuma decisão registrava a volta ao Render. Esta entrada dá número próprio a ela; onde o go-live cita DEC-59, ler DEC-60. |
+| **Decisão proposta** | (P1) Backend (`04_backend/Dockerfile.render`) e PostgreSQL no Render; front estático no GitHub Pages com API fixa (variável de repositório `API_URL_PROD`), sem descoberta nem modo leitura. (P2) Storage `local` em Render Disk (`STORAGE_LOCAL_DIR=/var/data/storage`) ou `s3`. (P3) O container inicia como root só para preparar o diretório do disco e roda o uvicorn como `appuser` via `setpriv` (T110). (P4) Seeds idempotentes no boot com `SEED_ON_STARTUP=true`, que fora de dev exige `ADMIN_SENHA` forte; `seed_admin` nunca usa senha padrão fora de dev/teste. (P5) Todo push em `main` é propagado para `main_back` pela API de merge do GitHub. |
+| **Consequências** | Disco persistente exige plano pago. Nada foi validado no Render real. O runtime no PC, o Neon e o modo leitura deixam de ser o caminho de produção, mas o código permanece. |
+| **Referência** | `00_docs/backlog-auto/golive-backend.md`, `golive-frontend.md`, `golive-runbook.md`, `legenda-ia-retry-after.md` |
+
+---
+
+## DEC-61 — Sync para `main_back` condicionado ao CI verde (proposta de T113)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-24 |
+| **Status** | Implementada em `3893dad` (2026-11-24); aprovação formal do dono não registrada |
+| **Contexto** | O P5 da DEC-60 propaga todo push da `main` para `main_back`. O sync não espera o CI, que falhava em `4ce09c3`; o Render pode publicar código não validado (R-28). |
+| **Decisão proposta** | `sync-deploy-branches.yml` passa a disparar por `workflow_run` do CI, só com sucesso na `main`, mantendo o `workflow_dispatch`. Ajusta o P5 da DEC-60. |
+| **Consequências** | O deploy espera o CI inteiro; um job instável (E2E, Trivy) atrasa a publicação. Exige tarefa própria de DevOps. |
+| **Verificação (2026-11-25)** | Nos commits `fe6f406` e `4855e52` o CI falhou e o sync foi `skipped`; `origin/main_back` ficou em `e2fe2e5`. O caminho com CI verde ainda não foi observado. O `workflow_dispatch` não confere o CI. |
+| **Referência** | `00_docs/backlog-auto/golive-envio.md` |
+
+---
+
+## DEC-62 — Atualização de dependências e imagens para o scan Trivy passar (proposta de T114)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Itens (1) a (4) implementados em `6394ebf`, aguardando aprovação do dono; item (5) não aplicado |
+| **Contexto** | `docker-build-scan` nunca tinha rodado. Reproduzido localmente, o Trivy (HIGH/CRITICAL com correção disponível) achava 39 itens no backend e 49 no frontend, e a tag `0.24.0` da `trivy-action` não existia. |
+| **Decisão proposta** | (1) Corrigir os achados, sem `.trivyignore`: `pillow>=13,<14`, `next` 15.5.29, `fabric` ^7.4.0, imagem `node:24-alpine` com npm 12.2.3 e `npm ci`. (2) `apt-get upgrade` / `apk upgrade` nos Dockerfiles. (3) `trivy-action` fixada por SHA (0.35.0) e Trivy v0.69.3. (4) Next 15 no lugar do Next 14 da DEC-06. (5) Acrescentar ao job `e2e` os configs dedicados `sw` e `offline`; `modo-leitura` em tarefa própria. |
+| **Consequências** | Build menos reprodutível por causa dos upgrades de sistema. `next lint` está obsoleto e sai no Next 16. CI e Pages seguem em Node 20 (fim de vida) e a imagem usa Node 24. O `Dockerfile.render` ficou de fora na T114; a T121 (2026-11-25) aplicou o `apt-get upgrade` e o incluiu no scan do CI. |
+| **Referência** | `00_docs/backlog-auto/golive-ci-e2e-trivy.md` |
+
+---
+
+## DEC-63 — RAG da legenda IA desligado por padrão até a decisão de LGPD (proposta de T118)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono |
+| **Contexto** | O RAG envia texto de outros clientes ao provedor de IA (R-21; DEC-53) e vinha ligado por padrão. |
+| **Decisão proposta** | `LEGENDA_IA_RAG_ATIVO=false` em código, exemplos de env e compose até a decisão de LGPD. |
+| **Consequências** | Sem a variável, a legenda IA segue sem few-shots nem referências. Ligar exige ação explícita por ambiente; um valor já definido no Render prevalece. |
+| **Referência** | `00_docs/backlog-auto/ia-rag-desligado-padrao.md` |
+
+---
+
+## DEC-64 — Validação da `assinatura_storage_key` do responsável (proposta de T119)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono; validada no PostgreSQL com storage falso pela T131 |
+| **Contexto** | A assinatura sobe por `/fotos/upload`, não é `Foto`, aparecia como órfã e não era validada (R-20). |
+| **Decisão proposta** | (1) Validar formato e existência no storage, sem exigir ausência de vínculo. (2) No `PUT`, validar só quando a chave muda; chaves antigas não são revalidadas. (3) O relatório de órfãos considera a chave como vinculada. (4) Complemento (T131): o storage só é aberto quando há chave nova a validar; cadastro e edição sem assinatura não dependem dele. |
+| **Consequências** | Dados antigos não quebram, mas uma chave antiga inválida permanece até ser trocada. |
+| **Referência** | `00_docs/backlog-auto/T119-assinatura-storage-key.md`, `00_docs/backlog-auto/validacao-banco-t118-t119.md` |
+
+---
+
+## DEC-65 — Não reaproveitar servidor no E2E offline (proposta de T122)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Implementada na `main` local (T123), aguardando aprovação do dono. **Validada localmente** (T146, 2026-11-25): duas execuções seguidas na mesma porta, 2/2, exit 0, sem órfãos, com `System32` no `PATH` da sessão (R-31); `lint` e `build` ok. Sem execução no GitHub Actions |
+| **Contexto** | `reuseExistingServer: !process.env.CI` em `playwright.offline.config.ts` reaproveitou um servidor de outro worktree, e no Windows o `webServer` com `&&` não é encerrado. |
+| **Decisão proposta** | `reuseExistingServer: false`, ou um script Node único que faça o build e sirva. |
+| **Consequências** | Execução local mais lenta, porém sem falso verde contra build alheio. Exige tarefa de frontend. |
+| **Referência** | `00_docs/backlog-auto/e2e-pos-upgrade.md`, `00_docs/backlog-auto/e2e-offline-servidor.md`, `00_docs/backlog-auto/e2e-offline-duas-execucoes.md` |
+
+---
+
+## DEC-66 — Tamanho do prompt compacto de `legenda_foto` (proposta de T124)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Proposta, aguardando aprovação do dono |
+| **Contexto** | O alvo da T66 era ≤35% do original. O compacto ficou em 38,1% (≈2.673 tokens estimados por caracteres ÷ 3,5) depois de restaurar regras que tinham sido resumidas demais. |
+| **Decisão proposta** | Aceitar ~38% e preservar as regras, em vez de cortar até o alvo. |
+| **Consequências** | Mais tokens de entrada por chamada que o planejado. Não autoriza ativar o prompt: falta a comparação no harness e a leitura do responsável técnico (R-18). |
+| **Referência** | `00_docs/backlog-auto/ia-prompt-compacto.md` |
+
+---
+
+## DEC-67 — Chave da legenda pedida pelo adapter DeepSeek (proposta de T128)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono; efeito na qualidade não medido |
+| **Contexto** | Os prompts original e compacto pedem `legenda_tecnica`, mas a instrução JSON do adapter, anexada depois, pedia `legenda_sugerida`. |
+| **Decisão proposta** | A instrução pede `legenda_tecnica`, informa que os exemplos usam `legenda_sugerida` com o mesmo sentido e lista os campos de apoio. Contrato, parser e few-shots não mudam. |
+| **Consequências** | O cache local não é invalidado: respostas antigas são servidas até o TTL. Em aberto para a rodada `live` (IA-07): trocar o alias nos few-shots e limpar o cache ao ativar o compacto. |
+| **Referência** | `00_docs/backlog-auto/ia-instrucao-json-alinhada.md` |
+
+---
+
+## DEC-68 — Expurgo agendado da resposta da IA no agente local, desligado por padrão (proposta de T134)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Implementada na `main` local, desligada; aguardando aprovação do dono |
+| **Contexto** | O script de expurgo de `chamadas_ia.resposta` (T94, DEC-59) existia sem agendamento (R-10). O expurgo grava no banco de produção e o TTL definitivo não foi aprovado. |
+| **Decisão proposta** | O agente local roda `limpar_chamadas_ia --aplicar` no máximo a cada 7 dias, só com `IA_EXPURGO_AGENDADO=true`. Antes de ligar: aprovar o TTL (720 h hoje, DEC-52) e conferir o dry-run. Falha vira WARN, com nova tentativa em 24 h. |
+| **Consequências** | Nada muda até o dono ligar e reiniciar o agente. Só vale para o runtime no PC (DEC-57); o agente espera o expurgo terminar (até 900 s). |
+| **Referência** | `00_docs/backlog-auto/ia-expurgo-agendado.md` |
+
+---
+
+## DEC-69 — Remover foto com legenda IA aprovada exige auditor (proposta de T139; complementa DEC-42)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Implementada na `main` local (backend T139, card T140), aguardando aprovação do dono |
+| **Contexto** | SEG-IA-06: o `auxiliar` removia foto com legenda aprovada, sem bloqueio nem registro. |
+| **Decisão proposta** | Remover foto com `status_validacao_ia = 'aprovada'` exige perfil `auditor` (403 aos demais); o `auxiliar` continua removendo as outras fotos. A remoção de foto aprovada é registrada em log com id da foto e do usuário. |
+| **Consequências** | Impede a remoção direta, não a intencional: o `auxiliar` pode editar a legenda (volta a `rascunho`) e então remover; excluir a ocorrência desvincula a foto sem exigir auditor. A trilha é só o log da aplicação. Para o dono decidir: fechar ou aceitar esses caminhos (R-30). Desde a T145 (2026-11-25), aprovar e remover usam trava de linha, então a remoção não passa à frente de uma aprovação em andamento. |
+| **Referência** | `00_docs/backlog-auto/seg-ia-06-remocao-foto-aprovada.md`, `00_docs/backlog-auto/legenda-card-aprovada.md` |
+
+## DEC-70 — Fotos do DOCX do RFIP e das vistorias limitadas a 640 px (proposta de T148)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-25 |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono; testes com PostgreSQL não rodados |
+| **Contexto** | Só o LTIP reduzia as fotos do DOCX; RFIP, Vistoria Cautelar e Residencial embutiam os bytes originais. |
+| **Decisão proposta** | Os três usam o mesmo limite do LTIP: 640 px de lado maior (JPEG q80), mantendo as larguras em mm. PDF, templates e `layout.json` não mudam (DEC-25). |
+| **Consequências** | Com 40 fotos sintéticas o DOCX caiu de cerca de 7,1 MB para 3,0 MB e a geração ficou 0,4 a 0,9 s mais lenta (uma execução). A resolução impressa cai: foto paisagem 4:3 fica com cerca de 116 dpi na Cautelar e 102 dpi na Residencial (retrato: 87 e 76 dpi), contra cerca de 200 dpi no LTIP. Para o dono decidir: aceitar, ou usar limite próprio nas vistorias (cerca de 1260 px dão 200 dpi em 160 mm, quase sem redução). Conferir um DOCX impresso com fotos reais. |
+| **Referência** | `00_docs/backlog-auto/docx-fotos-reduzidas.md` |
+
+## DEC-71 — Aprovação de legenda IA com controle otimista (proposta de T150)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-26 |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono; backend testado (11 testes novos), frontend validado na T155 (lint, build e 18 E2E com API mockada), sem teste contra o backend real |
+| **Contexto** | A trava de linha (T145) só serializa as escritas: o auditor podia aprovar a partir de uma tela desatualizada, por outra aba ou outro usuário (R-30). Complementa a DEC-42. |
+| **Decisão proposta** | `PUT /api/v1/fotos/{id}` aceita `versao_lida: {legenda, legenda_ia_gerada_em}`. Só na aprovação (`aprovar_legenda_ia: true`), com a linha travada, divergência responde 409 `legenda-ia-desatualizada` e nada é gravado. O campo é opcional. `GET /api/v1/fotos/{id}` (equipe) permite recarregar; o painel avisa, recarrega a foto e mantém o texto digitado. |
+| **Consequências** | Sem migration nem variável de ambiente. Cliente sem `versao_lida` e a edição comum seguem com «última escrita vence»; o painel só descobre a mudança ao clicar em aprovar. Para o dono decidir: tornar o campo obrigatório depois que o front publicado o enviar. |
+| **Referência** | `00_docs/backlog-auto/legenda-ia-aprovacao-concorrente.md`, `00_docs/backlog-auto/legenda-conflito-frontend-validacao.md` |
+
+## DEC-72 — Pages publica a cada CI verde da `main` (proposta de T156)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-26 |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono; gatilho não exercitado no GitHub |
+| **Contexto** | O `deploy-pages.yml` publicava o front mesmo com o CI vermelho (R-28). `workflow_run` não aceita filtro `paths`. |
+| **Decisão proposta** | Publicar após todo CI de push na `main` concluído com sucesso, com checkout do `head_sha`, mesmo sem mudança em `03_frontend/`. `workflow_dispatch` fica como saída manual e não confere o CI. Alternativa descartada: detectar mudança no front, que exige comparar com o último commit publicado. |
+| **Consequências** | Um build e uma publicação a mais quando o front não mudou; o front passa a esperar o CI inteiro; sem CI verde não há publicação automática. Complementa a DEC-55 e a DEC-61. |
+| **Referência** | `00_docs/backlog-auto/pages-condicionado-ci.md` |
+
+## DEC-73 — Correções de deploy entram pela `main` (proposta de T158)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-26 |
+| **Status** | Proposta, aguardando o dono; nada aplicado |
+| **Contexto** | `origin/main_back` tem 2 commits feitos direto na branch de deploy, um deles com marcadores de conflito gravados, e hoje o merge com a `main` conflita em `config.py` (R-32). |
+| **Decisão proposta** | Correções entram pela `main`; as branches de deploy só recebem merge da `main` (sync ou manual). Commit direto fica proibido, salvo hotfix registrado no Doc da tarefa. |
+| **Consequências** | O primeiro alinhamento exige merge manual, sem force. Se a sincronização automática continua depende de resolver a divergência entre a DEC-57 e a DEC-60 P5 / DEC-61. |
+| **Referência** | `00_docs/backlog-auto/divergencia-main-origem.md` |
+
+## DEC-74 — Retomada da suíte aceita árvore alterada no mesmo commit (proposta de T167)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-26 |
+| **Status** | Implementada na `main` local, aguardando aprovação do dono; teste do runner 26 passed, suíte completa não rodada |
+| **Contexto** | `rodar_suite --retomar` reaproveita os arquivos `ok` de um relatório anterior (R-19). A T167 exigia recusar só commit diferente ou ausente. |
+| **Decisão proposta** | No mesmo commit, alterações não commitadas em `04_backend` não impedem a retomada: o runner avisa e o relatório fica marcado `sim`. Como evidência de suíte verde, aceitar só relatório com `não`. |
+| **Consequências** | Um relatório retomado pode misturar resultados de código diferente. O commit não cobre `.env`, banco, dependências nem arquivos fora de `04_backend`. Se o dono preferir recusar árvore alterada, é uma condição a mais em `ler_relatorio`. |
+| **Referência** | `00_docs/backlog-auto/runner-suite-retomada.md` |
+
+## DEC-75 — Listagem paginada ordena com desempate por `id` (proposta de T168)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-26 |
+| **Status** | Proposta como regra; aplicada na `main` local a edificações, contratos e à listagem de edificações do portal. As demais listagens não foram auditadas |
+| **Contexto** | Ordenar só por coluna não única repetia e omitia registros entre páginas (R-34): na listagem de contratos, 8 itens com 6 ids distintos. |
+| **Decisão proposta** | Toda listagem paginada termina o `order_by` em coluna única (`id`). |
+| **Consequências** | Sem migration nem mudança no contrato da API. |
+| **Atualização (T172, 2026-12-02)** | Auditoria das listagens restantes feita: 17 consultas (listagens não paginadas e dados de relatório) ganharam `id` no fim da ordenação; `Visita.seq_numero` dentro de uma inspeção fica como está (`UNIQUE(inspecao_id, seq_numero)`). Em relatórios, o desempate usa `str(id)` por causa de UUID. Regra ampliada: toda ordenação por coluna não única termina em `id`. Referência: `00_docs/backlog-auto/ordenacao-desempate-listas.md`. Testes parciais (54 passed; 13 arquivos e `ruff` por rodar). |
+| **Referência** | `00_docs/backlog-auto/paginacao-desempate.md` |
+
+## DEC-76 — Evidência de suíte completa vem do CI ou de terminal fora do Claude Code (proposta de T169)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-11-26 |
+| **Status** | Proposta, aguardando aprovação do dono; nada foi alterado no código ou no CI |
+| **Contexto** | Três rodadas da suíte do backend neste PC pararam incompletas com falta de memória (T161, T166 e T169; R-19, R-26). Na T169 o Claude Code encerrou o comando em segundo plano depois de 62 de 87 arquivos. |
+| **Decisão proposta** | Aceitar como evidência de suíte completa a rodada do CI ou de um terminal comum, fora do Claude Code, e não contar com uma tarefa em segundo plano neste PC. |
+| **Consequências** | Depende de ação humana (envio da `main` para o CI ou execução manual). O CI não foi conferido para a `main` atual, e o MinIO no CI e nas imagens segue como ação humana. Repetir a tarefa neste PC, nas mesmas condições, tende a parar de novo (inferência). |
+| **Referência** | `00_docs/backlog-auto/suite-completa-host-lote-r.md` |

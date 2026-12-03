@@ -36,7 +36,7 @@ async def list_paginated(
     total = (await db.execute(count_stmt)).scalar_one()
 
     result = await db.execute(
-        base_stmt.order_by(Edificacao.nome).offset((page - 1) * page_size).limit(page_size)
+        base_stmt.order_by(Edificacao.nome, Edificacao.id).offset((page - 1) * page_size).limit(page_size)
     )
     return list(result.scalars().all()), total
 
@@ -59,8 +59,28 @@ async def create(db: AsyncSession, dados: EdificacaoCreate) -> Edificacao:
     return edificacao
 
 
+# DEC-59: `cidade`/`uf` ausentes no corpo do PUT são preservados; enviados (inclusive `null`) são gravados.
+# GT175: o mesmo vale para os campos do local do serviço, que clientes antigos não enviam.
+CAMPOS_PRESERVAVEIS_AUSENTES = (
+    "cidade",
+    "uf",
+    "bairro",
+    "ano_construcao",
+    "numero_pavimentos",
+    "numero_unidades",
+    "area_terreno_m2",
+    "contato_local_nome",
+    "contato_local_telefone",
+    "orientacoes_acesso",
+)
+
+
 async def update(db: AsyncSession, edificacao: Edificacao, dados: EdificacaoUpdate) -> Edificacao:
-    for campo, valor in dados.model_dump().items():
+    campos = dados.model_dump()
+    for campo in CAMPOS_PRESERVAVEIS_AUSENTES:
+        if campo not in dados.model_fields_set:
+            campos.pop(campo)
+    for campo, valor in campos.items():
         setattr(edificacao, campo, valor)
     await db.commit()
     await db.refresh(edificacao)

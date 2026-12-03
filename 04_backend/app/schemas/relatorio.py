@@ -48,6 +48,8 @@ class RelatorioEmitidoRead(BaseModel):
     tem_pdf: bool
     tem_docx: bool
     criado_em: datetime | None = None
+    # Ids das fotos do relatório com legenda IA em rascunho (BL-38); alerta, não bloqueio.
+    fotos_ia_em_rascunho: list[uuid.UUID] = []
 
 
 class RelatorioVersaoRead(BaseModel):
@@ -60,6 +62,8 @@ class RelatorioVersaoRead(BaseModel):
     emitido_em: datetime | None = None
     tem_pdf: bool
     tem_docx: bool
+    pdf_sha256: str | None = None
+    docx_sha256: str | None = None
 
 
 class RelatorioDownloadRead(PortalDownloadRead):

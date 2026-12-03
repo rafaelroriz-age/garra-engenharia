@@ -8,9 +8,13 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
+import app.main as main_mod
 from app.core import rate_limit
 from app.core.config import Settings
+from app.core.database import get_db
 from app.main import app
 
 client = TestClient(app)
@@ -21,6 +25,25 @@ def _limpar_rate_limit():
     rate_limit.resetar()
     yield
     rate_limit.resetar()
+
+
+@pytest.fixture(autouse=True)
+def _banco_sem_pool_entre_loops(monkeypatch):
+    """Cada `TestClient` sem `with` roda as requisições numa event loop nova. O engine global de
+    `app.core.database` (com pool) deixava conexões presas à loop anterior, e o asyncpg as fechava
+    na loop errada: `Connection._cancel` nunca aguardada (RuntimeWarning). Aqui API e `/health` usam
+    um engine `NullPool` por teste, que abre e fecha a conexão dentro da própria requisição.
+    """
+    engine_teste = create_async_engine(main_mod.settings.database_url, poolclass=NullPool, future=True)
+    sessoes = async_sessionmaker(bind=engine_teste, expire_on_commit=False, class_=AsyncSession)
+
+    async def _get_db_teste():
+        async with sessoes() as sessao:
+            yield sessao
+
+    monkeypatch.setitem(app.dependency_overrides, get_db, _get_db_teste)
+    monkeypatch.setattr(main_mod, "engine", engine_teste)
+    yield
 
 
 def test_login_bloqueia_apos_tentativas_malsucedidas_consecutivas():
@@ -61,6 +84,18 @@ def test_request_id_enviado_pelo_cliente_e_ecoado_para_correlacao():
 
 
 def test_registro_publico_bloqueado_quando_ja_existem_usuarios():
+    # Pré-condição explícita (T110): num banco recém-migrado o 1º registro é aberto
+    # (bootstrap); garante que exista ao menos um usuário antes de testar o bloqueio.
+    primeiro = client.post(
+        "/api/v1/auth/register",
+        json={
+            "nome": "Bootstrap",
+            "email": f"bootstrap-{uuid.uuid4()}@garra-engenharia.com.br",
+            "senha": "senha-forte-123",
+        },
+    )
+    assert primeiro.status_code in (201, 403)
+
     response = client.post(
         "/api/v1/auth/register",
         json={

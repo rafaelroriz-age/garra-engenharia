@@ -26,7 +26,7 @@ from app.schemas.edificacao import (
     EdificacaoRead,
     EdificacaoUpdate,
 )
-from app.services import edificacao_service
+from app.services import auditoria_service, edificacao_service
 from app.services.storage import get_storage_client
 from app.services.storage.base import StorageClient
 
@@ -55,10 +55,10 @@ async def listar_edificacoes(
 async def criar_edificacao(
     dados: EdificacaoCreate,
     db: AsyncSession = Depends(get_db),
-    _usuario: Usuario = Depends(require_auditor),
+    usuario: Usuario = Depends(require_auditor),
 ) -> Edificacao:
     """Cria uma nova edificação (RF-01)."""
-    return await edificacao_service.criar(db, dados)
+    return await edificacao_service.criar(db, dados, usuario_id=usuario.id)
 
 
 @router.get("/{edificacao_id}", response_model=EdificacaoComContratos)
@@ -76,10 +76,10 @@ async def atualizar_edificacao(
     edificacao_id: uuid.UUID,
     dados: EdificacaoUpdate,
     db: AsyncSession = Depends(get_db),
-    _usuario: Usuario = Depends(require_auditor),
+    usuario: Usuario = Depends(require_auditor),
 ) -> Edificacao:
     """Atualiza os dados de uma edificação existente."""
-    return await edificacao_service.atualizar(db, edificacao_id, dados)
+    return await edificacao_service.atualizar(db, edificacao_id, dados, usuario_id=usuario.id)
 
 
 @router.post("/{edificacao_id}/documentos", response_model=EdificacaoRead, status_code=status.HTTP_201_CREATED)
@@ -89,7 +89,7 @@ async def enviar_documento_tecnico(
     tipo: str = Form(...),
     db: AsyncSession = Depends(get_db),
     storage: StorageClient = Depends(get_storage_client),
-    _usuario: Usuario = Depends(require_auditor),
+    usuario: Usuario = Depends(require_auditor),
 ) -> Edificacao:
     """Envia um documento técnico (projeto, ART) e o anexa a `documentos_tecnicos` (DEC-16)."""
     edificacao = await edificacao_service.obter_por_id(db, edificacao_id)
@@ -111,11 +111,13 @@ async def enviar_documento_tecnico(
     storage_key = f"edificacoes/{edificacao_id}/documentos/{uuid.uuid4()}-{arquivo.filename}"
     storage.upload(storage_key, conteudo, content_type=arquivo.content_type or "application/octet-stream")
 
+    antes = auditoria_service.snapshot(edificacao)  # GT181
     documentos_atuais = edificacao.documentos_tecnicos or {}
     lista_documentos = list(documentos_atuais.get("itens", []))
     lista_documentos.append({"nome": arquivo.filename, "tipo": tipo, "storage_key": storage_key})
 
     edificacao.documentos_tecnicos = {"itens": lista_documentos}
+    auditoria_service.registrar(db, acao="alterar", objeto=edificacao, antes=antes, usuario_id=usuario.id)
     await db.commit()
     await db.refresh(edificacao)
     return edificacao

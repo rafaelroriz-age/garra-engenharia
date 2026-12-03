@@ -14,6 +14,10 @@ from sqlalchemy.orm import selectinload
 from app.models import Contrato, ContratoExecutor, ContratoNbr, Inspecao
 from app.schemas.contrato import ContratoCreatePayload, ContratoUpdatePayload
 
+# GT175: campos novos ausentes no corpo do PUT são preservados (clientes antigos não os enviam);
+# enviados, inclusive `null`, são gravados (mesmo critério de `edificacao_repository`, DEC-59).
+CAMPOS_PRESERVAVEIS_AUSENTES = ("data_assinatura", "valor_contrato")
+
 _DETALHE_OPTIONS = (
     selectinload(Contrato.executores),
     selectinload(Contrato.nbrs),
@@ -46,7 +50,7 @@ async def list_paginated(
 
     total = (await db.execute(count_stmt)).scalar_one()
     result = await db.execute(
-        base_stmt.order_by(Contrato.numero).offset((page - 1) * page_size).limit(page_size)
+        base_stmt.order_by(Contrato.numero, Contrato.id).offset((page - 1) * page_size).limit(page_size)
     )
     return list(result.scalars().all()), total
 
@@ -87,6 +91,9 @@ async def update_with_executores_nbrs(
 ) -> Contrato:
     """Atualiza o Contrato e substitui integralmente suas ContratoExecutor/ContratoNbr."""
     contrato_dados = dados.model_dump(exclude={"executores", "nbrs"})
+    for campo in CAMPOS_PRESERVAVEIS_AUSENTES:
+        if campo not in dados.model_fields_set:
+            contrato_dados.pop(campo)
     for campo, valor in contrato_dados.items():
         setattr(contrato, campo, valor)
 

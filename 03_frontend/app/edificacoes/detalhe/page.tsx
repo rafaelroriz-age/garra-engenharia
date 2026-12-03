@@ -153,30 +153,59 @@ export default function EdificacaoDetailPage() {
             <CardTitle className="text-base">Dados da edificação</CardTitle>
           </CardHeader>
           <CardContent>
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-muted-foreground">Tipologia</dt>
-                <dd className="font-medium">{edificacao.tipologia ?? "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">CEP</dt>
-                <dd className="font-medium">{edificacao.cep ?? "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Sistema construtivo</dt>
-                <dd className="font-medium">{edificacao.sistema_construtivo ?? "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Área total</dt>
-                <dd className="font-medium">
-                  {edificacao.area_total_m2 ? `${edificacao.area_total_m2} m²` : "—"}
-                </dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="text-muted-foreground">Descrição de pavimentos</dt>
-                <dd className="font-medium">{edificacao.descricao_pavimentos ?? "—"}</dd>
-              </div>
-            </dl>
+            <div className="space-y-5">
+              {(
+                [
+                  {
+                    titulo: "Identificação e endereço",
+                    itens: [
+                      ["Bairro", edificacao.bairro],
+                      ["CEP", edificacao.cep],
+                      ["Cidade", edificacao.cidade],
+                      ["UF", edificacao.uf],
+                    ],
+                  },
+                  {
+                    titulo: "Características da edificação",
+                    itens: [
+                      ["Tipologia", edificacao.tipologia],
+                      ["Sistema construtivo", edificacao.sistema_construtivo],
+                      ["Ano de construção", edificacao.ano_construcao],
+                      ["Nº de pavimentos", edificacao.numero_pavimentos],
+                      ["Nº de unidades", edificacao.numero_unidades],
+                      ["Área total", edificacao.area_total_m2 ? `${edificacao.area_total_m2} m²` : null],
+                      ["Área do terreno", edificacao.area_terreno_m2 ? `${edificacao.area_terreno_m2} m²` : null],
+                      ["Descrição de pavimentos", edificacao.descricao_pavimentos, true],
+                    ],
+                  },
+                  {
+                    titulo: "Contato e acesso no local",
+                    itens: [
+                      ["Nome do contato", edificacao.contato_local_nome],
+                      ["Telefone do contato", edificacao.contato_local_telefone],
+                      ["Orientações de acesso", edificacao.orientacoes_acesso, true],
+                    ],
+                  },
+                ] as {
+                  titulo: string;
+                  itens: [string, string | number | null | undefined, boolean?][];
+                }[]
+              ).map((grupo) => (
+                <section key={grupo.titulo}>
+                  <h3 className="mb-2 text-sm font-semibold text-muted-foreground">{grupo.titulo}</h3>
+                  <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                    {grupo.itens.map(([rotulo, valor, largo]) => (
+                      <div key={rotulo} className={largo ? "sm:col-span-2" : undefined}>
+                        <dt className="text-muted-foreground">{rotulo}</dt>
+                        <dd className="font-medium">
+                          {valor === null || valor === undefined || valor === "" ? "—" : String(valor)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              ))}
+            </div>
           </CardContent>
         </Card>
       )}

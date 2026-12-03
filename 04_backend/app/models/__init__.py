@@ -11,6 +11,7 @@ from app.models.contrato import Contrato
 from app.models.contrato_executor import ContratoExecutor
 from app.models.contrato_nbr import ContratoNbr
 from app.models.edificacao import Edificacao
+from app.models.evento_auditoria import EventoAuditoria
 from app.models.foto import Foto
 from app.models.inspecao import Inspecao
 from app.models.localizacao import Localizacao
@@ -24,6 +25,7 @@ from app.models.subsistema import Subsistema
 from app.models.tipo_anomalia import TipoAnomalia
 from app.models.tipo_falha import TipoFalha
 from app.models.tipo_servico import TipoServico
+from app.models.token_acesso import TokenAcesso
 from app.models.trecho_conhecimento_ia import TrechoConhecimentoIA
 from app.models.usuario import Usuario
 from app.models.visita import Visita
@@ -37,6 +39,7 @@ __all__ = [
     "ContratoExecutor",
     "ContratoNbr",
     "Edificacao",
+    "EventoAuditoria",
     "Foto",
     "Inspecao",
     "Localizacao",
@@ -50,6 +53,7 @@ __all__ = [
     "TipoAnomalia",
     "TipoFalha",
     "TipoServico",
+    "TokenAcesso",
     "TrechoConhecimentoIA",
     "Usuario",
     "Visita",

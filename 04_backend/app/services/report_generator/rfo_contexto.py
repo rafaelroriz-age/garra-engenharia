@@ -167,11 +167,11 @@ async def montar_contexto_rfo(db: AsyncSession, inspecao_id: uuid.UUID) -> dict[
             "area_total_m2": edificacao.area_total_m2,
         },
         "fiscal": {"nome": fiscal.nome, "crea": fiscal.crea, "email": fiscal.email, "telefone": fiscal.telefone},
-        "executores": [_executor_ctx(e) for e in sorted(contrato.executores, key=lambda e: e.razao_social)],
+        "executores": [_executor_ctx(e) for e in sorted(contrato.executores, key=lambda e: (e.razao_social, str(e.id)))],
         "nbrs": [
             {"codigo_nbr": n.codigo_nbr, "descricao": n.descricao}
-            for n in sorted(contrato.nbrs, key=lambda n: n.codigo_nbr)
+            for n in sorted(contrato.nbrs, key=lambda n: (n.codigo_nbr, str(n.id)))
         ],
         "visitas": [_visita_ctx(v) for v in sorted(inspecao.visitas, key=lambda v: v.seq_numero)],
-        "ocorrencias": [_ocorrencia_ctx(o) for o in sorted(inspecao.ocorrencias, key=lambda o: o.seq_numero)],
+        "ocorrencias": [_ocorrencia_ctx(o) for o in sorted(inspecao.ocorrencias, key=lambda o: (o.seq_numero, str(o.id)))],
     }

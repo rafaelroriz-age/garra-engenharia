@@ -19,6 +19,7 @@ com 503 `gerador-relatorio-indisponivel`, nunca com 500.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import re
 import tempfile
@@ -34,10 +35,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ConflictError, DomainError, NotFoundError
-from app.models import Inspecao, Relatorio
+from app.models import Foto, Inspecao, Relatorio
 from app.schemas.portal import PortalDownloadRead
-from app.services import portal_service
+from app.services import auditoria_service, portal_service
 from app.services.report_generator.imagem import otimizar_imagem
+from app.services.report_generator.legenda_foto import sinalizar_fotos_ia_em_rascunho
 from app.services.report_generator.ltip_contexto import (
     TIPO_LTIP,
     extrair_fotos_ltip,
@@ -376,6 +378,20 @@ async def _exigir_inspecao_do_tipo(db: AsyncSession, inspecao_id: uuid.UUID, tip
         )
 
 
+async def fotos_ia_em_rascunho(db: AsyncSession, chaves: Iterable[str]) -> list[uuid.UUID]:
+    """Ids das fotos usadas no relatório com legenda IA ainda em rascunho (BL-38, DEC-37 DP-9).
+
+    Alerta, não bloqueio. Devolve ids (estáveis) e não índices: o contexto de cada tipo não
+    carrega o status da IA e a ordem das fotos varia entre pipelines. Ordenado por `storage_key`.
+    """
+    chaves = sorted(set(chaves))
+    if not chaves:
+        return []
+    consulta = select(Foto).where(Foto.storage_key.in_(chaves)).order_by(Foto.storage_key, Foto.id)
+    fotos = list((await db.execute(consulta)).scalars().all())
+    return [fotos[i].id for i in sinalizar_fotos_ia_em_rascunho(fotos)]
+
+
 # --- emissão ----------------------------------------------------------------------------
 
 
@@ -385,10 +401,13 @@ async def emitir_relatorio(
     tipo: str,
     storage: StorageClient,
     renderizador: RenderizadorProtocol | None = None,
+    *,
+    usuario_id: uuid.UUID | None = None,
 ) -> Relatorio:
     """Gera PDF e DOCX do `tipo` e registra uma nova versão de `Relatorio`.
 
-    Sem `renderizador`, usa o do emissor (`Emissor.criar_renderizador`).
+    Sem `renderizador`, usa o do emissor (`Emissor.criar_renderizador`). A emissão entra na trilha
+    de auditoria (GT181) no mesmo commit da nova versão, com `usuario_id` como autor.
     """
     emissor = obter_emissor(tipo)
     await _exigir_inspecao_do_tipo(db, inspecao_id, emissor.tipo)
@@ -401,7 +420,9 @@ async def emitir_relatorio(
     renderizador = renderizador or emissor.criar_renderizador()
     if emissor.anexar_do_storage is not None:
         await asyncio.to_thread(emissor.anexar_do_storage, contexto, storage)
-    fotos = await asyncio.to_thread(_baixar_fotos, storage, emissor.extrair_fotos(contexto))
+    chaves_fotos = emissor.extrair_fotos(contexto)
+    em_rascunho = await fotos_ia_em_rascunho(db, chaves_fotos)
+    fotos = await asyncio.to_thread(_baixar_fotos, storage, chaves_fotos)
     pdf = await asyncio.to_thread(renderizador.gerar_pdf, contexto, fotos)
     docx = await asyncio.to_thread(renderizador.gerar_docx, contexto, fotos)
 
@@ -435,15 +456,20 @@ async def emitir_relatorio(
             status=STATUS_EMITIDO,
             pdf_key=pdf_key,
             docx_key=docx_key,
+            pdf_sha256=hashlib.sha256(pdf).hexdigest(),
+            docx_sha256=hashlib.sha256(docx).hexdigest(),
             emitido_em=datetime.now(UTC),
         )
         db.add(relatorio)
+        auditoria_service.registrar(db, acao="emitir", objeto=relatorio, usuario_id=usuario_id)
         await db.commit()
     except Exception:
         await db.rollback()
         await asyncio.to_thread(_apagar_sem_falhar, storage, gravadas)
         raise
     await db.refresh(relatorio)
+    # Atributo transitório (não mapeado): a API o expõe em `RelatorioEmitidoRead`.
+    relatorio.fotos_ia_em_rascunho = em_rascunho
     return relatorio
 
 
@@ -452,9 +478,11 @@ async def emitir_rfo(
     inspecao_id: uuid.UUID,
     storage: StorageClient,
     renderizador: RenderizadorProtocol,
+    *,
+    usuario_id: uuid.UUID | None = None,
 ) -> Relatorio:
     """Compatibilidade (BL-13): `emitir_relatorio` com tipo `RFO`."""
-    return await emitir_relatorio(db, inspecao_id, TIPO_RFO, storage, renderizador)
+    return await emitir_relatorio(db, inspecao_id, TIPO_RFO, storage, renderizador, usuario_id=usuario_id)
 
 
 # --- consulta e download (equipe interna) -------------------------------------------------
@@ -467,7 +495,7 @@ async def listar_relatorios(db: AsyncSession, inspecao_id: uuid.UUID) -> list[Re
     result = await db.execute(
         select(Relatorio)
         .where(Relatorio.inspecao_id == inspecao_id)
-        .order_by(Relatorio.emitido_em.desc().nullslast(), Relatorio.tipo, Relatorio.versao.desc())
+        .order_by(Relatorio.emitido_em.desc().nullslast(), Relatorio.tipo, Relatorio.versao.desc(), Relatorio.id)
     )
     return list(result.scalars().all())
 

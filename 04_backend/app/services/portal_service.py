@@ -37,7 +37,7 @@ async def listar_edificacoes(db: AsyncSession, responsavel_id: uuid.UUID) -> lis
         .join(Contrato, Contrato.edificacao_id == Edificacao.id)
         .where(Contrato.contratante_id == responsavel_id)
         .distinct()
-        .order_by(Edificacao.nome)
+        .order_by(Edificacao.nome, Edificacao.id)
     )
     return list(result.scalars().all())
 
@@ -79,7 +79,7 @@ async def obter_acompanhamento(
         select(Contrato)
         .where(Contrato.contratante_id == responsavel_id, Contrato.edificacao_id == edificacao_id)
         .options(selectinload(Contrato.inspecao))
-        .order_by(Contrato.created_at.desc())
+        .order_by(Contrato.created_at.desc(), Contrato.id.desc())
     )
     contratos = list(result.scalars().all())
 
@@ -117,7 +117,7 @@ async def _carregar_visitas(
         select(Visita, func.coalesce(fotos_subq.c.total, 0))
         .outerjoin(fotos_subq, fotos_subq.c.visita_id == Visita.id)
         .where(Visita.inspecao_id.in_(inspecao_ids))
-        .order_by(Visita.seq_numero)
+        .order_by(Visita.seq_numero, Visita.id)
     )
 
     agrupado: dict[uuid.UUID, list[PortalVisitaResumo]] = {}
@@ -144,7 +144,7 @@ async def _carregar_ocorrencias(
         select(Ocorrencia)
         .where(Ocorrencia.inspecao_id.in_(inspecao_ids))
         .options(selectinload(Ocorrencia.sistema), selectinload(Ocorrencia.subsistema))
-        .order_by(Ocorrencia.seq_numero)
+        .order_by(Ocorrencia.seq_numero, Ocorrencia.id)
     )
 
     agrupado: dict[uuid.UUID, list[PortalOcorrenciaResumo]] = {}
@@ -191,6 +191,12 @@ def _montar_contrato_acompanhamento(
     )
 
 
+def _numero_versao(versao: str) -> int:
+    """'V02' -> 2 (comparação numérica, não lexicográfica)."""
+    digitos = "".join(c for c in versao if c.isdigit())
+    return int(digitos) if digitos else 0
+
+
 async def listar_relatorios(
     db: AsyncSession, responsavel_id: uuid.UUID
 ) -> list[PortalRelatorioRead]:
@@ -200,8 +206,14 @@ async def listar_relatorios(
         .join(Contrato, Inspecao.contrato_id == Contrato.id)
         .join(Edificacao, Contrato.edificacao_id == Edificacao.id)
         .where(Contrato.contratante_id == responsavel_id)
-        .order_by(Relatorio.emitido_em.desc().nullslast(), Relatorio.versao)
+        .order_by(Relatorio.emitido_em.desc().nullslast(), Relatorio.versao, Relatorio.id)
     )
+    linhas = result.all()
+    # Vigente = maior versão do mesmo (inspecao, tipo) entre os relatórios visíveis a este cliente.
+    maxima: dict[tuple[uuid.UUID, str], int] = {}
+    for relatorio, _, _ in linhas:
+        chave = (relatorio.inspecao_id, relatorio.tipo)
+        maxima[chave] = max(maxima.get(chave, -1), _numero_versao(relatorio.versao))
     return [
         PortalRelatorioRead(
             id=relatorio.id,
@@ -211,13 +223,17 @@ async def listar_relatorios(
             emitido_em=relatorio.emitido_em,
             tem_pdf=bool(relatorio.pdf_key),
             tem_docx=bool(relatorio.docx_key),
+            pdf_sha256=relatorio.pdf_sha256,
+            docx_sha256=relatorio.docx_sha256,
+            vigente=_numero_versao(relatorio.versao)
+            == maxima[(relatorio.inspecao_id, relatorio.tipo)],
             inspecao_id=relatorio.inspecao_id,
             contrato_id=contrato.id,
             contrato_numero=contrato.numero,
             edificacao_id=edificacao.id,
             edificacao_nome=edificacao.nome,
         )
-        for relatorio, contrato, edificacao in result.all()
+        for relatorio, contrato, edificacao in linhas
     ]
 
 

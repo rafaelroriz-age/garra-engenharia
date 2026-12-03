@@ -31,10 +31,23 @@ export interface Edificacao {
   nome: string;
   endereco: string;
   cep?: string | null;
+  /** DEC-50 P5 (T97): cidade, máx. 120 caracteres. */
+  cidade?: string | null;
+  /** DEC-50 P5 (T97): UF com 2 letras (normalizada para maiúsculas pelo backend). */
+  uf?: string | null;
   tipologia?: string | null;
   sistema_construtivo?: string | null;
   descricao_pavimentos?: string | null;
   area_total_m2?: number | null;
+  /** GT175: dados do local do serviço (todos opcionais). */
+  bairro?: string | null;
+  ano_construcao?: number | null;
+  numero_pavimentos?: number | null;
+  numero_unidades?: number | null;
+  area_terreno_m2?: number | null;
+  contato_local_nome?: string | null;
+  contato_local_telefone?: string | null;
+  orientacoes_acesso?: string | null;
   documentos_tecnicos?: Record<string, unknown> | null;
   created_at: string;
 }
@@ -63,10 +76,17 @@ export interface Responsavel {
   qualificacoes?: string[] | null;
   /** Chave no storage da imagem da assinatura (upload via `POST /fotos/upload`). */
   assinatura_storage_key?: string | null;
+  /** GT175: endereço do contratante (texto livre). */
+  endereco?: string | null;
+  /** GT175: representante legal do contratante (até 160 caracteres). */
+  representante_legal?: string | null;
 }
 
 /** Payload de `POST /responsaveis` (`ResponsavelCreate`). */
 export type ResponsavelInput = Omit<Responsavel, "id">;
+
+/** Payload parcial de `PUT /responsaveis/{id}` (`ResponsavelUpdate`): só os campos enviados mudam. */
+export type ResponsavelUpdateInput = Partial<ResponsavelInput>;
 
 // ---------------------------------------------------------------------------
 // Contrato (RF-02, RF-12, RN-06, RN-09, BL-09)
@@ -104,6 +124,8 @@ export interface Contrato {
   id: UUID;
   edificacao_id: UUID;
   fiscal_id: UUID;
+  /** Responsável do tipo contratante/síndico (opcional; 404 se não existir). */
+  contratante_id?: UUID | null;
   numero: string;
   tipo_servico: string;
   objeto?: string | null;
@@ -111,6 +133,10 @@ export interface Contrato {
   prazo_dias?: number | null;
   art_fiscalizacao?: string | null;
   observacoes_gerais?: string | null;
+  /** GT175: data ISO `AAAA-MM-DD`. */
+  data_assinatura?: string | null;
+  /** GT175: número JSON (R$), ≥ 0, até 2 casas decimais. */
+  valor_contrato?: number | null;
   status: string;
   created_at: string;
   /** Não retornado pela API — preenchido no cliente a partir da lista de edificações carregada. */
@@ -127,6 +153,11 @@ export interface ContratoDetail extends Contrato {
 export interface ContratoInput {
   edificacao_id: UUID;
   fiscal_id: UUID;
+  /** No PUT, ausente vira `null`: o formulário sempre envia. */
+  contratante_id?: UUID | null;
+  /** No PUT, ausente preserva e `null` zera (GT175). */
+  data_assinatura?: string | null;
+  valor_contrato?: number | null;
   numero: string;
   tipo_servico: string;
   objeto?: string | null;
@@ -258,6 +289,17 @@ export interface FotoUpdateInput {
   legenda?: string | null;
   ordem?: number | null;
   aprovar_legenda_ia?: boolean;
+  /** Só na aprovação: o que a tela mostrava; divergência = 409 `legenda-ia-desatualizada` (T144). */
+  versao_lida?: FotoVersaoLida;
+}
+
+/**
+ * Marcador de controle otimista da aprovação (T144): `legenda` e `legenda_ia_gerada_em` como foram
+ * lidos (sem converter a data). O backend compara com a foto atual; `null` e `""` em `legenda` se equivalem.
+ */
+export interface FotoVersaoLida {
+  legenda: string | null;
+  legenda_ia_gerada_em: string | null;
 }
 
 /** Resposta do upload bruto (`/fotos/upload` e `/fotos/upload-clipboard`), antes da vinculação. */
@@ -437,6 +479,8 @@ export interface PortalRelatorio {
   contrato_numero: string;
   edificacao_id: UUID;
   edificacao_nome?: string | null;
+  /** Versão mais alta do mesmo (inspecao_id, tipo) visível ao cliente (T109). */
+  vigente: boolean;
 }
 
 /** Resposta de `GET /portal/relatorios/{id}/download/{formato}` — URL pré-assinada. */
@@ -508,6 +552,8 @@ export interface RelatorioEmitido {
   tem_pdf: boolean;
   tem_docx: boolean;
   criado_em?: string | null;
+  /** Ids das fotos com legenda IA ainda em rascunho (BL-38); alerta, não bloqueio. Ausente em respostas antigas. */
+  fotos_ia_em_rascunho?: UUID[];
 }
 
 export type FormatoRelatorio = "pdf" | "docx";

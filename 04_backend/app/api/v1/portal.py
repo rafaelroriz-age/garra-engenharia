@@ -13,13 +13,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_cliente_responsavel, require_role
 from app.core.database import get_db
 from app.models import Edificacao
-from app.schemas import EdificacaoRead
 from app.schemas.dashboard import DashboardEdificacaoRead
 from app.schemas.portal import (
     PortalAcompanhamentoRead,
     PortalDownloadRead,
     PortalRelatorioRead,
 )
+from app.schemas.portal_edificacao import PortalEdificacaoRead
 from app.services import portal_service
 from app.services.storage import StorageClient, get_storage_client
 
@@ -30,7 +30,7 @@ router = APIRouter(
 )
 
 
-@router.get("/edificacoes", response_model=list[EdificacaoRead], summary="Lista edificações do contratante")
+@router.get("/edificacoes", response_model=list[PortalEdificacaoRead], summary="Lista edificações do contratante")
 async def listar_edificacoes_portal(
     responsavel=Depends(get_current_cliente_responsavel),
     db: AsyncSession = Depends(get_db),

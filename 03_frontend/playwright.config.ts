@@ -12,6 +12,11 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./e2e",
+  // Estes specs exigem build de produção, porta e servidor próprios e rodam só com o config
+  // dedicado (`npx playwright test -c playwright.{modo-leitura,offline,sw}.config.ts`). Contra o
+  // `next dev` da stack eles falhavam sempre (T114). O job `e2e` do CI ainda não tem passos para
+  // esses configs: proposta em 00_docs/backlog-auto/golive-ci-e2e-trivy.md.
+  testIgnore: [/modo-leitura-dec57\.spec\.ts$/, /offline-dec26\.spec\.ts$/, /sw-basepath\.spec\.ts$/],
   fullyParallel: false, // os testes de fluxo criam dados próprios, mas rodar em série evita sobrecarregar o Postgres de dev
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,

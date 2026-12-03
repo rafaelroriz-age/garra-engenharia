@@ -7,7 +7,9 @@
   503 (DP-6, B-04). Aqui ele é sobrescrito pelo `FakeLegendaIAClient`.
 
 Requer PostgreSQL e MinIO de `05_infra/docker-compose.yml`. Cada teste usa um nome de prompt
-único (o nome usado pelo serviço é trocado por `monkeypatch`) e remove o que criou.
+único (o nome usado pelo serviço é trocado por `monkeypatch`) e remove o que criou. O conteúdo do
+prompt também é único: ele entra na chave do cache local (`chamadas_ia`), e assim sobras de uma
+execução interrompida não respondem no lugar do cliente de IA do teste.
 """
 import hashlib
 import io
@@ -19,7 +21,7 @@ import pytest
 import pytest_asyncio
 from fastapi.testclient import TestClient
 from PIL import Image
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -28,6 +30,7 @@ from app.core.database import get_db
 from app.core.security import create_access_token, hash_password
 from app.main import app
 from app.models import (
+    ChamadaIA,
     Contrato,
     Edificacao,
     Foto,
@@ -90,6 +93,8 @@ async def usuarios():
         await session.commit()
     yield ids
     async with _Session() as session:
+        # Telemetria (BL-34) referencia o usuário sem cascade: apaga antes do usuário.
+        await session.execute(delete(ChamadaIA).where(ChamadaIA.usuario_id.in_(ids.values())))
         await session.execute(delete(Usuario).where(Usuario.id.in_(ids.values())))
         await session.commit()
 
@@ -101,6 +106,8 @@ async def nome_prompt(monkeypatch):
     monkeypatch.setattr(foto_service, "PROMPT_LEGENDA_IA_NOME", nome)
     yield nome
     async with _Session() as session:
+        ids_prompt = select(PromptIA.id).where(PromptIA.nome == nome)
+        await session.execute(delete(ChamadaIA).where(ChamadaIA.prompt_ia_id.in_(ids_prompt)))
         await session.execute(delete(PromptIA).where(PromptIA.nome == nome))
         await session.commit()
 
@@ -108,7 +115,7 @@ async def nome_prompt(monkeypatch):
 @pytest_asyncio.fixture
 async def prompt_ativo(nome_prompt):
     async with _Session() as session:
-        prompt = await prompt_ia_service.criar_versao(session, nome=nome_prompt, conteudo=PROMPT_CONTEUDO)
+        prompt = await prompt_ia_service.criar_versao(session, nome=nome_prompt, conteudo=f"{PROMPT_CONTEUDO} [{nome_prompt}]")
         prompt = await prompt_ia_service.ativar(session, prompt.id)
         return prompt
 
@@ -209,7 +216,7 @@ def test_gerar_escreve_apenas_campos_de_sugestao(usuarios, prompt_ativo, fake_ia
     assert corpo["alertas_ia"] == []
     assert corpo["pendencias_ia"] == []
     assert corpo["prompt_ia_id"] == str(prompt_ativo.id)
-    assert corpo["prompt_conteudo_hash"] == hashlib.sha256(PROMPT_CONTEUDO.encode()).hexdigest()
+    assert corpo["prompt_conteudo_hash"] == hashlib.sha256(prompt_ativo.conteudo.encode()).hexdigest()
     assert datetime.fromisoformat(corpo["legenda_ia_gerada_em"]) >= antes - timedelta(seconds=5)
     assert corpo["aprovado_por_id"] is None and corpo["aprovado_em"] is None
     assert fake_ia.chamadas == 1

@@ -19,6 +19,7 @@ from app.api.v1.contratos import router as contratos_router
 from app.api.v1.dados_mestre import router as dados_mestre_router
 from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.edificacoes import router as edificacoes_router
+from app.api.v1.exportacao import router as exportacao_router
 from app.api.v1.fotos import router as fotos_router
 from app.api.v1.ia_uso import router as ia_uso_router
 from app.api.v1.inspecoes import router as inspecoes_router
@@ -26,7 +27,9 @@ from app.api.v1.ocorrencias import router as ocorrencias_router
 from app.api.v1.portal import router as portal_router
 from app.api.v1.relatorios import router as relatorios_router
 from app.api.v1.responsaveis import router as responsaveis_router
+from app.api.v1.tokens import router as tokens_router
 from app.api.v1.visitas import router as visitas_router
+from app.core.bootstrap import semear_no_boot, verificar_storage_local
 from app.core.config import get_settings
 from app.core.database import engine
 from app.core.exception_handlers import register_exception_handlers
@@ -36,6 +39,8 @@ from app.core.middleware import (
     SecurityHeadersMiddleware,
 )
 from app.core.migrations import aplicar_migrations
+from mcp_garra.montagem import ciclo_de_vida as mcp_ciclo_de_vida
+from mcp_garra.montagem import instalar as instalar_mcp
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -50,7 +55,14 @@ async def lifespan(_app: FastAPI):
         logger.info("Aplicando migrations Alembic (RUN_MIGRATIONS_ON_STARTUP=true)...")
         await asyncio.to_thread(aplicar_migrations)
         logger.info("Migrations aplicadas com sucesso.")
-    yield
+    if settings.seed_on_startup:
+        logger.info("Rodando seeds idempotentes (SEED_ON_STARTUP=true)...")
+        await semear_no_boot(settings)
+    if settings.storage_provedor == "local":
+        estado = await asyncio.to_thread(verificar_storage_local, settings)
+        logger.info("Storage local em %s: %s", settings.storage_local_dir, estado)
+    async with mcp_ciclo_de_vida():
+        yield
 
 # Documentação interativa só em desenvolvimento (OWASP A05, arquitetura.md Seção 10.1).
 _docs_habilitados = settings.is_development
@@ -93,6 +105,9 @@ app.include_router(portal_router)
 app.include_router(relatorios_router)
 app.include_router(conteudos_router)
 app.include_router(ia_uso_router)
+app.include_router(tokens_router)
+app.include_router(exportacao_router)
+instalar_mcp(app)  # MCP do Garra em POST /mcp (token de acesso pessoal)
 
 
 @app.get("/health", tags=["health"], summary="Healthcheck da API e do PostgreSQL")
@@ -110,9 +125,13 @@ async def health() -> dict:
         logger.exception("Healthcheck: falha ao conectar ao PostgreSQL")
         database_status = "unavailable"
 
+    storage_status = await asyncio.to_thread(verificar_storage_local, settings)
+    saudavel = database_status == "ok" and storage_status != "unavailable"
+
     return {
-        "status": "ok" if database_status == "ok" else "degraded",
+        "status": "ok" if saudavel else "degraded",
         "app": settings.app_name,
         "environment": settings.environment,
         "database": database_status,
+        "storage": storage_status,
     }

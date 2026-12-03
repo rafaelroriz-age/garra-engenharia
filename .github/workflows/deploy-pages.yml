@@ -1,25 +1,30 @@
 # Deploy do frontend (03_frontend) no GitHub Pages — DEC-55.
-# Substitui o serviço `garra-frontend` do Render: o Next.js é exportado como
-# site estático (`output: "export"` em next.config.mjs) e publicado em
-# https://rafaelroriz-age.github.io/garra-engenharia/. O backend roda no PC do
-# dono atrás de um túnel com URL aleatória (DEC-57): o front descobre a URL lendo
-# `api.json` da branch `snapshot` (NEXT_PUBLIC_API_DISCOVERY_URL, T83) e, com o PC
-# desligado, abre em modo leitura com `snapshot.enc` da mesma branch.
+# O Next.js é exportado como site estático (`output: "export"` em next.config.mjs)
+# e publicado em https://rafaelroriz-age.github.io/garra-engenharia/. A URL da API
+# é fixa, embutida no build (DEC-55 P2 e DEC-57 P3; a parte do Render é DEC-60,
+# ainda proposta): variável de repositório API_URL_PROD ou, sem ela, o backend do Render.
 # Repositório público desde 2026-11-17: Pages grátis no próprio repositório.
 #
-# Só dispara em push na `main`: o force-push do agente do PC na branch órfã
-# `snapshot` (api.json/snapshot.enc a cada heartbeat) nunca aciona este workflow.
+# A publicação automática espera o CI (ci.yml, workflow `CI`) passar (R-28):
+# dispara quando o CI termina na `main` e só constrói se ele teve sucesso e veio de
+# um push (CI de pull request não publica). O checkout é do commit do run do CI.
+# `workflow_run` não aceita filtro `paths`: todo CI verde de push na `main`
+# republica o front, mesmo sem mudança em 03_frontend. Assim, a mudança de um push
+# com CI vermelho sai no próximo CI verde.
+# Sem CI verde (falha, cancelamento ou `[skip ci]`), não há publicação automática.
+#
+# `workflow_dispatch` (Run workflow) é a saída manual explícita: NÃO confere o CI e
+# publica o commit do ref escolhido.
 #
 # Pré-requisito (uma vez, ação humana): Settings → Pages → Build and deployment
 # → Source = "GitHub Actions".
 name: Deploy frontend (GitHub Pages)
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-    paths:
-      - "03_frontend/**"
-      - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -35,16 +40,27 @@ concurrency:
 jobs:
   build:
     name: Build estático do Next.js
+    # `deploy` depende deste job: se ele for pulado, nada é publicado.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: 03_frontend
     env:
       # Embutidas no bundle em build time (variáveis NEXT_PUBLIC_*).
-      NEXT_PUBLIC_API_DISCOVERY_URL: https://raw.githubusercontent.com/rafaelroriz-age/garra-engenharia/snapshot/api.json
+      # API fixa (DEC-57 P3; fallback do Render previsto na DEC-60, proposta; ler
+      # "DEC-59" de versões antigas como DEC-60). Defina a variável de repositório
+      # API_URL_PROD (Settings > Variables), ex.: https://garra-backend.onrender.com/api/v1
+      NEXT_PUBLIC_API_URL: ${{ vars.API_URL_PROD || 'https://garra-backend.onrender.com/api/v1' }}
       NEXT_PUBLIC_BASE_PATH: /garra-engenharia
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Commit do run do CI; no disparo manual, o do ref escolhido.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: actions/setup-node@v4
         with:

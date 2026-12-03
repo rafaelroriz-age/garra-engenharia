@@ -5,9 +5,10 @@ Ver `00_docs/arquitetura.md` Seção 3 (Diagrama ER) e RN-06, RN-09
 """
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, Numeric, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -44,6 +45,9 @@ class Contrato(Base):
     art_fiscalizacao: Mapped[str] = mapped_column(String, nullable=True)
     observacoes_gerais: Mapped[str] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String, nullable=False)
+    # GT175: data de assinatura e valor do contrato (opcionais).
+    data_assinatura: Mapped[date | None] = mapped_column(Date, nullable=True)
+    valor_contrato: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     edificacao: Mapped["Edificacao"] = relationship(back_populates="contratos")

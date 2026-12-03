@@ -29,6 +29,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   edificacoes: "Edificações",
   contratos: "Contratos",
   responsaveis: "Responsáveis",
+  mcp: "Conexão MCP",
   inspecoes: "Inspeções",
   visitas: "Visitas",
   ocorrencias: "Ocorrências",
