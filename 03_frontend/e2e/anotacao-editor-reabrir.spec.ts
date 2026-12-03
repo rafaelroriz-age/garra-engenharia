@@ -151,3 +151,161 @@ test("editor de marcação aberto duas vezes seguidas grava o desenho de cada ab
     );
   }
 });
+
+type ContagemDeMarcas = { linha: number; linhaY0: number; linhaY1: number; marcaTexto: number };
+
+/**
+ * Conta, no n-ésimo arquivo enviado (`indice`) ou na tela do editor (`indice` nulo: a camada
+ * `lower-canvas` do Fabric), os pixels da linha vermelha opaca (faixa y 20–60) e do marca-texto
+ * vermelho translúcido (faixa y 125–175, alfa ~0,4). Coordenadas em px da imagem (320x240).
+ */
+async function contarMarcas(page: Page, indice: number | null): Promise<ContagemDeMarcas | null> {
+  return page.evaluate(async (i: number | null) => {
+    let dados: ImageData;
+    let escala = 1;
+    if (i === null) {
+      const tela = document.querySelector<HTMLCanvasElement>('[role="dialog"] canvas.lower-canvas');
+      const ctx = tela?.getContext("2d");
+      if (!tela || !ctx) return null;
+      escala = tela.width / (parseFloat(tela.style.width) || tela.width);
+      dados = ctx.getImageData(0, 0, tela.width, tela.height);
+    } else {
+      const arquivo = (window as JanelaComUploads).__uploadsE2E?.[i];
+      if (!arquivo) return null;
+      const bitmap = await createImageBitmap(arquivo);
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("sem contexto 2d");
+      ctx.drawImage(bitmap, 0, 0);
+      dados = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+    }
+    const { data, width } = dados;
+    const resultado = { linha: 0, linhaY0: Infinity, linhaY1: -Infinity, marcaTexto: 0 };
+    for (let p = 0; p < data.length; p += 4) {
+      const x = ((p / 4) % width) / escala;
+      const y = Math.floor(p / 4 / width) / escala;
+      const [r, g, b, a] = [data[p], data[p + 1], data[p + 2], data[p + 3]];
+      const vermelho = r > 180 && g < 130 && b < 130;
+      if (y >= 20 && y <= 60 && x >= 20 && x <= 300 && vermelho && a > 200) {
+        resultado.linha += 1;
+        resultado.linhaY0 = Math.min(resultado.linhaY0, y);
+        resultado.linhaY1 = Math.max(resultado.linhaY1, y);
+      }
+      if (y >= 125 && y <= 175 && vermelho && a >= 60 && a <= 160) {
+        resultado.marcaTexto += 1;
+      }
+    }
+    return resultado;
+  }, indice);
+}
+
+/**
+ * GT188 (AGENTS_CLIENTE §9.1): abre o editor, marca com linha reta (Shift trava em 0°) e
+ * marca-texto pelos atalhos L e H, desfaz as duas marcações (Ctrl+Z), refaz (Ctrl+Y e
+ * Ctrl+Shift+Z) e salva com Enter. O arquivo enviado tem a linha opaca e o marca-texto
+ * translúcido (~40%), achatados na imagem (DEC-19).
+ */
+test("editor de marcação: linha e marca-texto com desfazer, refazer e salvar pelo teclado", async ({ page, request }) => {
+  const errosDaPagina: string[] = [];
+  page.on("pageerror", (erro) => errosDaPagina.push(erro.message));
+  await page.addInitScript(capturarUploads);
+
+  const { auth } = await prepararInspecao(page, request, "RFO");
+
+  await page.getByRole("button", { name: "Nova visita" }).click();
+  const dialogVisita = page.getByRole("dialog");
+  await dialogVisita.getByLabel("Data da visita").fill("2026-03-13");
+  await dialogVisita.getByLabel("Serviços executados").fill("Visita das ferramentas do editor E2E");
+  await dialogVisita.getByRole("button", { name: "Registrar visita" }).click();
+  await expect(dialogVisita).toBeHidden();
+  await expect(page.getByText(/Visita #1/)).toBeVisible();
+
+  const secaoFotos = page.locator("section", { has: page.getByRole("heading", { name: "Fotos da visita" }) });
+  const dialogEditor = page.getByRole("dialog").filter({ hasText: "Editar e marcar foto" });
+  const fotoIds: string[] = [];
+  const naTela = () => contarMarcas(page, null);
+
+  try {
+    await secaoFotos.getByRole("button", { name: "Enviar arquivo" }).click();
+    await secaoFotos.locator('input[type="file"]').setInputFiles({
+      name: "editor-ferramentas.png",
+      mimeType: "image/png",
+      buffer: pngBuffer(),
+    });
+    await expect(dialogEditor).toBeVisible();
+    await expect(dialogEditor.getByText("Preparando editor...")).toBeHidden({ timeout: 15_000 });
+    const superficie = dialogEditor.locator("canvas.upper-canvas");
+    await expect(superficie).toBeVisible();
+    const caixa = await superficie.boundingBox();
+    if (!caixa) throw new Error("camada de desenho sem dimensões");
+
+    // Barra única com dica e atalho em cada ferramenta.
+    const barra = dialogEditor.getByRole("toolbar", { name: "Ferramentas de marcação" });
+    for (const nome of ["Recorte (C)", "Caneta (P)", "Linha reta (L)", "Seta (A)", "Retângulo (R)", "Marca-texto (H)", "Texto (T)"]) {
+      await expect(barra.getByRole("button", { name: nome, exact: true })).toBeVisible();
+    }
+    await expect(barra.getByRole("button", { name: "Cor branco (6)" })).toBeVisible();
+
+    // Linha reta (L) arrastada levemente inclinada, com Shift: trava na horizontal (0°).
+    await page.keyboard.press("l");
+    await expect(barra.getByRole("button", { name: "Linha reta (L)" })).toHaveAttribute("aria-pressed", "true");
+    await page.mouse.move(caixa.x + 40, caixa.y + 40);
+    await page.keyboard.down("Shift");
+    await page.mouse.down();
+    await page.mouse.move(caixa.x + 160, caixa.y + 43, { steps: 5 });
+    await page.mouse.move(caixa.x + 280, caixa.y + 46, { steps: 5 });
+    await page.mouse.up();
+    await page.keyboard.up("Shift");
+
+    // Marca-texto (H): traço largo e translúcido.
+    await page.keyboard.press("h");
+    await expect(barra.getByRole("button", { name: "Marca-texto (H)" })).toHaveAttribute("aria-pressed", "true");
+    await page.mouse.move(caixa.x + 40, caixa.y + 150);
+    await page.mouse.down();
+    await page.mouse.move(caixa.x + 160, caixa.y + 150, { steps: 10 });
+    await page.mouse.move(caixa.x + 280, caixa.y + 150, { steps: 10 });
+    await page.mouse.up();
+
+    await expect.poll(async () => (await naTela())?.marcaTexto ?? 0, { message: "marca-texto na tela" }).toBeGreaterThanOrEqual(1500);
+    expect((await naTela())?.linha, "linha na tela").toBeGreaterThanOrEqual(200);
+
+    // Desfazer (Ctrl+Z) duas vezes: some o marca-texto e depois a linha.
+    await page.keyboard.press("Control+z");
+    await expect.poll(async () => (await naTela())?.marcaTexto).toBeLessThan(50);
+    expect((await naTela())?.linha).toBeGreaterThanOrEqual(200);
+    await page.keyboard.press("Control+z");
+    await expect.poll(async () => (await naTela())?.linha).toBe(0);
+
+    // Refazer: Ctrl+Y traz a linha, Ctrl+Shift+Z traz o marca-texto.
+    await page.keyboard.press("Control+y");
+    await expect.poll(async () => (await naTela())?.linha ?? 0).toBeGreaterThanOrEqual(200);
+    await page.keyboard.press("Control+Shift+Z");
+    await expect.poll(async () => (await naTela())?.marcaTexto ?? 0).toBeGreaterThanOrEqual(1500);
+
+    // Enter salva (a imagem achatada vai para POST /fotos/upload).
+    const vinculo = page.waitForResponse(
+      (r: Response) =>
+        /\/visitas\/[0-9a-f-]+\/fotos$/.test(new URL(r.url()).pathname) && r.request().method() === "POST"
+    );
+    await page.keyboard.press("Enter");
+    const resposta = await vinculo;
+    expect(resposta.status(), await resposta.text()).toBe(201);
+    fotoIds.push(((await resposta.json()) as { id: string }).id);
+    await expect(dialogEditor).toBeHidden();
+
+    const salvo = await contarMarcas(page, 0);
+    expect(salvo, "nenhum arquivo enviado em /fotos/upload").not.toBeNull();
+    expect(salvo?.linha, "linha no arquivo salvo").toBeGreaterThanOrEqual(200);
+    // Shift travou a linha em 0°: sem a trava ela desceria até y = 46.
+    expect(salvo?.linhaY0 ?? 0).toBeGreaterThanOrEqual(36);
+    expect(salvo?.linhaY1 ?? 99).toBeLessThanOrEqual(44);
+    expect(salvo?.marcaTexto, "marca-texto translúcido no arquivo salvo").toBeGreaterThanOrEqual(1500);
+    expect(errosDaPagina, "erros não tratados na página").toEqual([]);
+  } finally {
+    await apagarRecursos(
+      request,
+      auth.token,
+      fotoIds.map((id) => `/fotos/${id}`)
+    );
+  }
+});
