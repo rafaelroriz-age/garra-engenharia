@@ -988,6 +988,8 @@
         "status",
         "pdf_key",
         "docx_key",
+        "pdf_sha256",
+        "docx_sha256",
         "emitido_em",
         "arquivo_pdf",
         "arquivo_docx"
@@ -1021,6 +1023,22 @@
             "string",
             "null"
           ]
+        },
+        "pdf_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 (hex) do arquivo PDF emitido; confere com o binário no ZIP."
+        },
+        "docx_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 (hex) do arquivo DOCX emitido; confere com o binário no ZIP."
         },
         "emitido_em": {
           "type": [

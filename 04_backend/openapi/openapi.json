@@ -5706,6 +5706,31 @@
         ]
       }
     },
+    "/api/v1/exportacao": {
+      "get": {
+        "operationId": "exportar_api_v1_exportacao_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "ZIP com dados/*.json, arquivos/, esquema JSON e LEIAME.txt."
+          },
+          "403": {
+            "description": "Só o perfil auditor exporta."
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Exportação integral dos dados em ZIP (JSON + arquivos)",
+        "tags": [
+          "exportacao"
+        ]
+      }
+    },
     "/api/v1/fotos/upload": {
       "delete": {
         "description": "Descarta um upload ainda não vinculado (ex.: o editor de anotação gerou nova versão).\n\nDeclarada antes de `/fotos/{foto_id}` para não ser interpretada como UUID.",
