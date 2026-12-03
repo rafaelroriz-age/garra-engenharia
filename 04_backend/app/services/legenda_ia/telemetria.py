@@ -46,9 +46,18 @@ def tem_resposta():
     return func.coalesce(func.jsonb_typeof(ChamadaIA.resposta), "null") != "null"
 
 
-def chave_cache(prompt_hash: str, modelo: str, contexto: ContextoLegenda, extra: str = "") -> str:
-    """sha256 do JSON canônico de (prompt, modelo, contexto). `extra` separa variantes (ex.: modo/imagem)."""
-    corpo = {"prompt": prompt_hash, "modelo": modelo, "contexto": json.loads(contexto.canonico()), "extra": extra}
+def chave_cache(
+    prompt_hash: str, modelo: str, contexto: ContextoLegenda, extra: str = "", formato: str = FORMATO_EXEMPLOS
+) -> str:
+    """sha256 do JSON canônico de (prompt, modelo, contexto, formato). `extra` separa variantes (ex.: modo/imagem);
+    `formato` é a versão da instrução/few-shots (`FORMATO_EXEMPLOS`): mudá-la invalida as entradas antigas."""
+    corpo = {
+        "prompt": prompt_hash,
+        "modelo": modelo,
+        "contexto": json.loads(contexto.canonico()),
+        "extra": extra,
+        "formato": formato,
+    }
     canonico = json.dumps(corpo, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(canonico.encode("utf-8")).hexdigest()
 
