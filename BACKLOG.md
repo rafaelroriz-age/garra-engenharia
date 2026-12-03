@@ -3780,3 +3780,85 @@ Validação: em 03_frontend, `npm run lint` e depois `npm run build`, um de cada
 
 Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Doc. Não edite 00_docs/projeto/ nem o BACKLOG.md. Commit: `feat(frontend): ferramentas e atalhos do editor de anotação (GT188)` com rodapé `Refs GT188`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
 ```
+
+### T176 · Fixar teto de versão do WeasyPrint após a passada com libharfbuzz-subset0
+- **Status:** todo
+- **Origem:** T173
+- **Papel:** devops
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** baixa
+- **Toca:** 04_backend/requirements.txt, 00_docs/backlog-auto/weasyprint-teto-versao.md
+- **Doc:** 00_docs/backlog-auto/weasyprint-teto-versao.md
+- **Pronto:** O Doc registra a versão do WeasyPrint instalada na imagem de desenvolvimento e na do Render, o resultado por arquivo dos testes de WeasyPrint em container com a versão escolhida e a decisão tomada. Se tudo passou, requirements.txt traz `weasyprint>=69.0,<N` (N = próxima major acima da versão testada), sem outra linha alterada. Se algo falhou ou o container não rodou, requirements.txt fica intacto e o Doc explica. `ruff check .` em 04_backend sem erros.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: devops (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: 04_backend/requirements.txt tem `weasyprint>=69.0` sem teto (R-35). A T173 (00_docs/backlog-auto/weasyprint-harfbuzz-subset.md) instalou libharfbuzz-subset0 nas imagens e deixou aberta a decisão sobre um teto de versão. O status 0.19(b) em 00_docs/projeto/status.md registra isso. Uma major nova do WeasyPrint pode mudar a paginação do PDF dos relatórios, e a conferência visual (HT-09) é humana.
+
+Passo a passo:
+1. Leia a seção de resultados da T173 e da T170 (00_docs/backlog-auto/suite-weasyprint-container.md) para repetir o mesmo método: um arquivo de teste por `docker run --rm`, worktree montado somente leitura, PostgreSQL descartável em tmpfs, banco garra_engenharia_test após `alembic upgrade head`, LEGENDA_IA_PROVEDOR=fake, ENVIRONMENT=test, sem DEEPSEEK_API_KEY e sem exportar o .env inteiro. Docker fica em C:/Program Files/Docker/Docker/resources/bin. Use as imagens já existentes (a tag da T173); não reconstrua nem apague imagens, e nunca rode prune.
+2. Descubra a versão exata do WeasyPrint instalada hoje na imagem de desenvolvimento (`pip show weasyprint`) e, se houver imagem do Render construída, na dela.
+3. Se a versão instalada for a major mais recente já testada (os 10 arquivos de WeasyPrint passaram na T170/T173), troque a linha por `weasyprint>=69.0,<N`, com N igual à major seguinte. Se a versão instalada estiver acima do que foi testado, ou algum arquivo falhar, não mexa em requirements.txt e registre.
+4. Rode `ruff check .` em 04_backend. Não toque em 01_output-context/ e não altere o MinIO do CI nem das imagens (00_docs/backlog-auto/habilitar-minio.md é ação humana).
+
+O PC já ficou sem memória: um container ou pytest por vez, e derrube só os containers que você criou.
+
+Siga a "Regra de pronto" do BACKLOG.md: registre commit, comandos, versões e saída em 00_docs/backlog-auto/weasyprint-teto-versao.md; se decidir algo, registre como proposta no Doc. Não edite 00_docs/projeto/ nem o BACKLOG.md; não commite .env nem chaves. Commit: `build(backend): fixa teto de versão do weasyprint (R-35)` com rodapé `Refs R-35`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### T177 · Desempate por id em _chave_ordem do LTIP/RFIP e passada dos testes restantes da T172
+- **Status:** todo
+- **Origem:** T172
+- **Papel:** backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/app/services/report_generator/ltip_pipeline.py, 04_backend/tests/test_chave_ordem_desempate.py, 00_docs/backlog-auto/chave-ordem-desempate.md
+- **Doc:** 00_docs/backlog-auto/chave-ordem-desempate.md
+- **Pronto:** `_chave_ordem` (usada por ltip_pipeline e rfip_pipeline) termina em critério determinístico para ocorrências com mesmo subsistema e mesmo seq_numero; teste novo com empates falha antes da correção (saída registrada) e passa depois, independente da ordem de entrada; os 13 arquivos de teste que a T172 não rodou passam ou têm a falha registrada com causa; `ruff check .` verde ou o Doc diz o que não rodou.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: backend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: a T172 (00_docs/backlog-auto/ordenacao-desempate-listas.md, DEC-75 proposta) acrescentou `id` como desempate a 17 consultas, mas deixou pendente a ordenação em memória de 04_backend/app/services/report_generator/ltip_pipeline.py: `_chave_ordem` (linha ~163) ordena por (subsistema_ordem, subsistema, seq_numero or 0). Duas ocorrências com o mesmo subsistema e o mesmo seq_numero (ou ambas sem seq_numero) empatam e a ordem final depende da ordem de entrada. rfip_pipeline.py importa a mesma função e a usa em `sistema["ocorrencias"].sort(key=_chave_ordem)`, então basta corrigir em ltip_pipeline.py; confirme com grep se há outras ordenações em memória em app/services/report_generator/ (rfo, vistorias) que tenham o mesmo defeito e, se houver, registre no Doc em vez de editar arquivos fora do campo Toca (a menos que seja a mesma função).
+
+Passos:
+1. Leia o Doc da T172 (seção de pendências e a lista dos arquivos de teste que não rodaram) e os dicts de ocorrência montados por ltip_pipeline.py para ver que campo único existe (por exemplo `id`, ou outro identificador estável). Se o dict não carrega identificador, acrescente o desempate mais estável disponível (por exemplo descrição e localização) e registre a limitação; não mude o contrato do contexto de template nem o layout.json.
+2. Escreva 04_backend/tests/test_chave_ordem_desempate.py (teste puro, sem banco): ocorrências com mesmo subsistema e mesmo seq_numero em várias permutações de entrada devem produzir sempre a mesma ordem. Rode-o antes da correção e registre a saída (deve falhar).
+3. Corrija `_chave_ordem` acrescentando o desempate como último elemento da tupla, sem alterar a ordem entre ocorrências já distintas (RN-11). Rode o teste de novo.
+4. Rode, um arquivo por vez, os testes de LTIP/RFIP/relatórios que usam o pipeline e os 13 arquivos que a T172 deixou por rodar (liste-os no Doc), em banco garra_engenharia_test após `alembic upgrade head`; depois `ruff check .` em 04_backend. Ambiente: PostgreSQL de 05_infra/docker-compose.yml (localhost:5433; Docker em C:/Program Files/Docker/Docker/resources/bin), LEGENDA_IA_PROVEDOR=fake, sem exportar o .env inteiro, venv 04_backend/.venv do checkout principal se o worktree não tiver. Se o banco não estiver no ar, registre que não rodou. Testes que precisam de WeasyPrint rodam só em container (não rodam no Windows); se for o caso, siga o método da T170 ou registre que ficaram de fora.
+
+O PC já ficou sem memória: um pytest por vez; o `timeout` do MSYS não encerra o pytest (use pytest-timeout ou Stop-Process). Pare só os containers que você criou; nunca rode prune.
+
+Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e saídas em 00_docs/backlog-auto/chave-ordem-desempate.md; decisões novas só como proposta no Doc. Não edite 00_docs/projeto/ nem o BACKLOG.md; não commite .env nem chaves. Commit: `fix(backend): desempate em _chave_ordem do LTIP e RFIP (R-34)` com rodapé `Refs R-34`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
+
+### T178 · Concluir a rodada completa da suíte do backend (arquivos que a T169 não rodou)
+- **Status:** todo
+- **Origem:** status-0.17(gg)
+- **Papel:** backend
+- **Depende:** T176, T177
+- **Ambiente:** docker
+- **Dificuldade:** alta
+- **Toca:** 00_docs/backlog-auto/suite-completa-restante-lote-u.md
+- **Doc:** 00_docs/backlog-auto/suite-completa-restante-lote-u.md
+- **Pronto:** O Doc lista, por arquivo, o resultado (passed/failed/skipped/xfailed) dos 25 arquivos que a T169 não rodou, mais a repetição isolada de `test_ltip_docx_fotos.py::test_desempenho_com_239_fotos_sinteticas` com a memória livre registrada; o commit sobre o qual rodou; falhas com causa provável e sem correção de código; `ruff check .` registrado; o que não rodou aparece com o motivo. Nenhum arquivo de código é alterado.
+- **Prompt:**
+```text
+Antes de tudo rode `git merge --ff-only main` (ou `git merge main` se o ff falhar). Papel: backend (siga o .agent.md correspondente em .github/agents/).
+
+Contexto: o item (gg) do status 0.17/0.18 em 00_docs/projeto/status.md segue aberto: a T169 (00_docs/backlog-auto/suite-completa-host-lote-r.md) rodou 62 de 87 arquivos no host (705 passed, 0 failed, 8 skipped) e o Claude Code encerrou o runner por memória crítica; 25 arquivos não rodaram e a repetição isolada do teste de 239 fotos (limite 30 s; na suíte levou 12,16 s) também não. A T170 (suite-weasyprint-container.md) já rodou os 10 arquivos de WeasyPrint em container. O runner versionado está em 04_backend (veja a T164, 00_docs/backlog-auto/runner-suite.md, e a T167 para espera de memória e retomada). Esta tarefa só mede; não corrige código.
+
+Passos:
+1. Leia o Doc da T169 e identifique os 25 arquivos que não rodaram (compare com `ls 04_backend/tests/test_*.py`; arquivos criados depois da T169, como test_chave_ordem_desempate.py e os testes de PDF do RFO, também entram). Registre o commit atual (`git rev-parse --short HEAD`).
+2. Prefira rodar em container, um arquivo por `docker run --rm`, seguindo o método da T170/T173: worktree montado somente leitura, PostgreSQL descartável em tmpfs, banco garra_engenharia_test após `alembic upgrade head`, bucket próprio no MinIO local (não toque em relatorios-prediais), LEGENDA_IA_PROVEDOR=fake, ENVIRONMENT=test, sem DEEPSEEK_API_KEY e sem exportar o .env inteiro. Docker em C:/Program Files/Docker/Docker/resources/bin; use imagens existentes, nunca prune nem apague imagens/volumes. Se preferir o host, use o runner da T164/T167 com limite por arquivo e espera de memória. Antes de cada arquivo, confira a memória livre; se estiver abaixo de ~1000 MB, pare, registre onde parou e conclua o Doc com o que já foi medido.
+3. Repita isolado `test_ltip_docx_fotos.py` com o teste de 239 fotos, registrando a memória livre no momento.
+4. Falhas: registre arquivo, teste, mensagem e causa provável; confira se a falha também ocorre isoladamente. Não altere código nem testes; proponha tarefas no Doc. Rode `ruff check .` ao final e registre.
+5. Termine confirmando que não ficou container, banco descartável nem bucket criado por você de pé e que `garra_engenharia_test` não ficou com resíduo (compare com o que a T154, assinatura-teste-residuo.md, descreve).
+
+O PC já ficou sem memória: um pytest ou container por vez; o `timeout` do MSYS não encerra o pytest (use pytest-timeout ou Stop-Process). MinIO no CI e nas imagens é ação humana (00_docs/backlog-auto/habilitar-minio.md): não altere.
+
+Siga a "Regra de pronto" do BACKLOG.md: registre commit, comandos e saídas em 00_docs/backlog-auto/suite-completa-restante-lote-u.md. Não edite 00_docs/projeto/ nem o BACKLOG.md; não commite .env nem chaves. Commit só do Doc: `docs(backlog-auto): rodada restante da suíte do backend (R-26)` com rodapé `Refs R-26`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
+```
