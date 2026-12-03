@@ -4041,7 +4041,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: a DEC-67 (00_docs/projeto/deci
 ```
 
 ### T190 · Teste estático dos gatilhos dos workflows de CI, sync e Pages (DEC-61/DEC-72)
-- **Status:** todo
+- **Status:** doing
 - **Origem:** DEC-61
 - **Papel:** Engenheiro DevOps
 - **Depende:** —
@@ -4056,7 +4056,7 @@ Siga a "Regra de pronto" do BACKLOG.md (leia-a primeiro). Contexto: a DEC-61 (00
 ```
 
 ### T191 · Teste estático dos Dockerfiles do backend (harfbuzz, usuário não-root, sem segredos)
-- **Status:** todo
+- **Status:** doing
 - **Origem:** DEC-60
 - **Papel:** Engenheiro DevOps
 - **Depende:** —
@@ -4071,7 +4071,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: a T173 (R-35, WeasyPrint) fez 
 ```
 
 ### T192 · Teste de consistência entre Settings, .env.example, compose e render.yaml (padrões seguros, DEC-63)
-- **Status:** todo
+- **Status:** doing
 - **Origem:** DEC-63
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -4086,7 +4086,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: a DEC-63 (00_docs/projeto/deci
 ```
 
 ### T193 · Caracterizar os caminhos de remoção de foto com legenda IA aprovada (DEC-69)
-- **Status:** todo
+- **Status:** doing
 - **Origem:** DEC-69
 - **Papel:** Engenheiro Backend
 - **Depende:** —
