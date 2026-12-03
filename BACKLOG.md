@@ -3907,3 +3907,26 @@ Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Contexto: o statu
 ```text
 Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Contexto: o status.md (item 0.19(b)) diz que a T173 instalou `libharfbuzz-subset0` nas imagens do backend (R-35 mitigado) e deixou em aberto a decisão sobre um teto de versão do WeasyPrint. O teste que gera o PDF real do RFO veio da T174 (00_docs/backlog-auto/rfo-pdf-real-container.md: 3 passed, 1 xfailed no container, 4 skipped no host). Passos: (1) Leia 00_docs/backlog-auto/ (busque 'R-35', 'harfbuzz', 'WeasyPrint') e a seção do R-35 em 00_docs/projeto/riscos.md (somente leitura). (2) Veja como o WeasyPrint e suas dependências (pydyf, fonttools, tinyhtml5/html5lib) estão declarados em 04_backend/requirements.txt e nos Dockerfiles de 05_infra/ ou 04_backend/. (3) A partir de 05_infra, construa a imagem do backend (um build por vez, sem apagar imagens) e dentro do container obtenha as versões instaladas com `pip show weasyprint pydyf fonttools`. (4) Se o requirements.txt não limitar a versão do WeasyPrint, adicione uma faixa compatível (`>=versão atual,<próxima major`) e reconstrua/rode no container o teste do PDF real do RFO da T174 (o nome do arquivo está no Doc dessa tarefa) e o teste do rfo_pipeline que usa WeasyPrint. Se qualquer um falhar por causa da mudança, reverta a edição de requirements.txt e registre o motivo. (5) Derrube containers descartáveis; não use `docker image prune`/`system prune`. (6) Registre no Doc 00_docs/backlog-auto/weasyprint-teto-versao.md as versões, o raciocínio, a decisão proposta e a saída dos testes. Não valide visualmente o PDF (HT-09 segue humano). Não edite os documentos de gestão compartilhados. Não faça push. Commit: `chore(backend): teto de versão do WeasyPrint (R-35)` com rodapé `Refs status-0.19(b)`.
 ```
+
+### T182 · Validar o frontend inteiro (lint, build, E2E offline) depois das tarefas GT187 e GT188
+- **Status:** todo
+- **Origem:** status-0.2
+- **Papel:** Engenheiro Frontend
+- **Depende:** GT187, GT188
+- **Ambiente:** offline
+- **Dificuldade:** baixa
+- **Toca:** 00_docs/backlog-auto/frontend-validacao-pos-gt187-gt188.md
+- **Doc:** 00_docs/backlog-auto/frontend-validacao-pos-gt187-gt188.md
+- **Pronto:** O Doc lista, com a saída real de cada comando, o resultado de `npm ci`, `npm run lint`, `npm run build` e da suíte E2E offline (`playwright.offline.config.ts`) rodada duas vezes seguidas, tudo a partir de 03_frontend e um comando por vez. Falhas que existam ficam descritas com a saída e a causa provável. Nenhum arquivo de código é alterado. Nenhum processo (servir-out.mjs, Playwright, containers) fica ativo ao final.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Papel: Engenheiro Frontend (.github/agents/frontend.agent.md). Contexto: o status.md (itens 0.2(a), 0.3(a), 0.8(i)) pede uma validação do frontend inteiro antes de enviar a main. As tarefas GT187 (contador de caracteres da legenda) e GT188 (editor de anotação) mudaram bastante o código de 03_frontend depois da última validação completa (T138/T155). Esta tarefa só VALIDA e registra; não corrige código, a não ser que a falha seja trivial e restrita aos testes novos de GT187/GT188 (nesse caso descreva a mudança no Doc e liste o arquivo no campo toca do Doc).
+
+Passo a passo, sempre a partir de 03_frontend e um comando por vez (este PC já ficou sem memória; feche qualquer processo pesado antes e cheque a memória livre):
+1. Antes de tudo, confira se há processo órfão: algum `node servir-out.mjs` ocupando a porta 3120 ou Playwright pendurado (Get-Process node, Get-NetTCPConnection -LocalPort 3120). Se houver, encerre com Stop-Process (o `taskkill` pode falhar porque o PATH não tem System32; veja a memória do projeto) e registre no Doc.
+2. `npm ci`, depois `npm run lint`, depois `npm run build`. Registre as últimas linhas da saída de cada um.
+3. Leia o 00_docs/backlog-auto/ci-e2e-configs-dedicados.md para o comando exato da suíte offline com `playwright.offline.config.ts`. Rode-a duas vezes seguidas, com `--workers=1`, registrando número de passed/failed/skipped e o tempo de cada rodada. Se a segunda rodada diferir da primeira, registre quais testes oscilaram.
+4. Ao terminar, confirme que a porta 3120 está livre e que não sobrou processo node/Playwright.
+
+O Doc 00_docs/backlog-auto/frontend-validacao-pos-gt187-gt188.md deve ter: data, hash do commit (`git rev-parse --short HEAD`), versão do Node, tabela com cada comando e resultado real, falhas com saída, e uma seção 'Para o fechamento de lote' dizendo o que atualizar em status.md. Se algum comando não puder rodar (memória, porta), registre isso em vez de inventar resultado. Não toque em 00_docs/projeto/*.md compartilhados. Commit com Conventional Commits, ex.: `docs(frontend): validação pós GT187/GT188 (status-0.2)` e rodapé `Refs status-0.2`.
+```
