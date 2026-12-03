@@ -39,6 +39,8 @@ from app.core.middleware import (
     SecurityHeadersMiddleware,
 )
 from app.core.migrations import aplicar_migrations
+from mcp_garra.montagem import ciclo_de_vida as mcp_ciclo_de_vida
+from mcp_garra.montagem import instalar as instalar_mcp
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -59,7 +61,8 @@ async def lifespan(_app: FastAPI):
     if settings.storage_provedor == "local":
         estado = await asyncio.to_thread(verificar_storage_local, settings)
         logger.info("Storage local em %s: %s", settings.storage_local_dir, estado)
-    yield
+    async with mcp_ciclo_de_vida():
+        yield
 
 # Documentação interativa só em desenvolvimento (OWASP A05, arquitetura.md Seção 10.1).
 _docs_habilitados = settings.is_development
@@ -104,6 +107,7 @@ app.include_router(conteudos_router)
 app.include_router(ia_uso_router)
 app.include_router(tokens_router)
 app.include_router(exportacao_router)
+instalar_mcp(app)  # MCP do Garra em POST /mcp (token de acesso pessoal)
 
 
 @app.get("/health", tags=["health"], summary="Healthcheck da API e do PostgreSQL")

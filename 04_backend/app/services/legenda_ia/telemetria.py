@@ -19,6 +19,7 @@ from app.core.config import Settings
 from app.models import ChamadaIA
 from app.services.legenda_ia.contexto import ContextoLegenda
 from app.services.legenda_ia.contrato import LegendaIAResultado
+from app.services.legenda_ia.deepseek import FORMATO_EXEMPLOS
 
 _UM_MILHAO = Decimal(1_000_000)
 _SEIS_CASAS = Decimal("0.000001")
