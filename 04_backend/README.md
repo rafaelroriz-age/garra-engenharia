@@ -330,6 +330,18 @@ pytest tests/test_storage.py -v
 ```
 
 ## 
+## Exportação completa em ZIP (GT182)
+
+`GET /api/v1/exportacao` (rota em `app/api/v1/exportacao.py`) exige o perfil `auditor`: `auxiliar` e `cliente` recebem 403 e sem token 401. A resposta é um ZIP `garra-exportacao-AAAA-MM-DD.zip`, gerado em arquivo temporário e apagado depois do envio (`app/services/exportacao_service.py`). Conteúdo:
+
+- `LEIAME.txt`, `manifesto.json` (com `manifesto.versao = "1.0"`), `faltantes.json` e `exportacao.schema.json`, cópia de `app/data/exportacao.schema.json` (JSON Schema Draft 2020-12, `additionalProperties: false`);
+- `dados/*.json`, uma lista por entidade do serviço (edificações, contratos, responsáveis, inspeções, visitas, ocorrências, fotos, relatórios etc.);
+- `arquivos/`: fotos, relatórios em PDF/DOCX e assinaturas dos responsáveis.
+
+Fica de fora, de propósito: `usuarios.senha_hash` e `usuarios.email` (só `id`, `nome`, `role` e `ativo` do usuário saem), `fotos.url_publica` (URL assinada com token), a tabela de tokens de acesso e as tabelas e catálogos de IA (`prompts_ia`, `chamadas_ia`, `trechos_conhecimento_ia`, além de tipos de serviço, anomalia, falha e localizações). As fotos são as armazenadas no storage (recodificadas, sem EXIF), não o original da câmera.
+
+Quando um modelo ganha ou perde coluna, o esquema precisa ser atualizado no mesmo commit: os testes de `tests/test_exportacao.py` falham por `additionalProperties`/`required`. Os dois artefatos são versionados pelo `manifesto.versao`.
+
 ## Como rodar os testes
 
 ```powershell

@@ -103,6 +103,10 @@ npx playwright test e2e/fotos-upload.spec.ts --workers=1   # um arquivo por vez 
 
 Ao terminar: `docker compose -p garra-e2e ... down`. Os volumes `e2e_*` só saem com `down -v`.
 
+## Versão do `fabric` no E2E do editor (GT188)
+
+Na GT188, o `node_modules` da `main` estava com `fabric` 6.9.1, fora do lock. O `package.json` pede `^7.4.0` e o `package-lock.json` fixa `7.4.0`. Correção: rodar `npm ci` a partir de `03_frontend` antes do E2E do editor (`npx playwright test e2e/anotacao-editor-reabrir.spec.ts`). `npm ci` reinstala exatamente o que está no lock.
+
 ## Cuidados
 
 - Em máquina com pouca memória, rode um arquivo por vez. A suíte inteira de uma vez já foi morta por

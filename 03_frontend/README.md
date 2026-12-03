@@ -174,6 +174,24 @@ Dependências e imagem (T114, DEC-62 proposta): `next` 15.5.29, `fabric` 7, imag
 - **Logos**: `components/brand/logo.tsx` usa os SVGs oficiais de `public/brand/` (`logo-garra.svg` em fundo claro, `logo-garra-negativa.svg` em fundo escuro) via `<img>` com `withBasePath`. O favicon `public/icon.svg` é o símbolo oficial. O antigo `garra-mark.tsx` (desenho em código) foi removido.
 - **Rotas públicas** (`/`, `/login`): o `AppShell` ignora a barra final da URL (`trailingSlash: true` no export estático), para não exibir a navegação no login.
 
+## Editor de anotação de fotos (GT188)
+
+Componente: `components/photo-annotation-editor.tsx`. Ferramentas, com a tecla da barra entre parênteses:
+
+- **C** Recorte: proporção livre ou travada em 4:3 (botão "4:3").
+- **P** Caneta.
+- **L** Linha reta, e **A** Seta: com Shift, o traço trava em 0°, 45° e 90°.
+- **R** Retângulo, **E** Elipse, **H** Marca-texto, **T** Texto.
+
+Atalhos:
+
+- **1 a 6**: cor da paleta fixa do cliente, na ordem das teclas.
+- **Ctrl+Z** desfaz; **Ctrl+Y** ou **Ctrl+Shift+Z** refaz.
+- **Enter**: aplica o recorte pendente; sem recorte pendente, salva a foto anotada.
+- **Esc**: cancela o editor; com recorte pendente, descarta só o recorte; com foco em campo de texto, não fecha.
+
+Os atalhos não agem quando o foco está num campo de texto (por exemplo, a legenda).
+
 ## Referências
 
 - Stack, arquitetura de frontend e contratos de API: [00_docs/arquitetura.md](../00_docs/arquitetura.md) (Seções 7, 9-11)
