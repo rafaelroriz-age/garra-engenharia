@@ -19,8 +19,10 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.errors import DomainError, NotFoundError
+from app.core.rate_limit import consumir_requisicao
 from app.core.security import decode_access_token
 from app.core.tokens_acesso import eh_token_pessoal, segredo_confere, separar_token
 from app.models import Responsavel, TokenAcesso, Usuario
@@ -43,7 +45,27 @@ _PREFIXO_TOKENS = "/api/v1/tokens"
 _JANELA_ULTIMO_USO = timedelta(minutes=1)
 
 
-async def _usuario_por_token_pessoal(token: str, metodo: str, caminho: str, db: AsyncSession) -> Usuario:
+def _limitar_requisicoes(chave: str) -> None:
+    """Aplica o limite de requisições autenticadas (GT184), ou lança 429 RFC 7807."""
+    cfg = get_settings()
+    espera = consumir_requisicao(
+        chave, cfg.api_rate_limit_requisicoes, cfg.api_rate_limit_janela_segundos
+    )
+    if espera:
+        raise DomainError(
+            detail=f"Limite de requisições excedido. Tente novamente em {espera} segundos.",
+            type_suffix="limite-requisicoes-excedido",
+            title="Limite de requisições excedido",
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            errors=[{"field": "retry_after_segundos", "message": str(espera)}],
+            headers={"Retry-After": str(espera)},
+        )
+
+
+async def _usuario_por_token_pessoal(
+    token: str, metodo: str, caminho: str, db: AsyncSession
+) -> tuple[Usuario, uuid.UUID]:
+    """Devolve o dono e o id do token (chave do limite de requisições)."""
     partes = separar_token(token)
     if partes is None:
         raise _CREDENTIALS_EXCEPTION
@@ -80,7 +102,7 @@ async def _usuario_por_token_pessoal(token: str, metodo: str, caminho: str, db: 
     if registro.ultimo_uso_em is None or agora - registro.ultimo_uso_em >= _JANELA_ULTIMO_USO:
         await db.execute(update(TokenAcesso).where(TokenAcesso.id == registro.id).values(ultimo_uso_em=agora))
         await db.commit()
-    return usuario
+    return usuario, registro.id
 
 
 async def get_current_user(
@@ -93,7 +115,11 @@ async def get_current_user(
         raise _CREDENTIALS_EXCEPTION
 
     if eh_token_pessoal(token):
-        return await _usuario_por_token_pessoal(token, request.method, request.url.path, db)
+        usuario, token_id = await _usuario_por_token_pessoal(
+            token, request.method, request.url.path, db
+        )
+        _limitar_requisicoes(f"token:{token_id}")
+        return usuario
 
     subject = decode_access_token(token)
     if subject is None:
@@ -109,6 +135,7 @@ async def get_current_user(
     if usuario is None or not usuario.ativo:
         raise _CREDENTIALS_EXCEPTION
 
+    _limitar_requisicoes(f"usuario:{usuario.id}")
     return usuario
 
 

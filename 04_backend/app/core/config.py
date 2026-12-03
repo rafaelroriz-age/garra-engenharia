@@ -72,6 +72,11 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 60
 
+    # --- Limite de requisições autenticadas da API (GT184) ---------------------
+    # Por usuário (JWT) ou por token pessoal, em janela deslizante em memória. 0 desliga.
+    api_rate_limit_requisicoes: int = Field(default=600, ge=0)
+    api_rate_limit_janela_segundos: int = Field(default=60, ge=1)
+
     # --- Legenda por IA: limites de geração e da saída do LLM (DEC-42 C) ----------
     legenda_ia_limite_por_usuario: int = Field(default=10, ge=1)
     legenda_ia_janela_usuario_segundos: int = Field(default=60, ge=1)
