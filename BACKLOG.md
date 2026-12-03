@@ -3962,7 +3962,7 @@ Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Papel: Engenheiro
 ```
 
 ### T185 · Portal do Cliente: não expor contato do local e orientações de acesso das edificações
-- **Status:** doing
+- **Status:** done
 - **Origem:** GT175-fechamento
 - **Papel:** Engenheiro Backend
 - **Depende:** —
