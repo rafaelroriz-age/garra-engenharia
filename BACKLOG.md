@@ -3809,7 +3809,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre commit, comandos, versões e sa
 ```
 
 ### T177 · Desempate por id em _chave_ordem do LTIP/RFIP e passada dos testes restantes da T172
-- **Status:** doing
+- **Status:** done
 - **Origem:** T172
 - **Papel:** backend
 - **Depende:** —
