@@ -3862,3 +3862,48 @@ O PC já ficou sem memória: um pytest ou container por vez; o `timeout` do MSYS
 
 Siga a "Regra de pronto" do BACKLOG.md: registre commit, comandos e saídas em 00_docs/backlog-auto/suite-completa-restante-lote-u.md. Não edite 00_docs/projeto/ nem o BACKLOG.md; não commite .env nem chaves. Commit só do Doc: `docs(backlog-auto): rodada restante da suíte do backend (R-26)` com rodapé `Refs R-26`. Não faça push nem toque em main_back, main_front, staging_back e staging_front.
 ```
+
+### T179 · Rodar e corrigir test_cors_render.py e test_fotos_storage_key_unico.py no PostgreSQL descartável
+- **Status:** todo
+- **Origem:** status-0.4(c)
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** baixa
+- **Toca:** 00_docs/backlog-auto/testes-cors-storage-key-validacao.md, 04_backend/tests/test_cors_render.py, 04_backend/tests/test_fotos_storage_key_unico.py
+- **Doc:** 00_docs/backlog-auto/testes-cors-storage-key-validacao.md
+- **Pronto:** Os dois arquivos de teste rodam com pytest (isolados, um de cada vez, com --timeout) contra o PostgreSQL de 05_infra (localhost:5433). Ficam passando ou, se houver defeito fora dos testes, ele fica descrito no Doc com a saída real. `ruff check .` em 04_backend limpo. O Doc registra comandos, saídas e o que não pôde rodar.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Contexto: o status.md (itens 0.3(c) e 0.4(c)) diz que `04_backend/tests/test_fotos_storage_key_unico.py` tinha uma falha e que `04_backend/tests/test_cors_render.py` entrou depois da medição da suíte e nunca foi rodado de forma isolada. Antes de qualquer coisa, leia 00_docs/backlog-auto/ (busque por 'storage_key' e 'cors') para ver se algo já resolveu isso, e registre o que achou. Passos: (1) suba o PostgreSQL com `docker compose` a partir de 05_infra, só se ele não estiver no ar (porta 5433). Se não der, registre no Doc que não rodou e encerre sem inventar resultado. (2) A partir de 04_backend, rode `pytest tests/test_cors_render.py -x --timeout=120` e depois `pytest tests/test_fotos_storage_key_unico.py -x --timeout=120`, um de cada vez; nunca use o `timeout` do MSYS. (3) Se algum teste falhar por defeito do próprio teste (fixture, isolamento de dados, ordem), corrija APENAS esses dois arquivos de teste. Se o defeito estiver no código da aplicação, NÃO o altere: descreva no Doc, com saída e causa provável. (4) Rode `ruff check .` em 04_backend. (5) Derrube os containers descartáveis ao terminar. (6) Escreva o resultado em 00_docs/backlog-auto/testes-cors-storage-key-validacao.md. Não edite backlog-tarefas.md, status.md, decisoes.md, riscos.md nem backlog-kanban.md. Não faça push. Commit em Conventional Commits, ex.: `test(backend): valida test_cors_render e storage_key único (status-0.4)` com rodapé `Refs status-0.4(c)`.
+```
+
+### T180 · Concluir a validação do desempate por id (DEC-75): rodar os arquivos de teste que faltam
+- **Status:** todo
+- **Origem:** status-0.19(c)
+- **Papel:** Engenheiro Backend
+- **Depende:** T179
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 00_docs/backlog-auto/desempate-id-validacao-final.md
+- **Doc:** 00_docs/backlog-auto/desempate-id-validacao-final.md
+- **Pronto:** O Doc lista os arquivos de teste ligados ao desempate por `id` (T172, DEC-75 proposta) com o resultado real de cada um (passed/failed/skipped), mais o resultado de `ruff check .` em 04_backend. Os 13 arquivos que o status.md diz estarem por rodar foram identificados e executados um de cada vez, ou o Doc diz exatamente quais não rodaram e por quê. Nenhum resultado é inventado.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Contexto: o status.md (item 0.19(c)) diz que a T172 aplicou desempate por `id` em 17 consultas (DEC-75, proposta) e que restam 13 arquivos de teste e `ruff check .` por rodar. Os commits recentes (ex.: `6502d34 fix(backend): desempate em _chave_ordem do LTIP e RFIP (R-34)`) fecharam a parte de `ltip_pipeline`/`rfip_pipeline`. Esta tarefa SÓ VALIDA e só escreve o Doc; não altere código nem testes. Passos: (1) Leia 00_docs/backlog-auto/ e encontre o Doc da T172 (busque por 'desempate' e 'DEC-75'); extraia a lista de consultas alteradas e dos arquivos de teste citados como já rodados ou pendentes. Use `git log` e `git show --stat` nos commits da T172 para confirmar quais arquivos em 04_backend/app foram tocados e quais testes em 04_backend/tests os exercitam (busque pelos nomes dos módulos/rotas alteradas). (2) Suba o PostgreSQL com `docker compose` a partir de 05_infra se não estiver no ar (porta 5433); se não der, registre que não rodou e conclua só o levantamento. (3) A partir de 04_backend, rode cada arquivo pendente separadamente com `pytest <arquivo> -x --timeout=180`, um de cada vez (este PC já ficou sem memória; testes que usam WeasyPrint rodam só em container e podem dar skip no host, registre isso). (4) Rode `ruff check .`. (5) Derrube containers descartáveis ao terminar; nunca apague imagens Docker. (6) No Doc 00_docs/backlog-auto/desempate-id-validacao-final.md registre uma tabela arquivo → comando → resultado, falhas com a saída relevante, e se alguma falha parece ligada ao desempate (então proponha a correção no texto, sem aplicá-la). Se aparecer uma decisão, registre como decisão proposta no próprio Doc. Não edite os documentos de gestão compartilhados. Não faça push. Commit: `docs(backend): validação final do desempate por id (DEC-75)` com rodapé `Refs status-0.19(c)`.
+```
+
+### T181 · Avaliar e fixar o teto de versão do WeasyPrint nos requirements do backend
+- **Status:** todo
+- **Origem:** status-0.19(b)
+- **Papel:** Engenheiro Backend
+- **Depende:** T180
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 00_docs/backlog-auto/weasyprint-teto-versao.md, 04_backend/requirements.txt
+- **Doc:** 00_docs/backlog-auto/weasyprint-teto-versao.md
+- **Pronto:** O Doc registra a versão do WeasyPrint (e do pydyf/fonttools, se relevante) hoje instalada na imagem do backend e a declarada em 04_backend/requirements.txt, e a decisão sobre o teto. Se houver teto (`<` próxima major, com a versão atual como base), ele está em requirements.txt e o teste de PDF real do RFO (T174) continua passando no container, com a saída colada no Doc. Se não der para rodar no container, o Doc diz isso e a alteração em requirements.txt NÃO é feita.
+- **Prompt:**
+```text
+Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Contexto: o status.md (item 0.19(b)) diz que a T173 instalou `libharfbuzz-subset0` nas imagens do backend (R-35 mitigado) e deixou em aberto a decisão sobre um teto de versão do WeasyPrint. O teste que gera o PDF real do RFO veio da T174 (00_docs/backlog-auto/rfo-pdf-real-container.md: 3 passed, 1 xfailed no container, 4 skipped no host). Passos: (1) Leia 00_docs/backlog-auto/ (busque 'R-35', 'harfbuzz', 'WeasyPrint') e a seção do R-35 em 00_docs/projeto/riscos.md (somente leitura). (2) Veja como o WeasyPrint e suas dependências (pydyf, fonttools, tinyhtml5/html5lib) estão declarados em 04_backend/requirements.txt e nos Dockerfiles de 05_infra/ ou 04_backend/. (3) A partir de 05_infra, construa a imagem do backend (um build por vez, sem apagar imagens) e dentro do container obtenha as versões instaladas com `pip show weasyprint pydyf fonttools`. (4) Se o requirements.txt não limitar a versão do WeasyPrint, adicione uma faixa compatível (`>=versão atual,<próxima major`) e reconstrua/rode no container o teste do PDF real do RFO da T174 (o nome do arquivo está no Doc dessa tarefa) e o teste do rfo_pipeline que usa WeasyPrint. Se qualquer um falhar por causa da mudança, reverta a edição de requirements.txt e registre o motivo. (5) Derrube containers descartáveis; não use `docker image prune`/`system prune`. (6) Registre no Doc 00_docs/backlog-auto/weasyprint-teto-versao.md as versões, o raciocínio, a decisão proposta e a saída dos testes. Não valide visualmente o PDF (HT-09 segue humano). Não edite os documentos de gestão compartilhados. Não faça push. Commit: `chore(backend): teto de versão do WeasyPrint (R-35)` com rodapé `Refs status-0.19(b)`.
+```
