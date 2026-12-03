@@ -3413,7 +3413,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 ```
 
 ### GT177 · Formulário de Contrato com seletores de responsáveis, contratante e dados do contrato
-- **Status:** blocked
+- **Status:** todo
 - **Origem:** cliente-sugestoes-cadastro-contrato
 - **Papel:** frontend
 - **Depende:** GT175, GT176
@@ -3474,7 +3474,7 @@ Escreva em português do Brasil. Só altere 00_docs/cliente_sugestoes/analise-la
 Tarefas propostas em `00_docs/cliente_sugestoes/analise-lacunas.md` §4 (itens que não dependem de aditivo nem de decisão da Garra).
 
 ### GT179 · GUT inteiro de 1 a 5 e pontuação GUT calculada na API
-- **Status:** blocked
+- **Status:** done
 - **Origem:** cliente-sugestoes-GT179
 - **Papel:** backend
 - **Depende:** —
@@ -3503,7 +3503,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT180 · Hash SHA-256 do PDF e do DOCX emitidos
-- **Status:** blocked
+- **Status:** done
 - **Origem:** cliente-sugestoes-GT180
 - **Papel:** backend
 - **Depende:** —
@@ -3532,7 +3532,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT181 · Trilha de auditoria das gravações da API
-- **Status:** blocked
+- **Status:** todo
 - **Origem:** cliente-sugestoes-GT181
 - **Papel:** backend
 - **Depende:** —
@@ -3562,7 +3562,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT182 · Exportação completa em ZIP (JSON + arquivos)
-- **Status:** blocked
+- **Status:** todo
 - **Origem:** cliente-sugestoes-GT182
 - **Papel:** backend
 - **Depende:** —
@@ -3592,7 +3592,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT183 · Tokens de acesso pessoais com escopo de leitura, revogáveis
-- **Status:** blocked
+- **Status:** todo
 - **Origem:** cliente-sugestoes-GT183
 - **Papel:** backend
 - **Depende:** —
@@ -3651,7 +3651,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT185 · Contrato OpenAPI versionado no repositório, com teste de deriva
-- **Status:** blocked
+- **Status:** done
 - **Origem:** cliente-sugestoes-GT185
 - **Papel:** backend
 - **Depende:** —
@@ -3730,7 +3730,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT188 · Editor de anotação: linha, marca-texto, recorte, cor branca, refazer e atalhos
-- **Status:** blocked
+- **Status:** todo
 - **Origem:** cliente-sugestoes-GT188
 - **Papel:** frontend
 - **Depende:** GT187
