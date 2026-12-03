@@ -76,6 +76,10 @@ export interface Responsavel {
   qualificacoes?: string[] | null;
   /** Chave no storage da imagem da assinatura (upload via `POST /fotos/upload`). */
   assinatura_storage_key?: string | null;
+  /** GT175: endereço do contratante (texto livre). */
+  endereco?: string | null;
+  /** GT175: representante legal do contratante (até 160 caracteres). */
+  representante_legal?: string | null;
 }
 
 /** Payload de `POST /responsaveis` (`ResponsavelCreate`). */
@@ -120,6 +124,8 @@ export interface Contrato {
   id: UUID;
   edificacao_id: UUID;
   fiscal_id: UUID;
+  /** Responsável do tipo contratante/síndico (opcional; 404 se não existir). */
+  contratante_id?: UUID | null;
   numero: string;
   tipo_servico: string;
   objeto?: string | null;
@@ -127,6 +133,10 @@ export interface Contrato {
   prazo_dias?: number | null;
   art_fiscalizacao?: string | null;
   observacoes_gerais?: string | null;
+  /** GT175: data ISO `AAAA-MM-DD`. */
+  data_assinatura?: string | null;
+  /** GT175: número JSON (R$), ≥ 0, até 2 casas decimais. */
+  valor_contrato?: number | null;
   status: string;
   created_at: string;
   /** Não retornado pela API — preenchido no cliente a partir da lista de edificações carregada. */
@@ -143,6 +153,11 @@ export interface ContratoDetail extends Contrato {
 export interface ContratoInput {
   edificacao_id: UUID;
   fiscal_id: UUID;
+  /** No PUT, ausente vira `null`: o formulário sempre envia. */
+  contratante_id?: UUID | null;
+  /** No PUT, ausente preserva e `null` zera (GT175). */
+  data_assinatura?: string | null;
+  valor_contrato?: number | null;
   numero: string;
   tipo_servico: string;
   objeto?: string | null;

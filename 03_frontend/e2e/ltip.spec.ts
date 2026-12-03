@@ -45,7 +45,7 @@ test("Fluxo LTIP: edificação, contrato, ocorrências em múltiplos sistemas co
   await page.goto("/edificacoes");
   await page.getByRole("button", { name: "Nova edificação" }).click();
   const dialogEdificacao = page.getByRole("dialog");
-  await dialogEdificacao.getByLabel("Nome").fill(nomeEdificacao);
+  await dialogEdificacao.getByRole("textbox", { name: "Nome", exact: true }).fill(nomeEdificacao);
   await dialogEdificacao.getByLabel("Endereço").fill("Av. da Inspeção, 456");
   await dialogEdificacao.getByRole("button", { name: "Criar edificação" }).click();
   await expect(dialogEdificacao).toBeHidden();
@@ -67,11 +67,11 @@ test("Fluxo LTIP: edificação, contrato, ocorrências em múltiplos sistemas co
   await dialogContrato.getByLabel("Edificação").selectOption({ label: nomeEdificacao });
   await dialogContrato.getByLabel("Número do contrato").fill(numeroContrato);
   await dialogContrato.getByLabel("Tipo de serviço").selectOption("LTIP");
-  await dialogContrato.getByLabel("Engenheiro fiscal (ID)").fill(fiscalId);
+  await dialogContrato.getByLabel("Engenheiro fiscal").selectOption(fiscalId);
   await dialogContrato.getByLabel("ART de Fiscalização").fill("ART-FISC-LTIP-0001");
   await dialogContrato.getByLabel("Razão social").fill("Vistorias Técnicas Ltda");
   await dialogContrato.getByLabel("CNPJ").fill(cnpjUnico());
-  await dialogContrato.getByLabel("Responsável legal (ID)").fill(responsavelLegalId);
+  await dialogContrato.getByLabel("Responsável legal").selectOption(responsavelLegalId);
   await dialogContrato.getByLabel("ART de Execução").fill("ART-EXEC-LTIP-0001");
   await dialogContrato.getByRole("button", { name: "Criar contrato" }).click();
   await expect(dialogContrato).toBeHidden();

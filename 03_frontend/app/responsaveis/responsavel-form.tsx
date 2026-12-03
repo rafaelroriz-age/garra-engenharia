@@ -21,6 +21,8 @@ export const TIPOS_RESPONSAVEL = [
 
 // Tetos de `app/schemas/responsavel.py` (V1-01).
 const TITULO_MAX = 120;
+// GT175: teto de `representante_legal` (o endereço é texto livre).
+const REPRESENTANTE_MAX = 160;
 const QUALIFICACAO_MAX = 300;
 const QUALIFICACOES_MAX_ITENS = 20;
 
@@ -44,6 +46,8 @@ function camposAlterados(atual: Responsavel, novo: ResponsavelInput): Responsave
     cpf_cnpj: vazioParaNull(atual.cpf_cnpj ?? ""),
     email: vazioParaNull(atual.email ?? ""),
     telefone: vazioParaNull(atual.telefone ?? ""),
+    endereco: vazioParaNull(atual.endereco ?? ""),
+    representante_legal: vazioParaNull(atual.representante_legal ?? ""),
     titulo_profissional: vazioParaNull(atual.titulo_profissional ?? ""),
     qualificacoes: limparQualificacoes(atual.qualificacoes ?? []),
   };
@@ -62,6 +66,8 @@ const ROTULOS_CAMPO: Record<string, string> = {
   cpf_cnpj: "CPF/CNPJ",
   email: "E-mail",
   telefone: "Telefone",
+  endereco: "Endereço",
+  representante_legal: "Representante legal",
   titulo_profissional: "Título profissional",
   qualificacoes: "Qualificações",
   assinatura_storage_key: "Imagem da assinatura",
@@ -124,6 +130,8 @@ export function ResponsavelForm(props: ResponsavelFormProps) {
   const [cpfCnpj, setCpfCnpj] = useState(responsavel?.cpf_cnpj ?? "");
   const [email, setEmail] = useState(responsavel?.email ?? "");
   const [telefone, setTelefone] = useState(responsavel?.telefone ?? "");
+  const [endereco, setEndereco] = useState(responsavel?.endereco ?? "");
+  const [representante, setRepresentante] = useState(responsavel?.representante_legal ?? "");
   const [titulo, setTitulo] = useState(responsavel?.titulo_profissional ?? "");
   const [qualificacoes, setQualificacoes] = useState<string[]>(responsavel?.qualificacoes ?? []);
   const [assinatura, setAssinatura] = useState<{ storage_key: string; url: string } | null>(null);
@@ -169,6 +177,8 @@ export function ResponsavelForm(props: ResponsavelFormProps) {
         cpf_cnpj: vazioParaNull(cpfCnpj),
         email: vazioParaNull(email),
         telefone: vazioParaNull(telefone),
+        endereco: vazioParaNull(endereco),
+        representante_legal: vazioParaNull(representante),
         titulo_profissional: vazioParaNull(titulo),
         qualificacoes: limparQualificacoes(qualificacoes),
         assinatura_storage_key: assinatura?.storage_key ?? null,
@@ -228,6 +238,20 @@ export function ResponsavelForm(props: ResponsavelFormProps) {
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="resp-email">E-mail</Label>
           <Input id="resp-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </div>
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="resp-endereco">Endereço</Label>
+          <Input id="resp-endereco" value={endereco} onChange={(e) => setEndereco(e.target.value)} />
+        </div>
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="resp-representante">Representante legal</Label>
+          <Input
+            id="resp-representante"
+            maxLength={REPRESENTANTE_MAX}
+            placeholder="Ex.: síndico ou sócio que assina pela empresa"
+            value={representante}
+            onChange={(e) => setRepresentante(e.target.value)}
+          />
         </div>
       </div>
 

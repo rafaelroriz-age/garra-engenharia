@@ -95,7 +95,7 @@ test.describe("Offline online-first (DEC-26)", () => {
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     await page.getByRole("button", { name: "Nova edificação" }).click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Nome").fill("Ed. Offline E2E");
+    await dialog.getByRole("textbox", { name: "Nome", exact: true }).fill("Ed. Offline E2E");
     await dialog.getByLabel("Endereço").fill("Rua Offline, 1");
 
     rede.cortada = true;
