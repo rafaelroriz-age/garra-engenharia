@@ -3864,7 +3864,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre commit, comandos e saídas em 0
 ```
 
 ### T179 · Rodar e corrigir test_cors_render.py e test_fotos_storage_key_unico.py no PostgreSQL descartável
-- **Status:** doing
+- **Status:** done
 - **Origem:** status-0.4(c)
 - **Papel:** Engenheiro Backend
 - **Depende:** —
