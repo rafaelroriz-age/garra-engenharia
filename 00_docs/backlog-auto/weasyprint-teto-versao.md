@@ -93,3 +93,45 @@ docker stop garra-t176-pg
 - **R-35:** teto aplicado (`<71`). Causa da T173 (HarfBuzz-Subset) segue corrigida; a pendência de teto sai desta tarefa, mas a passada completa e o rebuild de produção continuam.
 - **HT-09:** conferência visual humana do PDF dos relatórios, sem mudança nesta tarefa.
 - **Proposta:** registrar D-WP-1 em `decisoes.md` no fechamento de lote.
+
+## Complemento (T181, 2026-12-03): fonttools e PDF real do RFO
+
+A T181 encontrou o teto `weasyprint>=69.0,<71` já aplicado pela T176 (`f7a3b2f`). Por isso **`04_backend/requirements.txt` não foi alterado**. A T181 cobriu o que a T176 deixou de fora: versões de `fonttools` e das demais dependências, e o teste do PDF real do RFO da [T174](rfo-pdf-real-container.md), que não estava entre os 10 arquivos da T176.
+
+### Versões instaladas (imagem `garra-t173-backend:dev`, `da856e6ce903`)
+
+| Pacote | Versão |
+|---|---|
+| weasyprint | 70.0 |
+| pydyf | 0.13.0 |
+| fonttools | 4.69.1 |
+| tinyhtml5 | 2.1.0 |
+| tinycss2 | 1.5.1 |
+| pillow | 13.0.0 |
+
+Comando: `docker run --rm --pull never --network none --entrypoint python garra-t173-backend:dev -m pip show weasyprint pydyf fonttools tinyhtml5 tinycss2 pillow`.
+
+### Raciocínio
+
+- O teto `<71` vale: 70.0 é a major testada em container (T170, T173, T176, T181). Nenhuma dependência transitiva (pydyf, fonttools, tinyhtml5) está fixada em `requirements.txt`; elas seguem o que o WeasyPrint 70 declara. Fixar `fonttools`/`pydyf` à parte seria um segundo teto sem evidência de quebra, então **não proposto**.
+- **Sem rebuild.** Com o teto, o `pip install` resolve as mesmas versões (70.0 já satisfaz `>=69.0,<71`), então a imagem existente é equivalente. Host com ~470 MB livres e outra sessão (T178) com Postgres no ar. A imagem `render` de produção só ganha o teto após integrar e reconstruir; isso segue pendente, como na T176.
+
+### Teste
+
+Imagem `garra-t173-backend:dev`, worktree `:ro` em `/repo`, Postgres descartável `garra-t181-pg` (`postgres:16-alpine`, tmpfs, rede `garra-net`), `alembic upgrade head` ok até `c7e3a9f1d5b8`, `LEGENDA_IA_PROVEDOR=fake`, `ENVIRONMENT=test`.
+
+```
+python -m pytest tests/test_rfo_pipeline_pdf.py -q -p no:cacheprovider -rfEsxX --tb=short
+3 passed, 1 xfailed in 9.30s
+```
+
+O xfail é o defeito já registrado na T174 (template do RFO não itera `ocorrencias`), sem relação com a versão do WeasyPrint. Resultado idêntico ao da T174. Os 10 arquivos de WeasyPrint (131 passed) são os da T176. Não validado visualmente (HT-09 segue humano).
+
+### Limpeza
+
+`garra-t181-pg` parado (`--rm`, removido). Nenhuma imagem, volume ou rede apagada; nenhum `prune`.
+
+### Para o fechamento de lote
+
+- **R-35:** a pendência "teto de versão" está resolvida pela T176; a T181 confirma com `fonttools` 4.69.1 / `pydyf` 0.13.0 e o PDF real do RFO. Resta o rebuild da imagem de produção.
+- **Decisão D-WP-1** (teto `<71`): sem objeção; registrar em `decisoes.md`.
