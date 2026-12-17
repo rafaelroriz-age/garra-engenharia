@@ -43,6 +43,7 @@ function camposAlterados(atual: Responsavel, novo: ResponsavelInput): Responsave
     nome: atual.nome.trim(),
     tipo: atual.tipo,
     crea: vazioParaNull(atual.crea ?? ""),
+    rnp: vazioParaNull(atual.rnp ?? ""),
     cpf_cnpj: vazioParaNull(atual.cpf_cnpj ?? ""),
     email: vazioParaNull(atual.email ?? ""),
     telefone: vazioParaNull(atual.telefone ?? ""),
@@ -63,6 +64,7 @@ const ROTULOS_CAMPO: Record<string, string> = {
   nome: "Nome",
   tipo: "Tipo",
   crea: "CREA",
+  rnp: "RNP",
   cpf_cnpj: "CPF/CNPJ",
   email: "E-mail",
   telefone: "Telefone",
@@ -127,6 +129,7 @@ export function ResponsavelForm(props: ResponsavelFormProps) {
   const [nome, setNome] = useState(responsavel?.nome ?? "");
   const [tipo, setTipo] = useState(responsavel?.tipo ?? "fiscal");
   const [crea, setCrea] = useState(responsavel?.crea ?? "");
+  const [rnp, setRnp] = useState(responsavel?.rnp ?? "");
   const [cpfCnpj, setCpfCnpj] = useState(responsavel?.cpf_cnpj ?? "");
   const [email, setEmail] = useState(responsavel?.email ?? "");
   const [telefone, setTelefone] = useState(responsavel?.telefone ?? "");
@@ -174,6 +177,7 @@ export function ResponsavelForm(props: ResponsavelFormProps) {
         nome: nome.trim(),
         tipo,
         crea: vazioParaNull(crea),
+        rnp: vazioParaNull(rnp),
         cpf_cnpj: vazioParaNull(cpfCnpj),
         email: vazioParaNull(email),
         telefone: vazioParaNull(telefone),
@@ -226,6 +230,10 @@ export function ResponsavelForm(props: ResponsavelFormProps) {
         <div className="space-y-1.5">
           <Label htmlFor="resp-crea">CREA</Label>
           <Input id="resp-crea" value={crea} onChange={(e) => setCrea(e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="resp-rnp">RNP (Registro Nacional Profissional)</Label>
+          <Input id="resp-rnp" maxLength={30} value={rnp} onChange={(e) => setRnp(e.target.value)} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="resp-cpf">CPF/CNPJ</Label>

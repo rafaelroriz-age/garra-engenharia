@@ -31,6 +31,8 @@ class ResponsavelBase(BaseModel):
     tipo: str
     cpf_cnpj: str | None = None
     crea: str | None = None
+    # RNP (Registro Nacional Profissional, CONFEA).
+    rnp: str | None = Field(None, max_length=30)
     email: str | None = None
     telefone: str | None = None
     usuario_id: uuid.UUID | None = None
@@ -55,6 +57,8 @@ class ResponsavelUpdate(BaseModel):
     tipo: str | None = None
     cpf_cnpj: str | None = None
     crea: str | None = None
+    # RNP (Registro Nacional Profissional, CONFEA).
+    rnp: str | None = Field(None, max_length=30)
     email: str | None = None
     telefone: str | None = None
     usuario_id: uuid.UUID | None = None

@@ -5,6 +5,7 @@ Ver `00_docs/arquitetura.md` Seção 4 ("Dados Mestre"):
 - `GET /api/v1/gabarito/tipos-anomalia`
 - `GET /api/v1/gabarito/tipos-falha`
 - `GET /api/v1/gabarito/localizacoes`
+- `GET /api/v1/gabarito/cadastro-laudo` (catálogos fixos de norma do cadastro do imóvel)
 
 Todos read-only: o gabarito é populado pelo seed (`app.scripts.seed_gabarito`),
 não por estes endpoints. Sem parâmetros de entrada a validar.
@@ -14,6 +15,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.cadastro_laudo import (
+    ESTADOS_CONSERVACAO,
+    NIVEIS_INSPECAO,
+    OBJETOS_VISTORIA,
+    TIPOLOGIAS_NBR12721,
+)
 from app.core.database import get_db
 from app.models import Localizacao, SistemaPredial, TipoAnomalia, TipoFalha
 from app.schemas import (
@@ -58,3 +65,18 @@ async def listar_localizacoes(db: AsyncSession = Depends(get_db)) -> list[Locali
     """Lista as localizações padrão do gabarito (RF-10)."""
     result = await db.execute(select(Localizacao).order_by(Localizacao.ordem))
     return list(result.scalars().all())
+
+
+@router.get("/gabarito/cadastro-laudo")
+async def catalogos_cadastro_laudo() -> dict:
+    """Catálogos fixos do cadastro do imóvel: tipologias da Tabela 1 da NBR 12721, objeto da
+    vistoria, estado de conservação e nível de inspeção (NBR 16747)."""
+    return {
+        "tipologias_nbr12721": [
+            {"codigo": codigo, "descricao": descricao, "grupo": grupo}
+            for codigo, descricao, grupo in TIPOLOGIAS_NBR12721
+        ],
+        "objetos_vistoria": [{"codigo": codigo, "descricao": descricao} for codigo, descricao in OBJETOS_VISTORIA],
+        "estados_conservacao": list(ESTADOS_CONSERVACAO),
+        "niveis_inspecao": [{"nivel": nivel, "descricao": descricao} for nivel, descricao in NIVEIS_INSPECAO],
+    }

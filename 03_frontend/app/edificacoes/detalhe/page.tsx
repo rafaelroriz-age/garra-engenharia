@@ -21,6 +21,7 @@ import type { Contrato, EdificacaoDetail, EdificacaoInput } from "@/lib/types";
 import { useUsuarioAtual } from "@/lib/use-usuario-atual";
 import { useModoLeitura } from "@/lib/modo-leitura";
 import { EdificacaoForm } from "../edificacao-form";
+import { OBJETOS_VISTORIA, TIPOLOGIAS_NBR12721 } from "@/lib/opcoes-cadastro";
 
 interface DocumentoTecnico {
   nome: string;
@@ -179,6 +180,37 @@ export default function EdificacaoDetailPage() {
                     ],
                   },
                   {
+                    titulo: "Imóvel no laudo",
+                    itens: [
+                      [
+                        "Tipologia (NBR 12721)",
+                        edificacao.tipologia_nbr12721
+                          ? `${edificacao.tipologia_nbr12721} · ${
+                              TIPOLOGIAS_NBR12721.find((t) => t.codigo === edificacao.tipologia_nbr12721)?.descricao ?? ""
+                            }`
+                          : null,
+                        true,
+                      ],
+                      [
+                        "Objeto da vistoria",
+                        OBJETOS_VISTORIA.find((o) => o.codigo === edificacao.objeto_vistoria)?.descricao ??
+                          edificacao.objeto_vistoria,
+                      ],
+                      ["Unidade", edificacao.unidade_identificacao],
+                      ["Pavimento da unidade", edificacao.unidade_pavimento],
+                      ["Área privativa", edificacao.area_privativa_m2 != null ? `${edificacao.area_privativa_m2} m²` : null],
+                      ["Área comum", edificacao.area_comum_m2 != null ? `${edificacao.area_comum_m2} m²` : null],
+                      ["Fração ideal", edificacao.fracao_ideal],
+                      ["Vagas de garagem", edificacao.vagas_garagem],
+                      ["Idade real", edificacao.idade_real_anos != null ? `${edificacao.idade_real_anos} anos` : null],
+                      ["Estado de conservação", edificacao.estado_conservacao],
+                      ["Matrícula do imóvel", edificacao.matricula_imovel],
+                      ["Regime de incorporação", edificacao.regime_incorporacao],
+                      ["Composição da unidade", edificacao.composicao_unidade, true],
+                      ["Sistemas a vistoriar", edificacao.sistemas_vistoriados?.join(", "), true],
+                    ],
+                  },
+                  {
                     titulo: "Contato e acesso no local",
                     itens: [
                       ["Nome do contato", edificacao.contato_local_nome],
@@ -239,9 +271,26 @@ export default function EdificacaoDetailPage() {
                 <Input
                   id="tipo-documento"
                   placeholder="Ex.: Projeto arquitetônico, ART"
+                  list="tipos-documento"
                   value={tipoDocumento}
                   onChange={(event) => setTipoDocumento(event.target.value)}
                 />
+                <datalist id="tipos-documento">
+                  {[
+                    "ART",
+                    "Projeto arquitetônico",
+                    "Projeto estrutural",
+                    "Projetos complementares",
+                    "Memorial descritivo",
+                    "Manual do proprietário",
+                    "Habite-se",
+                    "Matrícula do imóvel",
+                    "Imagem aérea",
+                    "Foto",
+                  ].map((tipo) => (
+                    <option key={tipo} value={tipo} />
+                  ))}
+                </datalist>
               </div>
               <Button
                 type="button"
