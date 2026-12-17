@@ -1,0 +1,18 @@
+# Override só para o job `e2e` do CI (.github/workflows/ci.yml, via COMPOSE_FILE).
+#
+# As imagens `minio/minio` e `minio/mc` não podem mais ser baixadas do Docker Hub
+# (00_docs/backlog-auto/habilitar-minio.md), então o S3 do CI é o moto_server, o mesmo
+# usado no job do backend. O bucket é criado pelo próprio backend
+# (`_ensure_bucket_exists`), por isso `createbuckets` vira um passo vazio.
+# O desenvolvimento local continua usando o docker-compose.yml sem este arquivo.
+services:
+  minio:
+    image: motoserver/moto:5.1.22
+    entrypoint: ["moto_server", "-H", "0.0.0.0", "-p", "9000"]
+    command: []
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9000/moto-api/')"]
+
+  createbuckets:
+    image: postgres:16-alpine
+    entrypoint: ["true"]

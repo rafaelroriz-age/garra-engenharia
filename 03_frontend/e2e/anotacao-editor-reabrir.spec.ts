@@ -96,6 +96,9 @@ test("editor de marcação aberto duas vezes seguidas grava o desenho de cada ab
     // o mouse desenha. Só existe uma por abertura; se houvesse sobra da anterior, o locator falharia.
     const superficie = dialogEditor.locator("canvas.upper-canvas");
     await expect(superficie).toBeVisible();
+    // O diálogo abre com zoom (95% → 100%). Com o Fabric já carregado, o editor pode ficar pronto
+    // antes de a animação acabar: medir nessa hora desloca o desenho em alguns px.
+    await dialogEditor.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     const caixa = await superficie.boundingBox();
     if (!caixa) throw new Error("camada de desenho sem dimensões");
 
@@ -236,6 +239,9 @@ test("editor de marcação: linha e marca-texto com desfazer, refazer e salvar p
     await expect(dialogEditor.getByText("Preparando editor...")).toBeHidden({ timeout: 15_000 });
     const superficie = dialogEditor.locator("canvas.upper-canvas");
     await expect(superficie).toBeVisible();
+    // O diálogo abre com zoom (95% → 100%). Com o Fabric já carregado, o editor pode ficar pronto
+    // antes de a animação acabar: medir nessa hora desloca o desenho em alguns px.
+    await dialogEditor.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     const caixa = await superficie.boundingBox();
     if (!caixa) throw new Error("camada de desenho sem dimensões");
 

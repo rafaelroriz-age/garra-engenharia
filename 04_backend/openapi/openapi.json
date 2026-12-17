@@ -5,6 +5,7 @@
         "properties": {
           "arquivo": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "Arquivo",
             "type": "string"
           },
@@ -24,6 +25,7 @@
         "properties": {
           "arquivo": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "Arquivo",
             "type": "string"
           }
@@ -259,6 +261,19 @@
             "title": "Nbrs",
             "type": "array"
           },
+          "nivel_inspecao": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nivel Inspecao"
+          },
           "numero": {
             "title": "Numero",
             "type": "string"
@@ -310,7 +325,6 @@
                 "type": "number"
               },
               {
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
@@ -426,6 +440,19 @@
             },
             "title": "Nbrs",
             "type": "array"
+          },
+          "nivel_inspecao": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nivel Inspecao"
           },
           "numero": {
             "title": "Numero",
@@ -756,6 +783,19 @@
             "title": "Id",
             "type": "string"
           },
+          "nivel_inspecao": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nivel Inspecao"
+          },
           "numero": {
             "title": "Numero",
             "type": "string"
@@ -902,6 +942,19 @@
             "title": "Nbrs",
             "type": "array"
           },
+          "nivel_inspecao": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nivel Inspecao"
+          },
           "numero": {
             "title": "Numero",
             "type": "string"
@@ -953,7 +1006,6 @@
                 "type": "number"
               },
               {
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
@@ -1140,6 +1192,28 @@
             ],
             "title": "Ano Construcao"
           },
+          "area_comum_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Comum M2"
+          },
+          "area_privativa_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Privativa M2"
+          },
           "area_terreno_m2": {
             "anyOf": [
               {
@@ -1195,6 +1269,17 @@
               }
             ],
             "title": "Cidade"
+          },
+          "composicao_unidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Composicao Unidade"
           },
           "contato_local_nome": {
             "anyOf": [
@@ -1258,10 +1343,54 @@
             "title": "Endereco",
             "type": "string"
           },
+          "estado_conservacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado Conservacao"
+          },
+          "fracao_ideal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fracao Ideal"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "idade_real_anos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idade Real Anos"
+          },
+          "matricula_imovel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matricula Imovel"
           },
           "nome": {
             "title": "Nome",
@@ -1289,6 +1418,17 @@
             ],
             "title": "Numero Unidades"
           },
+          "objeto_vistoria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objeto Vistoria"
+          },
           "orientacoes_acesso": {
             "anyOf": [
               {
@@ -1299,6 +1439,17 @@
               }
             ],
             "title": "Orientacoes Acesso"
+          },
+          "regime_incorporacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regime Incorporacao"
           },
           "sistema_construtivo": {
             "anyOf": [
@@ -1311,6 +1462,20 @@
             ],
             "title": "Sistema Construtivo"
           },
+          "sistemas_vistoriados": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sistemas Vistoriados"
+          },
           "tipologia": {
             "anyOf": [
               {
@@ -1321,6 +1486,17 @@
               }
             ],
             "title": "Tipologia"
+          },
+          "tipologia_nbr12721": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipologia Nbr12721"
           },
           "uf": {
             "anyOf": [
@@ -1335,6 +1511,39 @@
               }
             ],
             "title": "Uf"
+          },
+          "unidade_identificacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade Identificacao"
+          },
+          "unidade_pavimento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade Pavimento"
+          },
+          "vagas_garagem": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vagas Garagem"
           }
         },
         "required": [
@@ -1358,6 +1567,28 @@
               }
             ],
             "title": "Ano Construcao"
+          },
+          "area_comum_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Comum M2"
+          },
+          "area_privativa_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Privativa M2"
           },
           "area_terreno_m2": {
             "anyOf": [
@@ -1414,6 +1645,17 @@
               }
             ],
             "title": "Cidade"
+          },
+          "composicao_unidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Composicao Unidade"
           },
           "contato_local_nome": {
             "anyOf": [
@@ -1464,6 +1706,50 @@
             "title": "Endereco",
             "type": "string"
           },
+          "estado_conservacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado Conservacao"
+          },
+          "fracao_ideal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fracao Ideal"
+          },
+          "idade_real_anos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idade Real Anos"
+          },
+          "matricula_imovel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matricula Imovel"
+          },
           "nome": {
             "title": "Nome",
             "type": "string"
@@ -1490,6 +1776,17 @@
             ],
             "title": "Numero Unidades"
           },
+          "objeto_vistoria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objeto Vistoria"
+          },
           "orientacoes_acesso": {
             "anyOf": [
               {
@@ -1500,6 +1797,17 @@
               }
             ],
             "title": "Orientacoes Acesso"
+          },
+          "regime_incorporacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regime Incorporacao"
           },
           "sistema_construtivo": {
             "anyOf": [
@@ -1512,6 +1820,20 @@
             ],
             "title": "Sistema Construtivo"
           },
+          "sistemas_vistoriados": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sistemas Vistoriados"
+          },
           "tipologia": {
             "anyOf": [
               {
@@ -1522,6 +1844,17 @@
               }
             ],
             "title": "Tipologia"
+          },
+          "tipologia_nbr12721": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipologia Nbr12721"
           },
           "uf": {
             "anyOf": [
@@ -1536,6 +1869,39 @@
               }
             ],
             "title": "Uf"
+          },
+          "unidade_identificacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade Identificacao"
+          },
+          "unidade_pavimento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade Pavimento"
+          },
+          "vagas_garagem": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vagas Garagem"
           }
         },
         "required": [
@@ -1557,6 +1923,28 @@
               }
             ],
             "title": "Ano Construcao"
+          },
+          "area_comum_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Comum M2"
+          },
+          "area_privativa_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Privativa M2"
           },
           "area_terreno_m2": {
             "anyOf": [
@@ -1613,6 +2001,17 @@
               }
             ],
             "title": "Cidade"
+          },
+          "composicao_unidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Composicao Unidade"
           },
           "contato_local_nome": {
             "anyOf": [
@@ -1668,10 +2067,54 @@
             "title": "Endereco",
             "type": "string"
           },
+          "estado_conservacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado Conservacao"
+          },
+          "fracao_ideal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fracao Ideal"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "idade_real_anos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idade Real Anos"
+          },
+          "matricula_imovel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matricula Imovel"
           },
           "nome": {
             "title": "Nome",
@@ -1699,6 +2142,17 @@
             ],
             "title": "Numero Unidades"
           },
+          "objeto_vistoria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objeto Vistoria"
+          },
           "orientacoes_acesso": {
             "anyOf": [
               {
@@ -1709,6 +2163,17 @@
               }
             ],
             "title": "Orientacoes Acesso"
+          },
+          "regime_incorporacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regime Incorporacao"
           },
           "sistema_construtivo": {
             "anyOf": [
@@ -1721,6 +2186,20 @@
             ],
             "title": "Sistema Construtivo"
           },
+          "sistemas_vistoriados": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sistemas Vistoriados"
+          },
           "tipologia": {
             "anyOf": [
               {
@@ -1731,6 +2210,17 @@
               }
             ],
             "title": "Tipologia"
+          },
+          "tipologia_nbr12721": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipologia Nbr12721"
           },
           "uf": {
             "anyOf": [
@@ -1745,6 +2235,39 @@
               }
             ],
             "title": "Uf"
+          },
+          "unidade_identificacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade Identificacao"
+          },
+          "unidade_pavimento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade Pavimento"
+          },
+          "vagas_garagem": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vagas Garagem"
           }
         },
         "required": [
@@ -1769,6 +2292,28 @@
               }
             ],
             "title": "Ano Construcao"
+          },
+          "area_comum_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Comum M2"
+          },
+          "area_privativa_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Privativa M2"
           },
           "area_terreno_m2": {
             "anyOf": [
@@ -1826,6 +2371,17 @@
             ],
             "title": "Cidade"
           },
+          "composicao_unidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Composicao Unidade"
+          },
           "contato_local_nome": {
             "anyOf": [
               {
@@ -1875,6 +2431,50 @@
             "title": "Endereco",
             "type": "string"
           },
+          "estado_conservacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado Conservacao"
+          },
+          "fracao_ideal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fracao Ideal"
+          },
+          "idade_real_anos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idade Real Anos"
+          },
+          "matricula_imovel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matricula Imovel"
+          },
           "nome": {
             "title": "Nome",
             "type": "string"
@@ -1901,6 +2501,17 @@
             ],
             "title": "Numero Unidades"
           },
+          "objeto_vistoria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objeto Vistoria"
+          },
           "orientacoes_acesso": {
             "anyOf": [
               {
@@ -1911,6 +2522,17 @@
               }
             ],
             "title": "Orientacoes Acesso"
+          },
+          "regime_incorporacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regime Incorporacao"
           },
           "sistema_construtivo": {
             "anyOf": [
@@ -1923,6 +2545,20 @@
             ],
             "title": "Sistema Construtivo"
           },
+          "sistemas_vistoriados": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sistemas Vistoriados"
+          },
           "tipologia": {
             "anyOf": [
               {
@@ -1933,6 +2569,17 @@
               }
             ],
             "title": "Tipologia"
+          },
+          "tipologia_nbr12721": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipologia Nbr12721"
           },
           "uf": {
             "anyOf": [
@@ -1947,6 +2594,39 @@
               }
             ],
             "title": "Uf"
+          },
+          "unidade_identificacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade Identificacao"
+          },
+          "unidade_pavimento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade Pavimento"
+          },
+          "vagas_garagem": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vagas Garagem"
           }
         },
         "required": [
@@ -3185,6 +3865,337 @@
         "title": "PortalDownloadRead",
         "type": "object"
       },
+      "PortalEdificacaoRead": {
+        "properties": {
+          "ano_construcao": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ano Construcao"
+          },
+          "area_comum_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Comum M2"
+          },
+          "area_privativa_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Privativa M2"
+          },
+          "area_terreno_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Terreno M2"
+          },
+          "area_total_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Total M2"
+          },
+          "bairro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bairro"
+          },
+          "cep": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cep"
+          },
+          "cidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cidade"
+          },
+          "composicao_unidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Composicao Unidade"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "descricao_pavimentos": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao Pavimentos"
+          },
+          "documentos_tecnicos": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documentos Tecnicos"
+          },
+          "endereco": {
+            "title": "Endereco",
+            "type": "string"
+          },
+          "estado_conservacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado Conservacao"
+          },
+          "fracao_ideal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fracao Ideal"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "idade_real_anos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idade Real Anos"
+          },
+          "matricula_imovel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matricula Imovel"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "numero_pavimentos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero Pavimentos"
+          },
+          "numero_unidades": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero Unidades"
+          },
+          "objeto_vistoria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objeto Vistoria"
+          },
+          "regime_incorporacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regime Incorporacao"
+          },
+          "sistema_construtivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sistema Construtivo"
+          },
+          "sistemas_vistoriados": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sistemas Vistoriados"
+          },
+          "tipologia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipologia"
+          },
+          "tipologia_nbr12721": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipologia Nbr12721"
+          },
+          "uf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uf"
+          },
+          "unidade_identificacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade Identificacao"
+          },
+          "unidade_pavimento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade Pavimento"
+          },
+          "vagas_garagem": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vagas Garagem"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "nome",
+          "endereco"
+        ],
+        "title": "PortalEdificacaoRead",
+        "type": "object"
+      },
       "PortalOcorrenciaResumo": {
         "properties": {
           "descricao": {
@@ -3763,6 +4774,18 @@
             ],
             "title": "Representante Legal"
           },
+          "rnp": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rnp"
+          },
           "telefone": {
             "anyOf": [
               {
@@ -3902,6 +4925,18 @@
               }
             ],
             "title": "Representante Legal"
+          },
+          "rnp": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rnp"
           },
           "telefone": {
             "anyOf": [
@@ -4046,6 +5081,18 @@
               }
             ],
             "title": "Representante Legal"
+          },
+          "rnp": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rnp"
           },
           "telefone": {
             "anyOf": [
@@ -4240,8 +5287,11 @@
       "TokenAcessoCreate": {
         "properties": {
           "escopo": {
-            "const": "leitura",
             "default": "leitura",
+            "enum": [
+              "leitura",
+              "escrita"
+            ],
             "title": "Escopo",
             "type": "string"
           },
@@ -4461,7 +5511,6 @@
           "custo_estimado_usd": {
             "anyOf": [
               {
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
@@ -6075,6 +7124,30 @@
         ]
       }
     },
+    "/api/v1/gabarito/cadastro-laudo": {
+      "get": {
+        "description": "Catálogos fixos do cadastro do imóvel: tipologias da Tabela 1 da NBR 12721, objeto da\nvistoria, estado de conservação e nível de inspeção (NBR 16747).",
+        "operationId": "catalogos_cadastro_laudo_api_v1_gabarito_cadastro_laudo_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Catalogos Cadastro Laudo Api V1 Gabarito Cadastro Laudo Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Catalogos Cadastro Laudo",
+        "tags": [
+          "dados-mestre"
+        ]
+      }
+    },
     "/api/v1/gabarito/localizacoes": {
       "get": {
         "description": "Lista as localizações padrão do gabarito (RF-10).",
@@ -7071,7 +8144,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/EdificacaoRead"
+                    "$ref": "#/components/schemas/PortalEdificacaoRead"
                   },
                   "title": "Response Listar Edificacoes Portal Api V1 Portal Edificacoes Get",
                   "type": "array"

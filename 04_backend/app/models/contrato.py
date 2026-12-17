@@ -8,7 +8,17 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    func,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -26,6 +36,11 @@ class Contrato(Base):
     """Contrato de fiscalização/execução vinculado a uma Edificação e a um fiscal."""
 
     __tablename__ = "contratos"
+    __table_args__ = (
+        CheckConstraint(
+            "nivel_inspecao IS NULL OR nivel_inspecao BETWEEN 1 AND 3", name="ck_contratos_nivel_inspecao"
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     edificacao_id: Mapped[uuid.UUID] = mapped_column(
@@ -43,6 +58,8 @@ class Contrato(Base):
     data_inicio: Mapped[date] = mapped_column(Date, nullable=True)
     prazo_dias: Mapped[int] = mapped_column(Integer, nullable=True)
     art_fiscalizacao: Mapped[str] = mapped_column(String, nullable=True)
+    # Nível de inspeção da ABNT NBR 16747 (1, 2 ou 3), citado na apresentação do laudo.
+    nivel_inspecao: Mapped[int | None] = mapped_column(Integer, nullable=True)
     observacoes_gerais: Mapped[str] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String, nullable=False)
     # GT175: data de assinatura e valor do contrato (opcionais).

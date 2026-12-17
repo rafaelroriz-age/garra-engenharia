@@ -92,7 +92,7 @@ export default function HomePage() {
           </div>
 
           <h1 className="display-wide max-w-4xl text-4xl font-bold uppercase leading-[1.02] tracking-tight sm:text-6xl">
-            Sistema de Automação de Relatórios Prediais
+            Sistema de Automação de Laudos Técnicos
           </h1>
           <div aria-hidden="true" className="mt-6 h-[3px] w-16 bg-sinal" />
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-sidebar-foreground/80">

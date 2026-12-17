@@ -271,7 +271,21 @@
         "contato_local_telefone",
         "orientacoes_acesso",
         "documentos_tecnicos",
-        "created_at"
+        "created_at",
+        "tipologia_nbr12721",
+        "objeto_vistoria",
+        "unidade_identificacao",
+        "unidade_pavimento",
+        "area_privativa_m2",
+        "area_comum_m2",
+        "fracao_ideal",
+        "vagas_garagem",
+        "composicao_unidade",
+        "idade_real_anos",
+        "estado_conservacao",
+        "matricula_imovel",
+        "regime_incorporacao",
+        "sistemas_vistoriados"
       ],
       "properties": {
         "id": {
@@ -380,6 +394,87 @@
         "created_at": {
           "type": "string",
           "format": "date-time"
+        },
+        "tipologia_nbr12721": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "objeto_vistoria": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unidade_identificacao": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unidade_pavimento": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "area_privativa_m2": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "area_comum_m2": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "fracao_ideal": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "vagas_garagem": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "composicao_unidade": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "idade_real_anos": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "estado_conservacao": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "matricula_imovel": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "regime_incorporacao": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sistemas_vistoriados": {
+          "description": "JSON livre (objeto ou lista), copiado como está no banco."
         }
       }
     },
@@ -404,7 +499,8 @@
         "valor_contrato",
         "created_at",
         "executores",
-        "nbrs"
+        "nbrs",
+        "nivel_inspecao"
       ],
       "properties": {
         "id": {
@@ -496,6 +592,12 @@
           "items": {
             "$ref": "#/$defs/contrato_nbr"
           }
+        },
+        "nivel_inspecao": {
+          "type": [
+            "integer",
+            "null"
+          ]
         }
       }
     },
@@ -517,7 +619,8 @@
         "endereco",
         "representante_legal",
         "usuario_id",
-        "arquivo_assinatura"
+        "arquivo_assinatura",
+        "rnp"
       ],
       "properties": {
         "id": {
@@ -594,6 +697,12 @@
             "null"
           ],
           "description": "Caminho da imagem de assinatura no ZIP (arquivos/assinaturas/...), ou null."
+        },
+        "rnp": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },

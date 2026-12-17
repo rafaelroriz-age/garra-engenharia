@@ -5,6 +5,7 @@
       "args": ["-m", "mcp_garra.server"],
       "cwd": "04_backend",
       "env": {
+        "PYTHONPATH": "04_backend",
         "GARRA_API_URL": "${GARRA_API_URL:-http://localhost:8000}",
         "GARRA_API_TOKEN": "${GARRA_API_TOKEN}"
       }

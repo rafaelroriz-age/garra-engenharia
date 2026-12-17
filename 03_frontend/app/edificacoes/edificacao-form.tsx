@@ -1,16 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import type { Edificacao, EdificacaoInput } from "@/lib/types";
+import type { Edificacao, EdificacaoInput, SistemaPredial } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
-import { ApiError } from "@/lib/api-client";
+import { api, ApiError } from "@/lib/api-client";
 import { ApiErrorAlert } from "@/components/api-error-alert";
-import { SISTEMAS_CONSTRUTIVOS, SISTEMA_CONSTRUTIVO_OUTRO } from "@/lib/opcoes-cadastro";
+import {
+  ESTADOS_CONSERVACAO,
+  OBJETOS_VISTORIA,
+  SISTEMAS_CONSTRUTIVOS,
+  SISTEMA_CONSTRUTIVO_OUTRO,
+  TIPOLOGIAS_NBR12721,
+} from "@/lib/opcoes-cadastro";
 
 const TIPOLOGIAS = ["Residencial", "Comercial", "Misto", "Industrial"];
 
@@ -49,6 +55,50 @@ export function EdificacaoForm({ initialValue, submitLabel, onSubmit, onCancel }
   const [orientacoes, setOrientacoes] = useState(initialValue?.orientacoes_acesso ?? "");
   const [descricaoPavimentos, setDescricaoPavimentos] = useState(initialValue?.descricao_pavimentos ?? "");
   const [areaTotal, setAreaTotal] = useState(initialValue?.area_total_m2?.toString() ?? "");
+  // Cadastro do imóvel para o laudo (reunião com o cliente, 2026-12).
+  const [tipologiaNbr, setTipologiaNbr] = useState(initialValue?.tipologia_nbr12721 ?? "");
+  const [objetoVistoria, setObjetoVistoria] = useState(initialValue?.objeto_vistoria ?? "");
+  const [unidade, setUnidade] = useState(initialValue?.unidade_identificacao ?? "");
+  const [unidadePavimento, setUnidadePavimento] = useState(initialValue?.unidade_pavimento ?? "");
+  const [areaPrivativa, setAreaPrivativa] = useState(initialValue?.area_privativa_m2?.toString() ?? "");
+  const [areaComum, setAreaComum] = useState(initialValue?.area_comum_m2?.toString() ?? "");
+  const [fracaoIdeal, setFracaoIdeal] = useState(initialValue?.fracao_ideal?.toString() ?? "");
+  const [vagas, setVagas] = useState(initialValue?.vagas_garagem?.toString() ?? "");
+  const [composicao, setComposicao] = useState(initialValue?.composicao_unidade ?? "");
+  const [idadeReal, setIdadeReal] = useState(initialValue?.idade_real_anos?.toString() ?? "");
+  const [estadoConservacao, setEstadoConservacao] = useState(initialValue?.estado_conservacao ?? "");
+  const [matricula, setMatricula] = useState(initialValue?.matricula_imovel ?? "");
+  const [regimeIncorporacao, setRegimeIncorporacao] = useState(initialValue?.regime_incorporacao ?? "");
+  const [sistemasVistoriados, setSistemasVistoriados] = useState<string[]>(
+    initialValue?.sistemas_vistoriados ?? [],
+  );
+  const [sistemasPrediais, setSistemasPrediais] = useState<string[]>([]);
+
+  useEffect(() => {
+    let ativo = true;
+    api
+      .get<SistemaPredial[]>("/sistemas-prediais")
+      .then((lista) => {
+        if (ativo) setSistemasPrediais(lista.map((sistema) => sistema.nome));
+      })
+      .catch(() => {
+        // Sem a lista (offline), o formulário segue com os sistemas já marcados.
+      });
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  const opcoesSistemas = [
+    ...sistemasPrediais,
+    ...sistemasVistoriados.filter((nome) => !sistemasPrediais.includes(nome)),
+  ];
+
+  function alternarSistema(nome: string) {
+    setSistemasVistoriados((atual) =>
+      atual.includes(nome) ? atual.filter((item) => item !== nome) : [...atual, nome],
+    );
+  }
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<ApiError | Error | null>(null);
@@ -79,6 +129,25 @@ export function EdificacaoForm({ initialValue, submitLabel, onSubmit, onCancel }
     if (bairro.length > 120) errors.bairro = "Use no máximo 120 caracteres.";
     if (contatoNome.length > 120) errors.contato_local_nome = "Use no máximo 120 caracteres.";
     if (contatoTelefone.length > 40) errors.contato_local_telefone = "Use no máximo 40 caracteres.";
+    for (const [campo, valor] of [
+      ["area_privativa_m2", areaPrivativa],
+      ["area_comum_m2", areaComum],
+      ["fracao_ideal", fracaoIdeal],
+    ] as const) {
+      if (valor.trim() && (!Number.isFinite(Number(valor)) || Number(valor) < 0))
+        errors[campo] = "Informe um número maior ou igual a zero.";
+    }
+    for (const [campo, valor] of [
+      ["vagas_garagem", vagas],
+      ["idade_real_anos", idadeReal],
+    ] as const) {
+      if (valor.trim() && (!Number.isInteger(Number(valor)) || Number(valor) < 0))
+        errors[campo] = "Informe um número inteiro maior ou igual a zero.";
+    }
+    if (unidade.length > 120) errors.unidade_identificacao = "Use no máximo 120 caracteres.";
+    if (unidadePavimento.length > 60) errors.unidade_pavimento = "Use no máximo 60 caracteres.";
+    if (matricula.length > 80) errors.matricula_imovel = "Use no máximo 80 caracteres.";
+    if (regimeIncorporacao.length > 120) errors.regime_incorporacao = "Use no máximo 120 caracteres.";
     if (sistemaSelecao === SISTEMA_CONSTRUTIVO_OUTRO && !sistemaOutro.trim())
       errors.sistema_construtivo = "Especifique o sistema construtivo.";
     setFieldErrors(errors);
@@ -112,6 +181,20 @@ export function EdificacaoForm({ initialValue, submitLabel, onSubmit, onCancel }
         contato_local_telefone: contatoTelefone.trim() || null,
         orientacoes_acesso: orientacoes.trim() || null,
         documentos_tecnicos: initialValue?.documentos_tecnicos ?? null,
+        tipologia_nbr12721: tipologiaNbr || null,
+        objeto_vistoria: objetoVistoria || null,
+        unidade_identificacao: unidade.trim() || null,
+        unidade_pavimento: unidadePavimento.trim() || null,
+        area_privativa_m2: areaPrivativa.trim() ? Number(areaPrivativa) : null,
+        area_comum_m2: areaComum.trim() ? Number(areaComum) : null,
+        fracao_ideal: fracaoIdeal.trim() ? Number(fracaoIdeal) : null,
+        vagas_garagem: vagas.trim() ? Number(vagas) : null,
+        composicao_unidade: composicao.trim() || null,
+        idade_real_anos: idadeReal.trim() ? Number(idadeReal) : null,
+        estado_conservacao: estadoConservacao || null,
+        matricula_imovel: matricula.trim() || null,
+        regime_incorporacao: regimeIncorporacao.trim() || null,
+        sistemas_vistoriados: sistemasVistoriados.length > 0 ? sistemasVistoriados : null,
       });
     } catch (err) {
       if (err instanceof ApiError) {
@@ -344,6 +427,215 @@ export function EdificacaoForm({ initialValue, submitLabel, onSubmit, onCancel }
             onChange={(event) => setDescricaoPavimentos(event.target.value)}
             rows={3}
           />
+        </div>
+      </fieldset>
+
+      <fieldset className="space-y-4">
+        <legend className="text-sm font-semibold text-muted-foreground">Imóvel no laudo</legend>
+        <p className="text-xs text-muted-foreground">
+          Dados da apresentação do imóvel no laudo (objeto, tipologia da NBR 12721 e caracterização da unidade).
+        </p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="tipologia_nbr12721">Tipologia (Tabela 1 da NBR 12721)</Label>
+            <Select
+              id="tipologia_nbr12721"
+              value={tipologiaNbr}
+              onChange={(event) => setTipologiaNbr(event.target.value)}
+            >
+              <option value="">Selecione...</option>
+              {["Residencial", "Comercial", "Industrial"].map((grupo) => (
+                <optgroup key={grupo} label={grupo}>
+                  {TIPOLOGIAS_NBR12721.filter((item) => item.grupo === grupo).map((item) => (
+                    <option key={item.codigo} value={item.codigo}>
+                      {item.codigo} · {item.descricao}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="objeto_vistoria">Objeto da vistoria</Label>
+            <Select
+              id="objeto_vistoria"
+              value={objetoVistoria}
+              onChange={(event) => setObjetoVistoria(event.target.value)}
+            >
+              <option value="">Selecione...</option>
+              {OBJETOS_VISTORIA.map((item) => (
+                <option key={item.codigo} value={item.codigo}>
+                  {item.descricao}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="unidade_identificacao">Unidade</Label>
+            <Input
+              id="unidade_identificacao"
+              maxLength={120}
+              placeholder="Ex.: Apartamento 1404"
+              value={unidade}
+              onChange={(event) => setUnidade(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.unidade_identificacao)}
+              aria-describedby={desc("unidade_identificacao")}
+            />
+            {erro("unidade_identificacao")}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="unidade_pavimento">Pavimento da unidade</Label>
+            <Input
+              id="unidade_pavimento"
+              maxLength={60}
+              placeholder="Ex.: 14º pavimento"
+              value={unidadePavimento}
+              onChange={(event) => setUnidadePavimento(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.unidade_pavimento)}
+              aria-describedby={desc("unidade_pavimento")}
+            />
+            {erro("unidade_pavimento")}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="area_privativa_m2">Área privativa (m²)</Label>
+            <Input
+              id="area_privativa_m2"
+              type="number"
+              step="0.01"
+              min="0"
+              value={areaPrivativa}
+              onChange={(event) => setAreaPrivativa(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.area_privativa_m2)}
+              aria-describedby={desc("area_privativa_m2")}
+            />
+            {erro("area_privativa_m2")}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="area_comum_m2">Área comum (m²)</Label>
+            <Input
+              id="area_comum_m2"
+              type="number"
+              step="0.01"
+              min="0"
+              value={areaComum}
+              onChange={(event) => setAreaComum(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.area_comum_m2)}
+              aria-describedby={desc("area_comum_m2")}
+            />
+            {erro("area_comum_m2")}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="fracao_ideal">Fração ideal</Label>
+            <Input
+              id="fracao_ideal"
+              type="number"
+              step="any"
+              min="0"
+              value={fracaoIdeal}
+              onChange={(event) => setFracaoIdeal(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.fracao_ideal)}
+              aria-describedby={desc("fracao_ideal")}
+            />
+            {erro("fracao_ideal")}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="vagas_garagem">Vagas de garagem</Label>
+            <Input
+              id="vagas_garagem"
+              type="number"
+              step="1"
+              min="0"
+              value={vagas}
+              onChange={(event) => setVagas(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.vagas_garagem)}
+              aria-describedby={desc("vagas_garagem")}
+            />
+            {erro("vagas_garagem")}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="idade_real_anos">Idade real (anos)</Label>
+            <Input
+              id="idade_real_anos"
+              type="number"
+              step="1"
+              min="0"
+              value={idadeReal}
+              onChange={(event) => setIdadeReal(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.idade_real_anos)}
+              aria-describedby={desc("idade_real_anos")}
+            />
+            {erro("idade_real_anos")}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="estado_conservacao">Estado de conservação</Label>
+            <Select
+              id="estado_conservacao"
+              value={estadoConservacao}
+              onChange={(event) => setEstadoConservacao(event.target.value)}
+            >
+              <option value="">Selecione...</option>
+              {ESTADOS_CONSERVACAO.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="matricula_imovel">Matrícula do imóvel</Label>
+            <Input
+              id="matricula_imovel"
+              maxLength={80}
+              value={matricula}
+              onChange={(event) => setMatricula(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.matricula_imovel)}
+              aria-describedby={desc("matricula_imovel")}
+            />
+            {erro("matricula_imovel")}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="regime_incorporacao">Regime de incorporação</Label>
+            <Input
+              id="regime_incorporacao"
+              maxLength={120}
+              placeholder="Ex.: patrimônio de afetação"
+              value={regimeIncorporacao}
+              onChange={(event) => setRegimeIncorporacao(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.regime_incorporacao)}
+              aria-describedby={desc("regime_incorporacao")}
+            />
+            {erro("regime_incorporacao")}
+          </div>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="composicao_unidade">Composição da unidade</Label>
+          <Textarea
+            id="composicao_unidade"
+            value={composicao}
+            onChange={(event) => setComposicao(event.target.value)}
+            rows={3}
+            placeholder="Ex.: 3 suítes, sala de estar e jantar, cozinha, área de serviço, varanda gourmet"
+          />
+        </div>
+        <div className="space-y-2">
+          <p className="text-sm font-medium">Sistemas a vistoriar</p>
+          {opcoesSistemas.length === 0 ? (
+            <p className="text-xs text-muted-foreground">Carregando a lista de sistemas prediais...</p>
+          ) : (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {opcoesSistemas.map((nome) => (
+                <label key={nome} className="flex min-h-11 items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4"
+                    checked={sistemasVistoriados.includes(nome)}
+                    onChange={() => alternarSistema(nome)}
+                  />
+                  {nome}
+                </label>
+              ))}
+            </div>
+          )}
         </div>
       </fieldset>
 

@@ -72,6 +72,21 @@ CAMPOS_PRESERVAVEIS_AUSENTES = (
     "contato_local_nome",
     "contato_local_telefone",
     "orientacoes_acesso",
+    # Cadastro do imóvel para o laudo (2026-12): idem; o MCP e telas antigas não os enviam.
+    "tipologia_nbr12721",
+    "objeto_vistoria",
+    "unidade_identificacao",
+    "unidade_pavimento",
+    "area_privativa_m2",
+    "area_comum_m2",
+    "fracao_ideal",
+    "vagas_garagem",
+    "composicao_unidade",
+    "idade_real_anos",
+    "estado_conservacao",
+    "matricula_imovel",
+    "regime_incorporacao",
+    "sistemas_vistoriados",
 )
 
 

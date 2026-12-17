@@ -325,7 +325,7 @@ async def test_ordem_das_mensagens_e_system_identico_com_e_sem_rag():
     assert "Estrutura" in com[1]["content"] and DELIMITADOR_INICIO in com[1]["content"]
     assert com[1]["content"].count("<<<LEGENDA_BRUTA_FIM>>>") == 1  # o texto não fecha o delimitador
     resposta = json.loads(com[2]["content"])
-    assert resposta["legenda_sugerida"] == "Armadura exposta na viga com corrosão."  # saneada
+    assert resposta["legenda_tecnica"] == "Armadura exposta na viga com corrosão."  # saneada
     assert resposta["nivel_certeza"] == "causa_documentalmente_comprovada"
     assert resposta["status_validacao"] == "aprovada"
     # Mensagem final: material de apoio dentro de DADOS DA OCORRÊNCIA, antes da legenda bruta, saneado.

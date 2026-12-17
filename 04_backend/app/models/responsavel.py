@@ -28,6 +28,8 @@ class Responsavel(Base):
     tipo: Mapped[str] = mapped_column(String, nullable=False)
     cpf_cnpj: Mapped[str] = mapped_column(String, nullable=True)
     crea: Mapped[str] = mapped_column(String, nullable=True)
+    # RNP: Registro Nacional Profissional do CONFEA, impresso junto do CREA no laudo.
+    rnp: Mapped[str | None] = mapped_column(String(30), nullable=True)
     email: Mapped[str] = mapped_column(String, nullable=True)
     telefone: Mapped[str] = mapped_column(String, nullable=True)
     # Bloco de assinatura dos laudos (V1-01): título ("Engenheiro Civil"), lista de

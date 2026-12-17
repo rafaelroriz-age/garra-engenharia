@@ -19,7 +19,8 @@ interface LogoProps {
  */
 export function Logo({ variant, className }: LogoProps) {
   const negativa = variant !== "principal";
-  const tamanho = variant === "principal" ? "h-24" : variant === "horizontal" ? "h-20 sm:h-24" : "h-16";
+  const tamanho =
+    variant === "principal" ? "h-32 sm:h-40" : variant === "horizontal" ? "h-28 sm:h-36" : "h-16";
   return (
     // eslint-disable-next-line @next/next/no-img-element -- export estático (unoptimized)
     <img

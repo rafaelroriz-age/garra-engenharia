@@ -54,6 +54,12 @@ class Settings(BaseSettings):
     minio_host: str = "localhost"
     minio_api_port: int = 9000
     minio_use_ssl: bool = False
+    # Provedor S3 gerenciado (Cloudflare R2, Backblaze B2, Supabase Storage, AWS): URL completa
+    # do endpoint, com esquema e caminho se houver. Preenchida, substitui host/porta/SSL acima.
+    minio_endpoint: str = ""
+    # Região da assinatura SigV4: "us-east-1" no MinIO e no R2 ("auto" também vale no R2);
+    # a do bucket no B2 (ex.: "us-east-005") e no Supabase (ex.: "sa-east-1").
+    minio_region: str = "us-east-1"
 
     # --- Storage (DEC-57): s3 (MinIO/AWS) ou disco local --------------------------
     storage_provedor: Literal["s3", "local"] = "s3"
@@ -119,7 +125,9 @@ class Settings(BaseSettings):
 
     @property
     def minio_endpoint_url(self) -> str:
-        """URL completa (com esquema) do endpoint S3-compatível do MinIO."""
+        """URL completa (com esquema) do endpoint S3-compatível (MinIO ou provedor gerenciado)."""
+        if self.minio_endpoint.strip():
+            return self.minio_endpoint.strip().rstrip("/")
         scheme = "https" if self.minio_use_ssl else "http"
         return f"{scheme}://{self.minio_host}:{self.minio_api_port}"
 

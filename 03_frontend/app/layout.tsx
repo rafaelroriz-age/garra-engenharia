@@ -38,7 +38,7 @@ const plexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Garra Perícias e Avaliações · Relatórios Prediais",
+    default: "Garra Perícias e Avaliações · Laudos Técnicos",
     template: "%s · Garra Perícias e Avaliações",
   },
   description:

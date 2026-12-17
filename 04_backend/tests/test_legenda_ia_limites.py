@@ -176,6 +176,8 @@ class _BancoFalso:
 
     def __init__(self) -> None:
         self.adicionados: list = []
+        # Como a `AsyncSession` real: `auditoria_service.registrar` grava pendências em `db.info`.
+        self.info: dict = {}
 
     async def execute(self, _consulta) -> _ResultadoVazio:
         return _ResultadoVazio()

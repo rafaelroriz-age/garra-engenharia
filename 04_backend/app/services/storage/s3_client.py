@@ -48,7 +48,7 @@ class S3StorageClient(StorageClient):
             endpoint_url=self._settings.minio_endpoint_url,
             aws_access_key_id=self._settings.minio_root_user,
             aws_secret_access_key=self._settings.minio_root_password,
-            region_name="us-east-1",
+            region_name=self._settings.minio_region,
             # SigV4 + path-style é o que o MinIO espera por padrão.
             config=BotoConfig(signature_version="s3v4", s3={"addressing_style": "path"}),
         )
