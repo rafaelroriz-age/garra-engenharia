@@ -5,6 +5,7 @@
         "properties": {
           "arquivo": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "Arquivo",
             "type": "string"
           },
@@ -24,6 +25,7 @@
         "properties": {
           "arquivo": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "Arquivo",
             "type": "string"
           }
@@ -323,7 +325,6 @@
                 "type": "number"
               },
               {
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
@@ -1005,7 +1006,6 @@
                 "type": "number"
               },
               {
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
@@ -5577,7 +5577,6 @@
           "custo_estimado_usd": {
             "anyOf": [
               {
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
