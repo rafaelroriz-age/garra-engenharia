@@ -108,6 +108,7 @@
     <h1>4. OBJETO</h1>
     {% for paragrafo in objeto_paragrafos %}<p>{{ paragrafo }}</p>{% endfor %}
     {% if caracterizacao_imovel %}<table class="caracterizacao"><caption>Caracterização do imóvel</caption>{% for item in caracterizacao_imovel %}<tr><th>{{ item.rotulo }}</th><td>{{ item.valor }}</td></tr>{% endfor %}</table>{% endif %}
+    {% if imagem_aerea_data_uri %}<figure class="figura"><img src="{{ imagem_aerea_data_uri }}" alt="Imagem aérea do local"><figcaption>Imagem aérea do local do imóvel.</figcaption></figure>{% endif %}
   </section>
   <section class="capitulo">
     <h1>5. METODOLOGIA</h1>

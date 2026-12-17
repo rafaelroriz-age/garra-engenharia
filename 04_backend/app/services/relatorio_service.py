@@ -46,6 +46,9 @@ from app.services.report_generator.ltip_contexto import (
     montar_contexto_ltip,
     validar_contexto_ltip,
 )
+from app.services.report_generator.ltip_contexto import (
+    anexar_imagem_aerea as anexar_imagem_aerea_ltip,
+)
 from app.services.report_generator.rfip_contexto import (
     TIPO_RFIP,
     extrair_fotos_rfip,
@@ -290,6 +293,7 @@ registrar_emissor(
         validar_contexto=validar_contexto_ltip,
         extrair_fotos=extrair_fotos_ltip,
         pipeline="ltip_pipeline",
+        anexar_do_storage=anexar_imagem_aerea_ltip,
     ),
 )
 

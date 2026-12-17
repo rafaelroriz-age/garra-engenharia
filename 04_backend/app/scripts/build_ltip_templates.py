@@ -64,6 +64,11 @@ CARACTERIZACAO_HTML = (
     "<tr><th>{{ item.rotulo }}</th><td>{{ item.valor }}</td></tr>"
     "{% endfor %}</table>{% endif %}"
 )
+#: Imagem aérea do local (documento técnico "Imagem aérea" da edificação), logo após a caracterização.
+IMAGEM_AEREA_HTML = (
+    '{% if imagem_aerea_data_uri %}<figure class="figura"><img src="{{ imagem_aerea_data_uri }}" '
+    'alt="Imagem aérea do local"><figcaption>Imagem aérea do local do imóvel.</figcaption></figure>{% endif %}'
+)
 #: Linha do RNP do responsável técnico (omitida quando o cadastro não tem RNP).
 RNP_HTML = '{% if fiscal.rnp and fiscal.rnp != "—" %} — RNP {{ fiscal.rnp }}{% endif %}'
 RNP_DOCX = '{% if fiscal.rnp and fiscal.rnp != "—" %} — RNP {{ fiscal.rnp }}{% endif %}'
@@ -99,7 +104,7 @@ def gerar_html(layout: dict[str, Any]) -> str:
         f'  <section class="capitulo">\n'
         f"    <h1>{titulo}</h1>\n"
         f"    {{% for paragrafo in {chave}_paragrafos %}}<p>{{{{ paragrafo }}}}</p>{{% endfor %}}\n"
-        + (f"    {CARACTERIZACAO_HTML}\n" if chave == "objeto" else "")
+        + (f"    {CARACTERIZACAO_HTML}\n    {IMAGEM_AEREA_HTML}\n" if chave == "objeto" else "")
         + "  </section>"
         for chave, titulo in SECOES_CORPO
     )
@@ -273,6 +278,11 @@ def _caracterizacao_docx(documento: Any) -> None:
     rotulo.font.size = Pt(10)
     tabela.cell(1, 1).paragraphs[0].add_run("{{ item.valor }}").font.size = Pt(10)
     tabela.cell(2, 0).text = "{%tr endfor %}"
+    documento.add_paragraph("{%p endif %}")
+    # Imagem aérea do local: `InlineImage` montada por `ltip_pipeline.gerar_docx` (ou vazio).
+    documento.add_paragraph("{%p if imagem_aerea %}")
+    documento.add_paragraph("{{ imagem_aerea }}")
+    documento.add_paragraph("Imagem aérea do local do imóvel.")
     documento.add_paragraph("{%p endif %}")
 
 

@@ -238,3 +238,22 @@ def caracterizacao_imovel(
         )
     )
     return [{"rotulo": rotulo, "valor": valor} for rotulo, valor in linhas if valor]
+
+
+# Tipos de documento técnico da edificação tratados como imagem aérea/localização do imóvel.
+TIPOS_IMAGEM_AEREA = frozenset(
+    {"imagem aérea", "imagem aerea", "localização", "localizacao", "mapa", "vista aérea"}
+)
+
+
+def imagem_aerea_storage_key(documentos_tecnicos: dict[str, Any] | None) -> str | None:
+    """`storage_key` do último documento técnico do tipo "Imagem aérea" (ou localização/mapa)."""
+    itens = (documentos_tecnicos or {}).get("itens") or []
+    for item in reversed(itens):
+        if not isinstance(item, dict):
+            continue
+        if str(item.get("tipo") or "").strip().lower() in TIPOS_IMAGEM_AEREA and _texto(
+            item.get("storage_key")
+        ):
+            return str(item["storage_key"]).strip()
+    return None

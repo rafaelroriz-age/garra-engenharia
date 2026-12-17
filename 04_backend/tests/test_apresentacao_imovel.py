@@ -259,3 +259,70 @@ def test_vistoria_residencial_sem_cadastro_mantem_os_textos_antigos():
     antigo = {"tipologia": "Residencial", "sistema_construtivo": "Alvenaria"}
     assert texto_tipologia(antigo) == ["Tipologia da edificação: Residencial."]
     assert texto_caracterizacao(antigo) == ["Sistema construtivo: Alvenaria."]
+
+
+# --- imagem aérea do local --------------------------------------------------------------
+
+
+def _jpeg() -> bytes:
+    import io
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (40, 30), (10, 120, 40)).save(buffer, format="JPEG")
+    return buffer.getvalue()
+
+
+def test_imagem_aerea_e_o_ultimo_documento_do_tipo():
+    documentos = {
+        "itens": [
+            {"nome": "a.jpg", "tipo": "Imagem aérea", "storage_key": "docs/a.jpg"},
+            {"nome": "art.pdf", "tipo": "ART", "storage_key": "docs/art.pdf"},
+            {"nome": "b.png", "tipo": "Localização", "storage_key": "docs/b.png"},
+        ]
+    }
+    assert ap.imagem_aerea_storage_key(documentos) == "docs/b.png"
+    assert ap.imagem_aerea_storage_key({"itens": [{"tipo": "ART", "storage_key": "x"}]}) is None
+    assert ap.imagem_aerea_storage_key(None) is None
+
+
+class _StorageFalso:
+    def __init__(self, objetos: dict[str, bytes]):
+        self.objetos = objetos
+
+    def download(self, chave: str) -> bytes:
+        return self.objetos[chave]
+
+
+def test_anexar_imagem_aerea_e_opcional():
+    from app.services.report_generator.ltip_contexto import anexar_imagem_aerea
+
+    contexto = {"imagem_aerea_storage_key": "docs/a.jpg", "imagem_aerea_data_uri": None}
+    anexar_imagem_aerea(contexto, _StorageFalso({"docs/a.jpg": _jpeg()}))
+    assert contexto["imagem_aerea_data_uri"].startswith("data:image/jpeg;base64,")
+
+    ausente = {"imagem_aerea_storage_key": "docs/nao-existe.jpg", "imagem_aerea_data_uri": None}
+    anexar_imagem_aerea(ausente, _StorageFalso({}))  # não levanta
+    assert ausente["imagem_aerea_data_uri"] is None
+
+
+def test_ltip_imprime_a_imagem_aerea_no_html_e_no_docx(tmp_path: Path):
+    from app.services.report_generator.ltip_contexto import anexar_imagem_aerea
+
+    contexto = _contexto_ltip()
+    contexto["imagem_aerea_storage_key"] = "docs/a.jpg"
+    anexar_imagem_aerea(contexto, _StorageFalso({"docs/a.jpg": _jpeg()}))
+    html = ltip_pipeline.renderizar_html(contexto, {})
+    assert "Imagem aérea do local do imóvel." in html
+
+    destino = tmp_path / "ltip.docx"
+    ltip_pipeline.gerar_docx(contexto, {}, destino)
+    documento = Document(str(destino))
+    assert "Imagem aérea do local do imóvel." in _texto_docx(destino)
+    assert len(documento.inline_shapes) >= 2  # logo da capa + imagem aérea
+
+    sem = _contexto_ltip()
+    destino_sem = tmp_path / "ltip-sem.docx"
+    ltip_pipeline.gerar_docx(sem, {}, destino_sem)
+    assert "Imagem aérea" not in _texto_docx(destino_sem)
