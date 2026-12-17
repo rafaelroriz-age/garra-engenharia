@@ -17,7 +17,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
         <div className="max-w-xl">
           <p className="display-wide text-4xl font-bold uppercase leading-[1.02] tracking-tight xl:text-5xl">
-            Sistema de Automação de Relatórios Prediais
+            Sistema de Automação de Laudos Técnicos
           </p>
           <div aria-hidden="true" className="mt-6 h-[3px] w-16 bg-sinal" />
         </div>
