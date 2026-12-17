@@ -1,0 +1,576 @@
+Gravação no desktop 2026-12-03 15:44:14
+Thu, Dec 3, 2026
+
+0:00 - Unidentified Speaker
+Calma.
+
+0:01 - Unidentified Speaker
+Opa.
+
+0:02 - Participant 2
+Entrou, hein?
+
+0:04 - Participant 1
+Tá dando certo. Ah, não.
+
+0:09 - Unidentified Speaker
+Tá certo, tá certo.
+
+0:12 - Participant 2
+Não, tá transcribido.
+
+0:15 - Participant 1
+Lá ele.
+
+0:17 - Participant 2
+Entrou aí, lá ele.
+
+0:21 - Participant 1
+Não, mas aí...
+
+0:24 - Participant 2
+Lá ele.
+
+0:26 - Participant 1
+Aqui, ó.
+
+0:28 - Participant 2
+Você tá andando muito com o pessoal Zé, quer dizer... Vou ficar com esse vídeo lá, ele... Deixa eu ver aqui...
+
+0:36 - Participant 1
+Ah, será que eu tenho que colocar aqui, abrir link?
+
+0:40 - Participant 2
+O meu já tá transcrevendo. Hã? Fica de boa, o meu já tá transcrevendo. Aqui ó, deixa eu te mandar um print de como é que transcreve. O seu tá no... Você não baixou ele, você tá pelo browser.
+
+0:54 - Participant 1
+Ah, tem que baixar ele. Tá funcionando e vamos lá eu tô aqui com o site aberto e aí que acontece essa primeira parte do site ela precisa a primeira parte de qualquer de qualquer edificação vamos dizer assim é a parte do cadastro no cadastro dele, seja para qualquer tipo de serviço, eu tenho algumas informações que são extremamente relevantes para qualquer laudo. Então, o primeiro laudo, a primeira parte do laudo, a gente faz a apresentação do imóvel em si.
+
+ Então, vou pegar aqui um... Um laudo que eu já tenha feito. Bom, vamos tratar hoje de recebimento de obras, então que eu pego um laudo. No laudo, perceba que tem a capa, blá, blá, blá histórico do que se trata esse serviço, né? As considerações presidiares, pressupostos, tal, tal, tal. E aqui, no objeto, é onde faz, é relacionado a essa parte do site que trata-se cadastro. Então, no objeto tem um objeto geral, né?
+
+ Onde eu falo do que o laudo vai ser relacionado, né? Então, que eu falei que o presente laudo a inspeção técnica realizada do apartamento residencial 1404, localizado no 14º pavimento do empreendimento Opus Tiro Ricardo Paranho. Então aí no cadastro como seria? Por exemplo, se trata de apartamento, casa-terra?
+
+3:00 - Participant 2
+Apartamento, casa, edificação completa. Como é que você chama um prédio inteiro?
+
+3:07 - Participant 1
+Um prédio inteiro seria residência multifamiliar, Aí aqui tem a tipologia, né? R16. Aqui nessa tipologia, de acordo com a tabela 1, tem a classificação da NBR 12.7.2.1. Que é o que referencia, por exemplo, quando lá o CUBE, o CUBE também, ele é padronizado conforme essa tabela aqui, ó. Nessa tabela 1 da NBR 12.7.7.2.1. Vou te mostrar aqui o que trata essa tabela.
+
+3:41 - Participant 2
+rápido rapidamente beleza coisa linda isso não vai precisar me mandar nada eu vou lá e puxo puxo do api do governo bom demais certeza certeza não se você tiver aí pode mandar mas tá eu tenho ela aqui vou puxar ela eu vou puxar ela igual a gente faz com eu já fiz lá com ela aqui ó o que não tem Eu me lasco lá, né?
+
+4:11 - Participant 1
+Nada no teste agora, porque tem norma e faz só isso aí. Tá carregando, meu notebook tá lento também. Só não limpar o cooler dele.
+
+4:24 - Participant 1
+Então vamos fazer uma chuca nela.
+
+4:27 - Participant 2
+É, é a chuca.
+
+4:29 - Participant 2
+Sai igual água de chuca.
+
+4:31 - Participant 1
+Água limpinha, isso aí é uma água transparente. Aí, travou, tá vendo? Não é minha culpa. Meu Deus do céu.
+
+4:44 - Participant 2
+Eles também têm sentimento. Preparar pra quando as máquinas aí dominam a luz.
+
+4:52 - Participant 1
+Jesus amado. Aqui ó, essa aqui é a tabela. A tabela 1 é fala sobre os projetos padrão que existem hoje, classificados. O primeiro projeto padrão é a residência padrão baixo, que também tem o código R1B, para a residência familiar, ou seja, para uma família. Então, ela pode ser residência padrão baixo, residência padrão normal e residência padrão alto. Se for residência padrão baixo, tem o código R1B e normal R1N e R1A, se for alto.
+
+ Aí aqui tem a classificação. Agora, se for residência popular, recebe a classificação RP1Q. Agora, se for multifamiliar, como é o caso de prédio, ela pode ser do tipo projeto de interesse social, que é aquele apartamento da caixa, da prefeitura. Isso. Como ela também pode ser prédio popular. Aí o prédio popular padrão baixo pode ser prédio popular padrão normal. Você está vendo aí na câmera? Como ela também pode ser residência multifamiliar, que é um desses prédios que eu faço geralmente serviços, que são domínios fechados, verticais.
+
+ Ou em casa aqui é só vertical. Aí ela, aí tem ela, padrão baixo, que pode ser, é que ela, pavimento TR, mais 7 pavimentos X, CR1, pode ser padrão RA, e também pode ser R6, mais 16 pavimentos, então, baixa ou alta. E aí, por exemplo, é um comercio, aí pode ser padrão normal e alta, pode ser tipo, salas de... Né? De até oito pavimentos aí vem aqui, né? Padrão normal e alto e aí ela pode ser também 16 lojas acima de dezesseis pavimentos e comercial andar livre.
+
+ Então essa é uma da CNBR aqui pra você ter material aí.
+
+7:08 - Participant 1
+É tudo isso aí vai tá tudo de um banco de dados.
+
+7:13 - Participant 2
+Porque aí relaciona com já com o que é o Vou anotar aqui, ó.
+
+7:26 - Unidentified Speaker
+Beleza.
+
+7:28 - Participant 1
+Cadastro de imóveis de tipos de edificação. TABELA D TABELA 1 J NBR 2721 É isso mesmo. Te mandei. Beleza. Aí, voltando aqui. Cadê o PDF? Aí no PDF, aí eu coloco aqui, ó. Aqui eu especifico do que se trata, né? Se é um apartamento, qual o número dele. Que informa de texto mesmo, tá? Mas lá, se tivesse, por exemplo, a opção, por exemplo, quando eu colocar residência multifamiliar R16, apareceu um canto, se trata do apartamento, né?
+
+ Porque às vezes eu sou contratado pra fazer a área comum do prédio, não o apartamento, entendeu? Então, seria apartamento residencial ou área comum. Aí, área comum é o serviço de administração quando é apartamento Quando for residência familiar pode ser 8 ou padrão médio, baixo, alto. Pode ser residencial ou área comum. Agora, pode falar.
+
+8:50 - Participant 2
+Comercial é outra?
+
+8:51 - Participant 1
+Aí é outra tipologia, é outro padrão construtivo. Tá lá também, né? Tá lá também. Beleza.
+
+8:57 - Participant 2
+Aí aqui eu faço a especificação.
+
+9:00 - Participant 1
+Ela tem três suítes, sala de estar, tal, tal, tal. Isso aqui é na inspeção. Então isso aqui não tem como eu colocar colocar isso agora, né? Isso aí pode ser colocado alguma coisa, mas assim, é, varia muito, tem apartamento que modifica muito. Aí aqui, olha só, as caracterizações do imóvel que eu tô historiando. Aqui tem o nome da unidade, movimento, área total, área ativa, área comum, fração ideal, vagas, composição, idade real, estado de conservação.
+
+ Isso aqui é importante ter no cadastro. Tá? Se quiser eu te mando esse laudo aqui, não sei se eu te mandei ele. Pode ir, eu acho que não mandou não. Área total, área ativa, área comum, fração ideal, vagas, composição, idade real, isso aqui é importante ter em cadastro tá? Se quiser eu te mando esse laudo aqui, não sei se eu te mandei ele pode, eu acho que não mandou não laudo de história de recebimento?
+
+
+
+10:20 - Participant 2
+eu acho que, aliás, pode ter até mandado, mas na certeza tem que fazer a verificação no banco então é importante você me mandar aí que eu tiro um print tá, vou te mandar agora verificar no banco se... Se ele existe, porque às vezes não é bom confiar no cloud 100% não. O GPT mente, tá?
+
+10:44 - Participant 2
+Ela tem uma virtualidade muito alta e ele mente muito.
+
+10:49 - Participant 1
+Até 36%, né? 36% sim.
+
+10:52 - Participant 2
+Você pode usar um pouquinho da... Já fiz. Ele mesmo não... Você não diminui esse tipo de configuração nele.
+
+11:01 - Participant 1
+Aí, ó, Rafael. Tem mais caracter, quais são os temas no memorial descritivo e pra lá, inserir sistemas, aí pias, paredes, quadrias, bancadas, louças mentais, infraestrutura o sistema é o memorial descritivo do, mas o que vai usar é aquela, aquela tablet mandei tem aqui a gente conversa demais, hein? A conversa aqui é só você cobrando boleto Cadê meu pagamento? Cadê meu pagamento? Cadê meu pagamento?
+
+ Cadê meu pagamento?
+
+11:32 - Unidentified Speaker
+Cadê meu pagamento?
+
+11:33 - Participant 1
+Cadê meu pagamento? Cadê meu pagamento? Cadê meu pagamento? Cadê meu pagamento?
+
+11:39 - Participant 2
+Cadê meu pagamento?
+
+11:46 - Participant 1
+Cadê meu pagamento? Cadê meu pagamento?
+
+11:55 - Participant 2
+Cadê meu pagamento?
+
+11:56 - Participant 1
+Cadê meu pagamento? Cadê só tem que colocar quantos sistemas e quais, quantos não, quais sistemas que está sendo vistoriado no tratamento. Então, na parte do cadastro já, já, da, do cadastro já tá inserindo quais sistemas que eu tô inser, é... Que serei, que estarei a inspeção, né? Aí, pra dados da lojação, por exemplo, rendimento, endereço, se tivermos número de trigo, é, em cima aqui ó, é uma inspeção.
+
+ Importante ter isso aqui. O que que é recrutação? Ou seja, é facebook.
+
+12:25 - Participant 2
+Igual, por exemplo, quando a pessoa toma um processo e tá... Ele tá em um negócio jurídico.
+
+12:34 - Participant 1
+Aí aparece o regime, e ele vai nessa jurídica. Isso, breve. Às vezes é pra regime, é pro... De afetação ou pra de... Aí a imagem... Aí aqui eu faço a descrição...
+
+12:51 - Participant 2
+E aí... Se quiser, tem como... Fazer essa imagem aí.
+
+12:55 - Participant 1
+Esse aqui, por exemplo, que eu fiz do Worf, né? E aqui eu fiz do Google Maps. Então a gente deve trabalhar, ó.
+
+13:03 - Participant 2
+É, porque se tiver isso aí lá já no sistema, o Google é bom com essas coisas, né?
+
+13:09 - Participant 1
+Só se ele ir pra GPE lá, ele faz, ele busca a imagem do Worf do local.
+
+13:14 - Participant 2
+É, e é tranquilo que eu trabalho. Não tá muito tranquilo, porque eu estou trabalhando com o pessoal do DSV, né? Com isso, mas... Tá.
+
+13:22 - Participant 1
+É, tá até de boa Aí pra realização, também tem que estar no cadastro, por exemplo, quem foi o historiador? Engenheiro civil, engenheiro mecânico, engenheiro eletricista, RUP, que é o que é, né? É chamado de registro nacional, é o nosso crédito aqui, ó Só que o RNP meu é só esse aqui, entendeu? Beleza Por exemplo, o número da RT, tem que colocar no cadastro é importante. Datas do dia, tem que colocar tudo isso.
+
+ Classificação de inspeção, quanto nível 1, 2 ou nível 3. E só, parte de cadastro é isso aí, é apresentar o imóvel, apresentar os dados da vistoria.
+
+14:12 - Participant 2
+Colocar as fotos Então precisa sair o relatório.
+
+14:16 - Participant 1
+Tá, aí na parte de fotos, aonde que eu coloco aqui? Enviar documento? É, enviar documento.
+
+14:23 - Participant 2
+Então vou fazer um teste aqui, vou enviar uma foto.
+
+14:27 - Participant 1
+Eu tenho que enviar um relatório ou eu tenho que enviar a foto?
+
+14:32 - Participant 2
+Envia um relatório, envia um projeto, mas tenta enviar uma foto. A foto é interessante, porque talvez ainda não esteja aberto pra foto. Tá, deixa eu ver aqui.
+
+14:47 - Participant 1
+É o Opus Gyrus? É o Opus Gyrus. Opus Gyrus Card Prime.
+
+14:58 - Participant 2
+Eu tenho aí.
+
+15:01 - Participant 1
+Aí?
+
+15:02 - Participant 1
+Então joga ela aí.
+
+15:06 - Unidentified Speaker
+Tá.
+
+15:07 - Participant 1
+ai que vai alguma coisa acontecer é, tem muita informação lá não precisa não ter certo ainda veja aqui, ART desabafo aí não tá não é, manda um projeto é, manda um projeto formal ou menos?
+
+15:28 - Participant 2
+ah, bota o nome ai coloca o nome ai Projeto. Projeto.
+
+15:35 - Participant 1
+Coloca um projeto aqui. É, colocando só o projeto. Tá. Mandei mim, foi lá no... Não apareceu? É porque...
+
+15:53 - Participant 2
+Ainda não comecei a fazer o bug, né?
+
+16:00 - Participant 1
+eu armazenando deixa eu até baixar aqui o ARQ é interessante mudar ARQ, você consegue intercluir o ARQ será que é porque talvez por causa da falta do bucket que aqui na...
+
+16:14 - Participant 2
+tem um... Não é um bucket de dados, é tipo um armazém é tipo um drive, você vai jogar as fotos lá e elas vão... Entendeu? E ele vai transformar no redor Eu tô achando que a Noemite é...
+
+16:32 - Participant 1
+Uai, tá falando que eu tenho desse... Desse...
+
+16:35 - Participant 2
+E aí, oi? Tem cadáver do mundo... É, o Anão tá falando que é onde... Pra onde vai as fotos, pra onde vai os arquivos, tudo, entendeu?
+
+16:46 - Participant 1
+Porque... Aqui...
+
+16:47 - Participant 2
+Eu acho que é por causa da falta do desenho.
+
+16:51 - Participant 1
+Eu não grego, mas tudo bem, sei.
+
+16:54 - Participant 2
+É um armazenamento. É um armazenamento dos arquivos em nuvem. Ele vai armazenar as fotos, ART, PDF, tudo vai pra... É um armazenamento.
+
+20:01 - Participant 1
+Entendeu? É um armazenamento.
+
+20:04 - Participant 2
+dos arquivos em nuvem. Ele vai armazenar as fotos, a rt, o pdf, tudo vai pra... Aqui, por medo de alguém emobrar alguma coisa, eu nem fiz essa parte. Ah, vou colocar aqui a...
+
+20:22 - Unidentified Speaker
+A rt, tá.
+
+20:23 - Participant 2
+Ah, eu acho que não...
+
+20:26 - Participant 1
+Mandei.
+
+20:26 - Participant 2
+É, não foi. Vou conectar o servidor, tá? Beleza.
+
+20:31 - Participant 1
+mas minha internet tá funcionando?
+
+20:35 - Participant 2
+não, não funciona realmente tá sem essa... Sem a conexão com o tipo de serviço vistoria, em andamento, todas onde que você cabe?
+
+20:50 - Participant 1
+eu mostro pra você forte anteriormente da edificação É aqui ó, mais nova edificação. Aí eu coloco, aí aqui aparece a parte do cadastro que eu te falei.
+
+21:06 - Participant 2
+Tá, ainda falta muita informação pra cadastrar. Falta também um lugar pra jogar a RT. Só se eu arrastar a RT e jogar aí, porque já teria bastante coisa, né?
+
+21:21 - Participant 1
+É, ele consegue puxar a informação da RT.
+
+21:25 - Participant 2
+Eu vou colocar uma opção de ART fazer aí. E aqui não aparece quais documentos foram enviados, né?
+
+21:33 - Participant 1
+Não, é porque ainda não está armazenando. Então, foi a primeira parte do cadáver que era interessante ter essas imagens e informações para pegar mais coisas, porque... Mas vamos lá, ponto foto. No relatório fotográfico, como é esse processo.
+
+21:53 - Participant 2
+Então, pra poder montar ele, precisa passar pelo Mini-O, né? Eu preciso habilitar esse negócio aí. Então, vou habilitar. E aí, o que acontece? Muito provavelmente, ele ia formar uma trilha, com algumas escritas e ainda o negocinho de fazer assim, né? Que é o crotch, né? Você tem aqui...
+
+22:28 - Participant 1
+como é que chama? Esse aqui, né?
+
+22:32 - Participant 2
+o agente MD nesse agente MD tem a descrição do que que faz tá, não, eu tenho escrito só que por causa da falta de treino não coloquei a rodar ainda, eu vou aí te mostrar o relato. Sim, o campo é exaustionante e fica pra eu falar em 20 meses, porque eu tenho que fazer um cadastro nessa ferramenta e um limite lá de graça, entendeu? Aí eu vou te chamar de mini I.O.U. E aí eu vou ver orçamento plano, eu acho que já habilito ele aqui, sobre a integração com o meu cloud já tá já tô fazendo aqui é porque eu fiz muita coisa o cloud fez muita coisa e aí eu tô validando e tô jogando no github para cada lugar onde tem que jogar entendeu tá separando as coisas os códigos tudo que ele fez por isso que tá nessa versão que é mais antiga Eu coloquei, se você precisar, SMD de certificação de integração.
+
+ Não, ele já foi pra dentro da documentação daqui já.
+
+23:55 - Participant 1
+Tem como aumentar o tamanho dessa logo? Com certeza, absoluta.
+
+24:00 - Participant 2
+Inclusive, igual lá na tela de início. Na tela de início tava muito...
+
+24:08 - Participant 1
+tava bem... Pequeno?
+
+24:10 - Participant 2
+Não, tava... Não era só pequeno, ela tava no lado aqui ó, eu acho que é até bom colocar no lado, mas tava cheio de negócio, cheio de coisa assim, eu tava pensando em tirar até todo esse texto e meter uma logozão, o que você acha?
+
+24:29 - Participant 1
+Não, pode deixar isso aqui, gostei. Beleza, que bom. Só que em vez de relatórios prediais, é relatórios técnicos.
+
+24:38 - Participant 2
+Coloca técnico em vez de predial.
+
+24:41 - Participant 1
+Ou em vez de relatórios, coloca laudos. Automação de laudos técnicos. Que aí pode ser vários tipos de laudos, entendeu? Pode ser um laudo do tipo relatório fotográfico, um laudo do tipo visita e inspeção, recebente de obra, tá tudo aqui no Gente... Tá?
+
+25:05 - Participant 2
+Beleza, beleza. Ah, nossa senhora. Tem um monte de coisa aqui pra eu falar pra ele. É porque, cê sabe né, o Clóvis sai fazendo as coisas pra desenvolver de software, sai fazendo as coisas e... E aí... Às vezes não coloca no lugar certo onde tem que colocar lá dentro do repositório. E é isso que tá agora. Tá tudo feito. Eu tenho que... Chegou a minha hora de... De sair jogando o código em cada lugar que deve ficar.
+
+ E...
+
+25:45 - Participant 1
+Acho que é só uma coisa pra você entender.
+
+25:48 - Participant 2
+Eu já joguei aqui também. Mas enfim, é... Vou pegar atenção aqui, era isso que eu tava fazendo. Tá tudo aqui no agente cachê beleza eu vou pegar já peguei a inscrição e não confiar tanto vai que eles me enfim é por enquanto é isso aí aí eu vou fazer o cadastro já vou aumentar esse cadastro aí vai ser a coisa mais rápida que vai te dar fazer o cadastro aí quando eu ver esse armazenamento aí já dá para você usar eu diria que...
+
+ Cadê você? Deixa eu abrir aqui, estou vendo seu rosto lá pelo dia 10 aí de dezembro já pode começar a usar isso também vai me acompanhando aí Estou fazendo muito treino, as coisas estão saindo da minha cabeça. Você conhece essa situação, né? Eu? Às vezes eu preciso responder o Instagram, alguém de trabalho, alguma coisa assim.
+
+27:03 - Participant 1
+E aí eu abro o Instagram e esqueço de fazer o que eu tinha que fazer. O próprio Instagram. Aí eu começo uma coisa que eu já fiz quatro coisas e não terminou. Aquela que eu tinha que entregar ficou lá atrás. E eu fui aparecendo novas janelas. É como se fosse clicando em vários links ou... As propagandas, quando você clica e abre uma janela, uma outra propaganda, minha cabeça funciona desse jeito. Às vezes aparece uma informação nova e abre uma propaganda e do nada é outra aba.
+
+
+
+27:40 - Participant 2
+No primeiro momento você ainda... Eu acho que entre voo e esse negócio de desenhamento vai ser o mais importante e... Atrás.
+
+27:50 - Participant 1
+Isso é aventura, às vezes sem prazer. No meu caso hoje, a Google Drive, né? É, aquele Google que é da Instagram.
+
+28:00 - Participant 2
+Porque o Drive, ele não funciona direito. Se você conta da empresa, é, tem um fã, você, você tem o Cláudio. E lá dentro do Cláudio, tem um negócio dele falando aí as coisas, tem dentro da Algo assim? Não, chama Google Consol... Chama... Qual que é o GCP no Google? Google Cloud Platform. No Google? Google Cloud Plataforma.
+
+30:04 - Unidentified Speaker
+É isso aí.
+
+30:05 - Participant 2
+Se você não tiver fazendo uma conta aí, aí não tem como pagar. Sobe no seu plano e aí eu preciso de acesso. Como é que eu vou fazer isso? Pra trabalhar.
+
+30:20 - Participant 1
+Como eu falei, hoje a gente tá usando a nuvem, mas tem opção, às vezes a pessoa tem o drive casa. É.
+
+30:31 - Unidentified Speaker
+Entendeu?
+
+30:31 - Participant 2
+Não é um HD externo.
+
+30:33 - Unidentified Speaker
+Ela tem...
+
+30:34 - Participant 1
+eu não sei como é que chama. É um HD. Parece um HD, né?
+
+30:41 - Participant 2
+É tipo... Na verdade é uma nuvem também, né? Mas...
+
+30:45 - Participant 2
+Só que é física.
+
+30:47 - Participant 1
+É física.
+
+30:48 - Participant 2
+Não, na verdade então não é uma nuvem. É o... É o HD. É o armazenamento da pessoa.
+
+30:58 - Participant 1
+Às vezes a pessoa quer usar esse armazenamento, é possível também? Eu não sei, eu tô te perguntando como leigo, tá?
+
+31:07 - Participant 2
+Porque eu não entendo disso. Não é bacana, porque não é interessante, porque o endereço do armazenamento de cada pessoa é um endereço. É um IP diferente. É. Cada armazenamento... E outra coisa, quando você trabalha com web, você mexe para imaginar as coisas locais da pessoa é muito complicado, ainda mais agora com o LGPD, né? Entendi. É mais complicado ainda. Antes já era por questão técnica, hoje é por questão da processinha.
+
+
+
+31:41 - Participant 1
+Então teria que ter uma opção da pessoa comprar o próprio pacote dela de memória.
+
+31:47 - Participant 2
+Olha, é interessante, mas eu acho que dá para usar o que você o plano que você já tem?
+
+31:56 - Participant 1
+Não, por exemplo, se eu vender isso aqui para um terceiro, uma outra pessoa quer usar o mesmo sistema que o meu, que é o meu objetivo, alavancar esse tipo de automatização, automação. Automatização não, automação. E aí um outro perito, eu amo esse sistema, eu quero usar. Aí eu vendo para ele um plano de uso, E nesse plano de uso ele tem a opção de comprar pacotes de memória, por exemplo. Às vezes ele tem poucas saídas, mas às vezes ele precisa de muita memória.
+
+ Eu sei que você tá fazendo um sorrisão aí, eu pensei, eu acho que o Rafael tá falando assim, cara, o Ronel tá viajando demais.
+
+32:39 - Participant 2
+Não, é muito pelo contrário. O sorrisão meu é porque é o seguinte, na GCP, que é a Google Cloud Platform, ela é feita pra isso. Eu só não sei se você vai ter acesso com o seu plano, tomara que sim, eu acho que o seu plano é mais... Que tem, o mais mais né, que tem. Então se ele tiver acesso a Google Cloud Plataforma, é assim, é como se... Se você tiver um lote da sua memória.
+
+33:13 - Participant 1
+Ah, entendi.
+
+33:15 - Participant 2
+é como se você pudesse lotear sua memória esse é o meu plano hoje ó ixi é o mesmo que o meu não sei se tem gcp mas tinha uma gcp mais barata para ele então é assim é como se for pagar é como se você comprasse um terreno e aí você loteava ele para as pessoas que vão usar até se pagar, eu tô tentando fazer de uma forma que não paga, que é esse mini I.O. Até se pagar, você vai vender partes da sua memória com os pacotes e então as pessoas vão comprar mais cara de você a memória que você tá pagando barato.
+
+
+
+34:02 - Participant 1
+Entendi. Eu acho que assim, 5TB é muita coisa, porque até agora tem muita coisa no meu drive na coleção, só usei 333GB.
+
+34:11 - Participant 2
+Ah, o seu é pago? Não, então tem Google Cloud Platform, é porque isso aí entra num lugar diferente, não é a mesma coisa do Drive, é como se fosse... O Drive é uma coisa e o... E sei lá, é o Google X, é outra ferramenta do Google.
+
+34:33 - Unidentified Speaker
+Entendi.
+
+34:34 - Participant 1
+Eu não vi que o Google, qual que é o nome dele, o Google?
+
+34:45 - Participant 2
+Qual que é o nome desse Cloud?
+
+34:50 - Participant 1
+GCP, Google Cloud. iCloud, não. Vamos ver os benefícios que eu tenho atualmente. Não tem. Eu acho que tem que fazer o cadastro. Fazer cadastro. É isso aí, Rafael. Da minha parte, tem mais alguma dúvida?
+
+35:23 - Participant 2
+Não. Eu vou te mandar... Eu quero ficar mais perto agora desse projeto Não, fica mais perto porque longe eu fico, longe não vira porque eu não sei, assim, eu não vou ter 100% do seu conhecimento porque aqui a gente tá jogando o que você sabe, né? Eu não vou, porque aí... Ah, vou colocar uns que tem nada a ver? Acontece, muito! Tipo, as vezes o sistema tem um monte de coisa que parece o ar Que bacana, mas não serve pra nada pra você, tem que servir pra você.
+
+
+
+36:02 - Participant 1
+Ixi, ó, tamo querendo comprar aqui, ó. Os cara é foda.
+
+36:06 - Participant 2
+Fazer ainda não, né?
+
+36:08 - Participant 1
+Não, faz ainda não, calma aí.
+
+36:10 - Participant 2
+Porque só se você tivesse o acesso, se não tiver, eu arrumo outra saída aqui. Eu vou arrumar outra saída.
+
+36:18 - Participant 1
+Não, mas aqui no Banco Comércio gratuitamente ganha crédito de 300 dólares.
+
+36:23 - Participant 2
+Mas tá pedindo seu cartão. É porque...
+
+36:26 - Participant 1
+Ah, mas é só nos 90 dias. É... Mas... É... Não sei, no momento que você tiver mais... A gente começar... Tiver, tipo assim, o esforço mais completo, mais... Mais... Quando você vender pra alguém. Mais adiantado. Mais adiantado.
+
+36:46 - Participant 2
+Eu acho melhor uma...
+
+36:48 - Participant 1
+A gente começa a falar sobre isso.
+
+36:52 - Participant 2
+Eu já tinha pensado na saída, que é esse minério, eu também não sei se ele cobra, mas deve cobrar menos, bem menos, porque o GCP, o problema não é o tanto que eles cobram, é porque eles dão uns calção lá e fica lá o dinheiro lá, tipo de crédito lá e fica de calção, aí você tem que tomar cuidado para fechar as máquinas, para apagar a coisa que você não estiver usando mais, senão eles comem. Mas enfim, é isso aí, por enquanto é isso aí.
+
+ Fico feliz que você pelo menos deu uma olhada aí, viu que o negócio tá acontecendo e bora ficar próximo. Vai marcar uma vez por semana?
+
+37:38 - Participant 2
+Eu acho importante.
+
+37:39 - Participant 1
+Vai marcar uma vez por semana? É mais o seu tempo, né? O meu aqui, eu todo dia tô meio que disponível, assim, pra fazer música.
+
+37:48 - Participant 2
+Agora eu tô, tô de home, né?
+
+37:51 - Participant 1
+Aí cê faz falando pra mim, o melhor dia pra mim vai ser tal dia, tal horário.
+
+37:57 - Unidentified Speaker
+Ou, Ronell, hoje cê pode?
+
+37:59 - Unidentified Speaker
+Aí a gente se organiza.
+
+38:00 - Unidentified Speaker
+Ou, por exemplo, às vezes cê adiantou alguma coisa nessa semana mesmo, aí cê quer fazer, tiver um disponível pra mexer com ele.
+
+38:09 - Unidentified Speaker
+Fala, Ronell, cê tem tempo pra gente continuar mexendo?
+
+38:12 - Unidentified Speaker
+Aí cê me manda mensagem, se eu tiver disponível, eu também pode ficar tranquilo que eu vou...
+
+38:18 - Unidentified Speaker
+não vou medir esforço pra colocar a estreia pra frente.
+
+38:21 - Unidentified Speaker
+É, vamos, pelo amor de Deus.
+
+38:23 - Unidentified Speaker
+O que eu mais quero é entregar esse negócio ao São Paulo.
+
+38:27 - Unidentified Speaker
+Tchau meu querido, obrigado.
+
+38:28 - Unidentified Speaker
+Manda um abraço pra sua esposa, se precisar de mim.
+
+38:31 - Unidentified Speaker
+Manda um abraço pra sua esposa também.
+
+38:34 - Unidentified Speaker
+Manda sim.
+
+38:34 - Unidentified Speaker
+Manda também.
+
+38:35 - Unidentified Speaker
+Graças.
+
+38:35 - Unidentified Speaker
+Falou, tchau tchau.
+
+38:36 - Unidentified Speaker
+Ah, é...
+
+38:37 - Unidentified Speaker
+Ah não, depois a gente conversa aí sobre a...
+
+38:40 - Unidentified Speaker
+Mas eu acho que eu não vou querer não, porque eu tenho que confiar Eu acabei empolgando.
+
+38:45 - Unidentified Speaker
+Empolguei na Black Fraud, né?
+
+38:47 - Unidentified Speaker
+Aí eu...
+
+38:48 - Unidentified Speaker
+O que que você queria?
+
+38:50 - Unidentified Speaker
+Pode falar.
+
+38:51 - Unidentified Speaker
+Ah, um negocinho...
+
+38:52 - Unidentified Speaker
+Ah, o monitor?
+
+38:53 - Unidentified Speaker
+Não, eu te passo o preço.
+
+38:55 - Unidentified Speaker
+Te passo a especificação dele e o preço dele.
+
+38:59 - Unidentified Speaker
+Inclusive, tá onde eu comprei.
+
+39:01 - Unidentified Speaker
+Tá?
+
+39:01 - Unidentified Speaker
+Porque aí eu te vendo mais barato.
+
+39:04 - Unidentified Speaker
+Te vendo aí, a gente desconta nas parcelas.
+
+39:07 - Unidentified Speaker
+Em duas, três parcelas aí que tiver pra frente.
+
+39:10 - Unidentified Speaker
+Tá, vamos ver.
+
+39:12 - Unidentified Speaker
+Eu acho que...
+
+39:13 - Unidentified Speaker
+Eu não vou querer, mas vou ver.
