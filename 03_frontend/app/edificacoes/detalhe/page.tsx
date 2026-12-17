@@ -21,6 +21,7 @@ import type { Contrato, EdificacaoDetail, EdificacaoInput } from "@/lib/types";
 import { useUsuarioAtual } from "@/lib/use-usuario-atual";
 import { useModoLeitura } from "@/lib/modo-leitura";
 import { EdificacaoForm } from "../edificacao-form";
+import { LocalizacaoImovel } from "@/components/localizacao-imovel";
 import { OBJETOS_VISTORIA, TIPOLOGIAS_NBR12721 } from "@/lib/opcoes-cadastro";
 
 interface DocumentoTecnico {
@@ -241,6 +242,8 @@ export default function EdificacaoDetailPage() {
           </CardContent>
         </Card>
       )}
+
+      {!isEditing ? <LocalizacaoImovel imovel={edificacao} /> : null}
 
       <Card>
         <CardHeader>

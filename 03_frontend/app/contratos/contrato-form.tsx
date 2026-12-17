@@ -24,6 +24,7 @@ import { Select } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { ApiErrorAlert } from "@/components/api-error-alert";
 import { CompletarCadastro, DadosContratante, DadosLocal } from "@/components/contrato-partes";
+import { dataBrParaIso, LerArt, type ArtLida } from "@/components/ler-art";
 
 const TIPOS_SERVICO = [
   { value: "RFO", label: "Relatório de Fiscalização de Obra (RFO)" },
@@ -184,6 +185,12 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
 
   const edificacaoSelecionada = edificacoes.find((edificacao) => edificacao.id === edificacaoId);
   const contratanteSelecionado = responsaveis.find((responsavel) => responsavel.id === contratanteId);
+
+  function aplicarArt(dados: ArtLida) {
+    if (dados.numero_art) setArtFiscalizacao(dados.numero_art);
+    const inicio = dataBrParaIso(dados.data_inicio);
+    if (inicio && !dataInicio) setDataInicio(inicio);
+  }
 
   function updateExecutor(index: number, patch: Partial<ContratoExecutor>) {
     setExecutores((prev) => prev.map((item, i) => (i === index ? { ...item, ...patch } : item)));
@@ -530,6 +537,9 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
             {fieldErrors.art_fiscalizacao ? (
               <p className="text-xs text-destructive">{fieldErrors.art_fiscalizacao}</p>
             ) : null}
+          </div>
+          <div className="sm:col-span-2">
+            <LerArt onLida={aplicarArt} />
           </div>
         </div>
       </fieldset>
