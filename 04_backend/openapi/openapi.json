@@ -1,6 +1,123 @@
 {
   "components": {
     "schemas": {
+      "ArtLida": {
+        "description": "Campos encontrados no PDF; ausentes ficam `None`. É sugestão: o usuário confere antes de salvar.",
+        "properties": {
+          "contratante_cpf_cnpj": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contratante Cpf Cnpj"
+          },
+          "contratante_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contratante Nome"
+          },
+          "data_inicio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Inicio"
+          },
+          "endereco_obra": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endereco Obra"
+          },
+          "numero_art": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero Art"
+          },
+          "previsao_termino": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previsao Termino"
+          },
+          "profissional_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profissional Nome"
+          },
+          "registro_crea": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registro Crea"
+          },
+          "rnp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rnp"
+          },
+          "titulo_profissional": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Titulo Profissional"
+          }
+        },
+        "title": "ArtLida",
+        "type": "object"
+      },
       "Body_enviar_documento_tecnico_api_v1_edificacoes__edificacao_id__documentos_post": {
         "properties": {
           "arquivo": {
@@ -19,6 +136,21 @@
           "tipo"
         ],
         "title": "Body_enviar_documento_tecnico_api_v1_edificacoes__edificacao_id__documentos_post",
+        "type": "object"
+      },
+      "Body_ler_art_api_v1_contratos_ler_art_post": {
+        "properties": {
+          "arquivo": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "Arquivo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "arquivo"
+        ],
+        "title": "Body_ler_art_api_v1_contratos_ler_art_post",
         "type": "object"
       },
       "Body_upload_foto_api_v1_fotos_upload_post": {
@@ -4774,6 +4906,28 @@
             ],
             "title": "Representante Legal"
           },
+          "representante_legal_cargo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representante Legal Cargo"
+          },
+          "representante_legal_cpf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representante Legal Cpf"
+          },
           "rnp": {
             "anyOf": [
               {
@@ -4925,6 +5079,28 @@
               }
             ],
             "title": "Representante Legal"
+          },
+          "representante_legal_cargo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representante Legal Cargo"
+          },
+          "representante_legal_cpf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representante Legal Cpf"
           },
           "rnp": {
             "anyOf": [
@@ -5081,6 +5257,28 @@
               }
             ],
             "title": "Representante Legal"
+          },
+          "representante_legal_cargo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representante Legal Cargo"
+          },
+          "representante_legal_cpf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representante Legal Cpf"
           },
           "rnp": {
             "anyOf": [
@@ -6291,6 +6489,53 @@
           }
         ],
         "summary": "Criar Contrato",
+        "tags": [
+          "contratos"
+        ]
+      }
+    },
+    "/api/v1/contratos/ler-art": {
+      "post": {
+        "description": "Lê os dados de uma ART em PDF (não grava nada). 422 se o arquivo não tem texto legível.",
+        "operationId": "ler_art_api_v1_contratos_ler_art_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_ler_art_api_v1_contratos_ler_art_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtLida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Ler Art",
         "tags": [
           "contratos"
         ]

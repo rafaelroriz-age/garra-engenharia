@@ -23,6 +23,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { ApiErrorAlert } from "@/components/api-error-alert";
+import { CompletarCadastro, DadosContratante, DadosLocal } from "@/components/contrato-partes";
+import { dataBrParaIso, LerArt, type ArtLida } from "@/components/ler-art";
 
 const TIPOS_SERVICO = [
   { value: "RFO", label: "Relatório de Fiscalização de Obra (RFO)" },
@@ -161,6 +163,12 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
   const [error, setError] = useState<ApiError | Error | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
+  const carregarEdificacoes = useCallback(() => {
+    listarTodasEdificacoes(api.get)
+      .then(setEdificacoes)
+      .catch(() => setEdificacoes([]));
+  }, []);
+
   const carregarResponsaveis = useCallback(() => {
     setCarregandoResponsaveis(true);
     setErroResponsaveis(false);
@@ -171,11 +179,18 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
   }, []);
 
   useEffect(() => {
-    listarTodasEdificacoes(api.get)
-      .then(setEdificacoes)
-      .catch(() => setEdificacoes([]));
+    carregarEdificacoes();
     carregarResponsaveis();
-  }, [carregarResponsaveis]);
+  }, [carregarEdificacoes, carregarResponsaveis]);
+
+  const edificacaoSelecionada = edificacoes.find((edificacao) => edificacao.id === edificacaoId);
+  const contratanteSelecionado = responsaveis.find((responsavel) => responsavel.id === contratanteId);
+
+  function aplicarArt(dados: ArtLida) {
+    if (dados.numero_art) setArtFiscalizacao(dados.numero_art);
+    const inicio = dataBrParaIso(dados.data_inicio);
+    if (inicio && !dataInicio) setDataInicio(inicio);
+  }
 
   function updateExecutor(index: number, patch: Partial<ContratoExecutor>) {
     setExecutores((prev) => prev.map((item, i) => (i === index ? { ...item, ...patch } : item)));
@@ -283,7 +298,10 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
           variant="ghost"
           size="sm"
           className="gap-1.5"
-          onClick={carregarResponsaveis}
+          onClick={() => {
+            carregarEdificacoes();
+            carregarResponsaveis();
+          }}
           disabled={carregandoResponsaveis}
         >
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -437,6 +455,20 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
         </div>
       </fieldset>
 
+      {edificacaoSelecionada ? (
+        <>
+          <Separator />
+
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-semibold text-foreground">Local dos serviços</legend>
+            <DadosLocal edificacao={edificacaoSelecionada} />
+            <CompletarCadastro href={`/edificacoes/detalhe?id=${edificacaoSelecionada.id}`}>
+              Completar cadastro da edificação
+            </CompletarCadastro>
+          </fieldset>
+        </>
+      ) : null}
+
       <Separator />
 
       <fieldset className="space-y-4">
@@ -460,6 +492,12 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
             ) : null}
           </div>
         </div>
+        {contratanteSelecionado ? (
+          <>
+            <DadosContratante contratante={contratanteSelecionado} />
+            <CompletarCadastro href="/responsaveis">Completar cadastro do contratante</CompletarCadastro>
+          </>
+        ) : null}
       </fieldset>
 
       <Separator />
@@ -499,6 +537,9 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
             {fieldErrors.art_fiscalizacao ? (
               <p className="text-xs text-destructive">{fieldErrors.art_fiscalizacao}</p>
             ) : null}
+          </div>
+          <div className="sm:col-span-2">
+            <LerArt onLida={aplicarArt} />
           </div>
         </div>
       </fieldset>

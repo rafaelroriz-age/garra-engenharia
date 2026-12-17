@@ -16,12 +16,14 @@ from sqlalchemy.orm import selectinload
 from app.core.errors import ConflictError, NotFoundError
 from app.models import Contrato, ContratoExecutor, Foto, Inspecao, Ocorrencia, Visita
 from app.models.tipo_servico import TipoServico
+from app.services.report_generator.apresentacao_imovel import caracterizacao_imovel
 from app.services.report_generator.contexto_comum import data_br as _data_br
 from app.services.report_generator.contexto_comum import fotos_ordenadas
 from app.services.report_generator.contexto_comum import texto_ou_traco as _texto_ou_traco
 from app.services.report_generator.legenda_foto import legenda_para_relatorio
 
 TIPO_RFO = TipoServico.RFO.value
+_ROTULOS_JA_NA_CAPA = frozenset({"Empreendimento", "Endereço"})
 
 # DEC-47 (2): campos que `rfo_template.html.j2` imprime SEM fallback (`or "—"`/`{% if %}`) e
 # cujas colunas aceitam NULL. Colunas NOT NULL (contrato.numero, edificacao.nome/endereco,
@@ -121,6 +123,7 @@ async def montar_contexto_rfo(db: AsyncSession, inspecao_id: uuid.UUID) -> dict[
         .options(
             selectinload(Inspecao.contrato).selectinload(Contrato.edificacao),
             selectinload(Inspecao.contrato).selectinload(Contrato.fiscal),
+            selectinload(Inspecao.contrato).selectinload(Contrato.contratante),
             selectinload(Inspecao.contrato)
             .selectinload(Contrato.executores)
             .options(selectinload(ContratoExecutor.responsavel_legal), selectinload(ContratoExecutor.rte)),
@@ -166,7 +169,19 @@ async def montar_contexto_rfo(db: AsyncSession, inspecao_id: uuid.UUID) -> dict[
             "descricao_pavimentos": edificacao.descricao_pavimentos,
             "area_total_m2": edificacao.area_total_m2,
         },
-        "fiscal": {"nome": fiscal.nome, "crea": fiscal.crea, "email": fiscal.email, "telefone": fiscal.telefone},
+        # Linhas do cadastro do imóvel; local e endereço já têm linha própria na capa do RFO.
+        "caracterizacao_imovel": [
+            item
+            for item in caracterizacao_imovel(edificacao, contrato, contrato.contratante)
+            if item["rotulo"] not in _ROTULOS_JA_NA_CAPA
+        ],
+        "fiscal": {
+            "nome": fiscal.nome,
+            "crea": fiscal.crea,
+            "rnp": fiscal.rnp,
+            "email": fiscal.email,
+            "telefone": fiscal.telefone,
+        },
         "executores": [_executor_ctx(e) for e in sorted(contrato.executores, key=lambda e: (e.razao_social, str(e.id)))],
         "nbrs": [
             {"codigo_nbr": n.codigo_nbr, "descricao": n.descricao}

@@ -10,7 +10,12 @@ QUALIFICACAO_MAX = 300
 QUALIFICACOES_MAX_ITENS = 20
 STORAGE_KEY_MAX = 512
 # GT175: dados do contratante (texto `None` = sem limite, coluna Text).
-LIMITES_TEXTO_CONTRATANTE = {"endereco": None, "representante_legal": 160}
+LIMITES_TEXTO_CONTRATANTE = {
+    "endereco": None,
+    "representante_legal": 160,
+    "representante_legal_cargo": 80,
+    "representante_legal_cpf": 20,
+}
 
 
 def _normalizar_texto_contratante(valor: Any, info: ValidationInfo) -> Any:
@@ -42,6 +47,8 @@ class ResponsavelBase(BaseModel):
     # GT175: endereço do contratante e quem assina pela pessoa jurídica (ex.: síndico).
     endereco: str | None = None
     representante_legal: str | None = None
+    representante_legal_cargo: str | None = None
+    representante_legal_cpf: str | None = None
 
     _normalizar_texto = field_validator(*LIMITES_TEXTO_CONTRATANTE, mode="before")(_normalizar_texto_contratante)
 
@@ -68,6 +75,8 @@ class ResponsavelUpdate(BaseModel):
     # GT175: endereço do contratante e quem assina pela pessoa jurídica (ex.: síndico).
     endereco: str | None = None
     representante_legal: str | None = None
+    representante_legal_cargo: str | None = None
+    representante_legal_cpf: str | None = None
 
     _normalizar_texto = field_validator(*LIMITES_TEXTO_CONTRATANTE, mode="before")(_normalizar_texto_contratante)
 

@@ -55,6 +55,24 @@ SECOES_CORPO = (
     ("documentacao_analisada", "6. DOCUMENTAÇÃO ANALISADA"),
 )
 
+#: Tabela de caracterização do imóvel, impressa na seção "Objeto" logo após os parágrafos
+#: (cadastro do imóvel para o laudo; `report_generator.apresentacao_imovel`). Some sem dados.
+CARACTERIZACAO_HTML = (
+    "{% if caracterizacao_imovel %}"
+    '<table class="caracterizacao"><caption>Caracterização do imóvel</caption>'
+    "{% for item in caracterizacao_imovel %}"
+    "<tr><th>{{ item.rotulo }}</th><td>{{ item.valor }}</td></tr>"
+    "{% endfor %}</table>{% endif %}"
+)
+#: Imagem aérea do local (documento técnico "Imagem aérea" da edificação), logo após a caracterização.
+IMAGEM_AEREA_HTML = (
+    '{% if imagem_aerea_data_uri %}<figure class="figura"><img src="{{ imagem_aerea_data_uri }}" '
+    'alt="Imagem aérea do local"><figcaption>Imagem aérea do local do imóvel.</figcaption></figure>{% endif %}'
+)
+#: Linha do RNP do responsável técnico (omitida quando o cadastro não tem RNP).
+RNP_HTML = '{% if fiscal.rnp and fiscal.rnp != "—" %} — RNP {{ fiscal.rnp }}{% endif %}'
+RNP_DOCX = '{% if fiscal.rnp and fiscal.rnp != "—" %} — RNP {{ fiscal.rnp }}{% endif %}'
+
 #: Espaço entre duas fichas lado a lado e entre linhas de fichas (o `gap` do flex anterior).
 VAO_FICHAS_CM = 0.4
 
@@ -86,7 +104,8 @@ def gerar_html(layout: dict[str, Any]) -> str:
         f'  <section class="capitulo">\n'
         f"    <h1>{titulo}</h1>\n"
         f"    {{% for paragrafo in {chave}_paragrafos %}}<p>{{{{ paragrafo }}}}</p>{{% endfor %}}\n"
-        f"  </section>"
+        + (f"    {CARACTERIZACAO_HTML}\n    {IMAGEM_AEREA_HTML}\n" if chave == "objeto" else "")
+        + "  </section>"
         for chave, titulo in SECOES_CORPO
     )
 
@@ -166,6 +185,10 @@ def gerar_html(layout: dict[str, Any]) -> str:
   .ficha th, .ficha td {{ border: 0.5pt solid #999; padding: 1.5pt 3pt; text-align: left; vertical-align: top; }}
   .ficha th {{ background: {cores['cabecalho_secao_fundo']}; white-space: nowrap; }}
   .risco-CRITICO {{ font-weight: bold; }}
+  table.caracterizacao {{ width: 100%; border-collapse: collapse; margin-top: 0.3cm; font-size: {tipografia['legenda_pt'] + 1}pt; page-break-inside: auto; }}
+  table.caracterizacao caption {{ font-weight: bold; text-align: left; padding-bottom: 0.15cm; }}
+  table.caracterizacao th, table.caracterizacao td {{ border: 0.5pt solid #999; padding: 2pt 4pt; text-align: left; vertical-align: top; }}
+  table.caracterizacao th {{ background: {cores['cabecalho_secao_fundo']}; width: 38%; }}
 </style>
 </head>
 <body>
@@ -175,7 +198,7 @@ def gerar_html(layout: dict[str, Any]) -> str:
     <div class="autoria">
       Autor:<br>
       {{{{ fiscal.nome }}}}<br>
-      CREA nº {{{{ fiscal.crea }}}}<br>
+      CREA nº {{{{ fiscal.crea }}}}{RNP_HTML}<br>
       {{{{ data_emissao }}}}
     </div>
   </section>
@@ -228,13 +251,39 @@ def gerar_html(layout: dict[str, Any]) -> str:
     {{% for paragrafo in conclusao_paragrafos %}}<p>{{{{ paragrafo }}}}</p>{{% endfor %}}
     <p>
       {{{{ fiscal.nome }}}}<br>
-      Eng. Civil — CREA nº {{{{ fiscal.crea }}}}<br>
+      Eng. Civil — CREA nº {{{{ fiscal.crea }}}}{RNP_HTML}<br>
       ART nº {{{{ contrato.art_fiscalizacao }}}}
     </p>
   </section>
 </body>
 </html>
 """
+
+
+def _caracterizacao_docx(documento: Any) -> None:
+    """Tabela de caracterização do imóvel (rótulo, valor), omitida quando não há linhas.
+
+    3 linhas no modelo (`for`, dados, `endfor`): `{%tr %}` remove a linha em que aparece.
+    """
+    from docx.shared import Pt
+
+    documento.add_paragraph("{%p if caracterizacao_imovel %}")
+    legenda = documento.add_paragraph()
+    legenda.add_run("Caracterização do imóvel").bold = True
+    tabela = documento.add_table(rows=3, cols=2)
+    tabela.style = "Table Grid"
+    tabela.cell(0, 0).text = "{%tr for item in caracterizacao_imovel %}"
+    rotulo = tabela.cell(1, 0).paragraphs[0].add_run("{{ item.rotulo }}")
+    rotulo.bold = True
+    rotulo.font.size = Pt(10)
+    tabela.cell(1, 1).paragraphs[0].add_run("{{ item.valor }}").font.size = Pt(10)
+    tabela.cell(2, 0).text = "{%tr endfor %}"
+    documento.add_paragraph("{%p endif %}")
+    # Imagem aérea do local: `InlineImage` montada por `ltip_pipeline.gerar_docx` (ou vazio).
+    documento.add_paragraph("{%p if imagem_aerea %}")
+    documento.add_paragraph("{{ imagem_aerea }}")
+    documento.add_paragraph("Imagem aérea do local do imóvel.")
+    documento.add_paragraph("{%p endif %}")
 
 
 def gerar_docx(layout: dict[str, Any], destino: Path) -> None:
@@ -283,7 +332,7 @@ def gerar_docx(layout: dict[str, Any], destino: Path) -> None:
 
     autoria = documento.add_paragraph()
     autoria.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    autoria.add_run("Autor: {{ fiscal.nome }} — CREA nº {{ fiscal.crea }} — {{ data_emissao }}")
+    autoria.add_run("Autor: {{ fiscal.nome }} — CREA nº {{ fiscal.crea }}" + RNP_DOCX + " — {{ data_emissao }}")
     documento.add_page_break()
 
     for chave, texto_titulo in SECOES_CORPO:
@@ -291,6 +340,8 @@ def gerar_docx(layout: dict[str, Any], destino: Path) -> None:
         documento.add_paragraph("{%p for paragrafo in " + chave + "_paragrafos %}")
         documento.add_paragraph("{{ paragrafo }}")
         documento.add_paragraph("{%p endfor %}")
+        if chave == "objeto":
+            _caracterizacao_docx(documento)
 
     titulo("7. RELATÓRIO FOTOGRÁFICO POR SISTEMA", _fonte_do_nivel(layout, 1, tipografia["titulo_pt"]))
     documento.add_paragraph("{%p for sistema in sistemas %}")
@@ -333,7 +384,9 @@ def gerar_docx(layout: dict[str, Any], destino: Path) -> None:
     documento.add_paragraph("{%p for paragrafo in conclusao_paragrafos %}")
     documento.add_paragraph("{{ paragrafo }}")
     documento.add_paragraph("{%p endfor %}")
-    documento.add_paragraph("{{ fiscal.nome }} — CREA nº {{ fiscal.crea }} — ART nº {{ contrato.art_fiscalizacao }}")
+    documento.add_paragraph(
+        "{{ fiscal.nome }} — CREA nº {{ fiscal.crea }}" + RNP_DOCX + " — ART nº {{ contrato.art_fiscalizacao }}"
+    )
 
     destino.parent.mkdir(parents=True, exist_ok=True)
     documento.save(destino)

@@ -155,6 +155,7 @@ def gerar_html(layout: dict[str, Any]) -> str:
       <tr><td class="rotulo">Local:</td><td>{{{{ edificacao.nome }}}}</td></tr>
       <tr><td class="rotulo">Endereço:</td><td>{{{{ edificacao.endereco }}}}</td></tr>
       <tr><td class="rotulo">Finalidade:</td><td>{{{{ edificacao.tipologia or "—" }}}}</td></tr>
+      {{% for item in caracterizacao_imovel %}}<tr><td class="rotulo">{{{{ item.rotulo }}}}:</td><td>{{{{ item.valor }}}}</td></tr>{{% endfor %}}
     </table>
 
     <h2 class="secao">Informações Técnicas da Fiscalização</h2>
@@ -162,6 +163,7 @@ def gerar_html(layout: dict[str, Any]) -> str:
       <tr><td class="rotulo">Contrato:</td><td>{{{{ contrato.numero }}}}</td></tr>
       <tr><td class="rotulo">Fiscal:</td><td>{{{{ fiscal.nome }}}}</td></tr>
       <tr><td class="rotulo">Nº CREA:</td><td>{{{{ fiscal.crea }}}}</td></tr>
+      {{% if fiscal.rnp %}}<tr><td class="rotulo">RNP:</td><td>{{{{ fiscal.rnp }}}}</td></tr>{{% endif %}}
       <tr><td class="rotulo">E-mail:</td><td>{{{{ fiscal.email or "—" }}}}</td></tr>
       <tr><td class="rotulo">ART de Fiscalização:</td><td>{{{{ contrato.art_fiscalizacao }}}}</td></tr>
     </table>
@@ -305,11 +307,20 @@ def gerar_docx(layout: dict[str, Any], destino: Path) -> None:
     campo("Local:", "edificacao.nome")
     campo("Endereço:", "edificacao.endereco")
     campo("Finalidade:", "edificacao.tipologia")
+    # Cadastro do imóvel para o laudo (`report_generator.apresentacao_imovel`); some sem dados.
+    documento.add_paragraph("{%p for item in caracterizacao_imovel %}")
+    item = documento.add_paragraph()
+    item.add_run("{{ item.rotulo }}: ").bold = True
+    item.add_run("{{ item.valor }}")
+    documento.add_paragraph("{%p endfor %}")
 
     cabecalho_secao("Informações Técnicas da Fiscalização")
     campo("Contrato:", "contrato.numero")
     campo("Fiscal:", "fiscal.nome")
     campo("Nº CREA:", "fiscal.crea")
+    documento.add_paragraph("{%p if fiscal.rnp %}")
+    campo("RNP:", "fiscal.rnp")
+    documento.add_paragraph("{%p endif %}")
     campo("ART de Fiscalização:", "contrato.art_fiscalizacao")
 
     cabecalho_secao("Informações Técnicas da Obra")

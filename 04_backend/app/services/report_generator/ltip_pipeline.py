@@ -208,6 +208,7 @@ def normalizar_contexto(contexto: dict[str, Any]) -> dict[str, Any]:
     normalizado.setdefault("edificacao", {})
     normalizado.setdefault("fiscal", {})
     normalizado.setdefault("contrato", {})
+    normalizado.setdefault("caracterizacao_imovel", [])
     normalizado.setdefault("logo_data_uri", _logo_data_uri())
     normalizado["data_emissao"] = _formatar_data(normalizado.get("data_emissao") or date.today())
     for chave in SECOES_TEXTO:
@@ -372,6 +373,20 @@ def _foto_para_docx(tpl: Any, ocorrencia: dict[str, Any], reduzidas: dict[str, b
     return InlineImage(tpl, io.BytesIO(reduzida), width=Mm(LARGURA_FOTO_DOCX_MM))
 
 
+def _imagem_aerea_docx(tpl: Any, data_uri: str | None) -> Any:
+    """`InlineImage` da imagem aérea (data URI montado por `ltip_contexto.anexar_imagem_aerea`), ou ''."""
+    if not data_uri or ";base64," not in data_uri:
+        return ""
+    from docx.shared import Mm
+    from docxtpl import InlineImage
+
+    try:
+        conteudo = base64.b64decode(data_uri.split(";base64,", 1)[1])
+    except ValueError:
+        return ""
+    return InlineImage(tpl, io.BytesIO(conteudo), width=Mm(150))
+
+
 def gerar_docx(
     contexto: dict[str, Any],
     fotos_bytes: dict[str, bytes],
@@ -408,6 +423,7 @@ def gerar_docx(
             ocorrencia["foto"] = _foto_para_docx(tpl, ocorrencia, reduzidas)
             fotos = ocorrencia.get("fotos") or []
             ocorrencia["legenda_foto"] = fotos[0].get("legenda", "") if fotos else ""
+    contexto_docx["imagem_aerea"] = _imagem_aerea_docx(tpl, contexto_docx.get("imagem_aerea_data_uri"))
     fim_fotos = time.perf_counter()
 
     tpl.render(contexto_docx, autoescape=True)
