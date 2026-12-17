@@ -32,3 +32,19 @@ class PortalEdificacaoRead(BaseModel):
     numero_unidades: int | None = None
     area_terreno_m2: float | None = None
     documentos_tecnicos: dict[str, Any] | None = None
+    # Cadastro do imóvel para o laudo (2026-12): caracterização do próprio imóvel do cliente,
+    # a mesma que sai impressa no laudo; exposta ao portal por decisão explícita.
+    tipologia_nbr12721: str | None = None
+    objeto_vistoria: str | None = None
+    unidade_identificacao: str | None = None
+    unidade_pavimento: str | None = None
+    area_privativa_m2: float | None = None
+    area_comum_m2: float | None = None
+    fracao_ideal: float | None = None
+    vagas_garagem: int | None = None
+    composicao_unidade: str | None = None
+    idade_real_anos: int | None = None
+    estado_conservacao: str | None = None
+    matricula_imovel: str | None = None
+    regime_incorporacao: str | None = None
+    sistemas_vistoriados: list[str] | None = None

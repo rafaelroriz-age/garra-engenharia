@@ -15,6 +15,7 @@ import { api, ApiError } from "@/lib/api-client";
 import { listarTodasEdificacoes } from "@/lib/edificacoes";
 import { gruposOpcoesResponsavel, listarResponsaveis } from "@/lib/responsaveis";
 import { withBasePath } from "@/lib/utils";
+import { NIVEIS_INSPECAO } from "@/lib/opcoes-cadastro";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -145,6 +146,7 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
   const [objeto, setObjeto] = useState(initialValue?.objeto ?? "");
   const [dataAssinatura, setDataAssinatura] = useState(initialValue?.data_assinatura ?? "");
   const [valorContrato, setValorContrato] = useState(valorParaTexto(initialValue?.valor_contrato));
+  const [nivelInspecao, setNivelInspecao] = useState(initialValue?.nivel_inspecao?.toString() ?? "");
   const [dataInicio, setDataInicio] = useState(initialValue?.data_inicio ?? "");
   const [prazoDias, setPrazoDias] = useState(initialValue?.prazo_dias?.toString() ?? "");
   const [artFiscalizacao, setArtFiscalizacao] = useState(initialValue?.art_fiscalizacao ?? "");
@@ -222,6 +224,7 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
         objeto: objeto.trim() || null,
         data_assinatura: dataAssinatura || null,
         valor_contrato: textoParaValor(valorContrato),
+        nivel_inspecao: nivelInspecao ? Number(nivelInspecao) : null,
         data_inicio: dataInicio || null,
         prazo_dias: prazoDias ? Number(prazoDias) : null,
         art_fiscalizacao: artFiscalizacao.trim(),
@@ -378,6 +381,22 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
             {fieldErrors.valor_contrato ? (
               <p className="text-xs text-destructive">{fieldErrors.valor_contrato}</p>
             ) : null}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="nivel_inspecao">Nível de inspeção (NBR 16747)</Label>
+            <Select
+              id="nivel_inspecao"
+              value={nivelInspecao}
+              onChange={(event) => setNivelInspecao(event.target.value)}
+            >
+              <option value="">Não se aplica</option>
+              {NIVEIS_INSPECAO.map((item) => (
+                <option key={item.nivel} value={item.nivel.toString()}>
+                  {item.descricao}
+                </option>
+              ))}
+            </Select>
           </div>
 
           <div className="space-y-1.5">

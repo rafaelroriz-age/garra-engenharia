@@ -49,6 +49,23 @@ export interface Edificacao {
   contato_local_telefone?: string | null;
   orientacoes_acesso?: string | null;
   documentos_tecnicos?: Record<string, unknown> | null;
+  /** Cadastro do imóvel para o laudo (2026-12): código da Tabela 1 da NBR 12721 (ex.: "R16-N"). */
+  tipologia_nbr12721?: string | null;
+  /** "unidade_autonoma" | "area_comum" | "edificacao_completa". */
+  objeto_vistoria?: string | null;
+  unidade_identificacao?: string | null;
+  unidade_pavimento?: string | null;
+  area_privativa_m2?: number | null;
+  area_comum_m2?: number | null;
+  fracao_ideal?: number | null;
+  vagas_garagem?: number | null;
+  composicao_unidade?: string | null;
+  idade_real_anos?: number | null;
+  estado_conservacao?: string | null;
+  matricula_imovel?: string | null;
+  regime_incorporacao?: string | null;
+  /** Nomes dos sistemas prediais que serão vistoriados. */
+  sistemas_vistoriados?: string[] | null;
   created_at: string;
 }
 
@@ -68,6 +85,8 @@ export interface Responsavel {
   tipo: string;
   cpf_cnpj?: string | null;
   crea?: string | null;
+  /** RNP: Registro Nacional Profissional (CONFEA), até 30 caracteres. */
+  rnp?: string | null;
   email?: string | null;
   telefone?: string | null;
   /** Bloco de assinatura dos laudos (V1-01): ex. "Engenheiro Civil". Até 120 caracteres. */
@@ -137,6 +156,8 @@ export interface Contrato {
   data_assinatura?: string | null;
   /** GT175: número JSON (R$), ≥ 0, até 2 casas decimais. */
   valor_contrato?: number | null;
+  /** Nível de inspeção da NBR 16747 (1, 2 ou 3). */
+  nivel_inspecao?: number | null;
   status: string;
   created_at: string;
   /** Não retornado pela API — preenchido no cliente a partir da lista de edificações carregada. */
@@ -158,6 +179,8 @@ export interface ContratoInput {
   /** No PUT, ausente preserva e `null` zera (GT175). */
   data_assinatura?: string | null;
   valor_contrato?: number | null;
+  /** Nível de inspeção da NBR 16747; no PUT, ausente preserva. */
+  nivel_inspecao?: number | null;
   numero: string;
   tipo_servico: string;
   objeto?: string | null;

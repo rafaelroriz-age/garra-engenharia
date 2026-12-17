@@ -136,7 +136,7 @@ test.describe("Card de foto com legenda aprovada (T34)", () => {
     });
 
     const campo = await abrirCard(page);
-    await expect(campo).toHaveAccessibleDescription(DICA_EDICAO);
+    await expect(campo).toHaveAccessibleDescription(new RegExp(DICA_EDICAO.replace(".", "\\.")));
     await expect(page.getByText(AVISO_DESFEITA)).toHaveCount(0);
 
     await campo.fill(REVISADA);
@@ -165,7 +165,7 @@ test.describe("Card de foto com legenda aprovada (T34)", () => {
     await mockarPut(page, { ...fotoRascunho, legenda: REVISADA });
 
     const campo = await abrirCard(page);
-    await expect(campo).toHaveAccessibleDescription("");
+    await expect(campo).toHaveAccessibleDescription(/^\d+\/500 caracteres$/);
     await expect(page.getByRole("button", { name: "Remover foto" })).toBeEnabled();
     await expect(page.getByText(DICA_REMOCAO)).toHaveCount(0);
 

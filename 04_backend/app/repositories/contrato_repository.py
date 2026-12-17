@@ -16,7 +16,7 @@ from app.schemas.contrato import ContratoCreatePayload, ContratoUpdatePayload
 
 # GT175: campos novos ausentes no corpo do PUT são preservados (clientes antigos não os enviam);
 # enviados, inclusive `null`, são gravados (mesmo critério de `edificacao_repository`, DEC-59).
-CAMPOS_PRESERVAVEIS_AUSENTES = ("data_assinatura", "valor_contrato")
+CAMPOS_PRESERVAVEIS_AUSENTES = ("data_assinatura", "valor_contrato", "nivel_inspecao")
 
 _DETALHE_OPTIONS = (
     selectinload(Contrato.executores),

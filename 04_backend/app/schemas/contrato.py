@@ -34,6 +34,8 @@ class ContratoBase(BaseModel):
     # GT175: data de assinatura e valor do contrato (opcionais).
     data_assinatura: date | None = None
     valor_contrato: ValorContrato | None = None
+    # Nível de inspeção da ABNT NBR 16747 (cadastro do laudo, 2026-12).
+    nivel_inspecao: int | None = Field(default=None, ge=1, le=3)
 
     @field_validator("valor_contrato")
     @classmethod

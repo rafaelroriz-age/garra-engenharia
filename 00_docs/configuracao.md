@@ -52,6 +52,8 @@ O backend lê a configuração pela classe `Settings` (`04_backend/app/core/conf
 | `MINIO_HOST` | `localhost` | B; o compose fixa `minio` (`docker-compose.yml:129`); comentada em R | — | host S3 |
 | `MINIO_API_PORT` | `9000` | B, I | — | porta S3 |
 | `MINIO_USE_SSL` | `False` | B; comentada em R | — | `https` no endpoint S3 (`config.py`, `minio_endpoint_url`) |
+| `MINIO_ENDPOINT` | vazio | B | — | URL completa do endpoint S3 de um provedor gerenciado (R2, B2, Supabase Storage); preenchida, substitui `MINIO_HOST`, `MINIO_API_PORT` e `MINIO_USE_SSL` (`config.py`, `minio_endpoint_url`) |
+| `MINIO_REGION` | `us-east-1` | B | — | região da assinatura SigV4 do cliente `boto3` (`s3_client.py`); no B2 e no Supabase, a região do bucket |
 | `JWT_SECRET_KEY` | `changeme` | B, I, R (`generateValue: true`) | sim: não pode ser vazia, `changeme` ou ter menos de 32 caracteres (`config.py:73-78`) | assinatura dos tokens |
 | `JWT_ALGORITHM` | `HS256` | B, I, R | — | algoritmo do JWT |
 | `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` | `60` | B, I, R | — | validade do token |
