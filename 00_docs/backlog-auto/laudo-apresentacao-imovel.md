@@ -13,6 +13,11 @@ precisa sair no laudo. Branch `feat/cadastro-contrato-contratante`.
 | RFO (`rfo_contexto`, `build_rfo_templates`, templates) | linhas do cadastro em "Informações da edificação"; RNP do fiscal |
 | Vistoria Residencial | unidade cai no cadastro quando o conteúdo não tem; tipologia NBR 12721, caracterização da unidade e RNP nos itens 4.2.1, 4.2.2 e 5.1 |
 
+| LTIP: imagem aérea | documento técnico do tipo "Imagem aérea" (ou "Localização"/"Mapa") sai na seção Objeto, no PDF e no DOCX; baixado do storage sem derrubar a emissão se faltar |
+| ART em PDF | `POST /api/v1/contratos/ler-art` (`services/art_leitor.py`, pypdf): número da ART, profissional, título, RNP, registro, contratante, CPF/CNPJ, endereço e datas; 422 `art-sem-texto` para PDF escaneado. No formulário do contrato, "Ler dados da ART (PDF)" preenche a ART e a data de início e mostra o resto para conferência |
+| Detalhe da edificação | card "Localização do imóvel": vista de satélite do Google Maps pelo endereço, links para Maps e Earth e a orientação para enviar a captura como "Imagem aérea" |
+| `openapi.json` | regerado com FastAPI 0.168 / Pydantic 2.14 (as versões que o CI instala) |
+
 Cadastro antigo (sem nenhum campo novo): o laudo sai como antes. Texto do Objeto salvo pelo
 auditor continua vencendo o montado.
 
@@ -23,6 +28,12 @@ auditor continua vencendo o montado.
 - Por arquivo, com o PostgreSQL local migrado até `c5a1e8f3b2d7`: LTIP/RFIP, RFO, vistorias, templates e pipelines passaram. Juntos no Python 3.14 local, os testes com banco quebram por "event loop" (problema já conhecido; o CI usa 3.12).
 - `ruff check .` limpo.
 
+- `tests/test_art_leitor.py` (4): campos de uma ART no formato do SITAC, PDF real mínimo, endpoint e 422.
+- E2E novo `e2e/art-localizacao.spec.ts` (ler ART no contrato; mapa no detalhe da edificação).
+
 ## Pendências
 
-- Leitura automática da ART em PDF, imagem aérea pelo endereço e laudo de recebimento de obra (depende do modelo do cliente).
+- A leitura da ART foi calibrada com o leiaute do SITAC/CONFEA, sem uma ART real do cliente: conferir com uma ART de verdade.
+- A imagem aérea é a captura enviada pelo usuário; gerar a imagem sozinha exigiria chave paga do Google Static Maps.
+- Laudo de recebimento de obra: depende do modelo que o cliente ficou de mandar (hoje coberto pela Vistoria Cautelar de Recebimento).
+- Pacotes de armazenamento por cliente: adiado na reunião.
