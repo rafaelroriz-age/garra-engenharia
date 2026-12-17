@@ -5,7 +5,6 @@
         "properties": {
           "arquivo": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "Arquivo",
             "type": "string"
           },
@@ -25,7 +24,6 @@
         "properties": {
           "arquivo": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "Arquivo",
             "type": "string"
           }
@@ -325,6 +323,7 @@
                 "type": "number"
               },
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
@@ -1006,6 +1005,7 @@
                 "type": "number"
               },
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
@@ -4774,6 +4774,28 @@
             ],
             "title": "Representante Legal"
           },
+          "representante_legal_cargo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representante Legal Cargo"
+          },
+          "representante_legal_cpf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representante Legal Cpf"
+          },
           "rnp": {
             "anyOf": [
               {
@@ -4925,6 +4947,28 @@
               }
             ],
             "title": "Representante Legal"
+          },
+          "representante_legal_cargo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representante Legal Cargo"
+          },
+          "representante_legal_cpf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representante Legal Cpf"
           },
           "rnp": {
             "anyOf": [
@@ -5081,6 +5125,28 @@
               }
             ],
             "title": "Representante Legal"
+          },
+          "representante_legal_cargo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representante Legal Cargo"
+          },
+          "representante_legal_cpf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representante Legal Cpf"
           },
           "rnp": {
             "anyOf": [
@@ -5511,6 +5577,7 @@
           "custo_estimado_usd": {
             "anyOf": [
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {

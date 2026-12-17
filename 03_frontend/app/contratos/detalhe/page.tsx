@@ -18,6 +18,7 @@ import type { ContratoDetail, ContratoInput, Edificacao, Responsavel } from "@/l
 import { listarResponsaveis } from "@/lib/responsaveis";
 import { useUsuarioAtual } from "@/lib/use-usuario-atual";
 import { useModoLeitura } from "@/lib/modo-leitura";
+import { DadosContratante, DadosLocal } from "@/components/contrato-partes";
 import { ContratoForm } from "../contrato-form";
 
 /** Texto vazio (ou só espaços) vira traço. */
@@ -34,20 +35,6 @@ function formatarData(iso: string | null | undefined): string {
 function formatarValor(valor: number | null | undefined): string {
   if (valor === null || valor === undefined) return "—";
   return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function juntar(partes: (string | null | undefined)[], separador: string): string {
-  return traco(partes.filter((parte) => parte?.trim()).join(separador));
-}
-
-/** Item de `<dl>` no padrão dos blocos do detalhe. */
-function Campo({ rotulo, valor, largo }: { rotulo: string; valor: React.ReactNode; largo?: boolean }) {
-  return (
-    <div className={largo ? "sm:col-span-2" : undefined}>
-      <dt className="text-muted-foreground">{rotulo}</dt>
-      <dd className="whitespace-pre-line font-medium">{valor}</dd>
-    </div>
-  );
 }
 
 /**
@@ -216,7 +203,7 @@ export default function ContratoDetailPage() {
                 </div>
                 <div>
                   <dt className="text-muted-foreground">Data de início</dt>
-                  <dd className="font-medium">{contrato.data_inicio ?? "—"}</dd>
+                  <dd className="font-medium">{formatarData(contrato.data_inicio)}</dd>
                 </div>
                 <div>
                   <dt className="text-muted-foreground">Prazo</dt>
@@ -239,14 +226,7 @@ export default function ContratoDetailPage() {
               <CardTitle className="text-base">Contratante</CardTitle>
             </CardHeader>
             <CardContent>
-              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-                <Campo rotulo="Nome" valor={nomeContratante} />
-                <Campo rotulo="CPF/CNPJ" valor={traco(contratante?.cpf_cnpj)} />
-                <Campo rotulo="Representante legal" valor={traco(contratante?.representante_legal)} />
-                <Campo rotulo="Telefone" valor={traco(contratante?.telefone)} />
-                <Campo rotulo="E-mail" valor={traco(contratante?.email)} />
-                <Campo rotulo="Endereço" valor={traco(contratante?.endereco)} largo />
-              </dl>
+              <DadosContratante contratante={contratante} nome={nomeContratante} />
             </CardContent>
           </Card>
 
@@ -255,27 +235,17 @@ export default function ContratoDetailPage() {
               <CardTitle className="text-base">Local do serviço</CardTitle>
             </CardHeader>
             <CardContent>
-              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-                <Campo
-                  rotulo="Edificação"
-                  valor={
-                    <Link
-                      href={`/edificacoes/detalhe?id=${contrato.edificacao_id}`}
-                      className="text-primary underline-offset-4 hover:underline"
-                    >
-                      {edificacao?.nome ?? contrato.edificacao_nome ?? `ID ${contrato.edificacao_id}`}
-                    </Link>
-                  }
-                />
-                <Campo rotulo="Endereço" valor={traco(edificacao?.endereco)} />
-                <Campo rotulo="Bairro" valor={traco(edificacao?.bairro)} />
-                <Campo rotulo="Cidade/UF" valor={juntar([edificacao?.cidade, edificacao?.uf], "/")} />
-                <Campo
-                  rotulo="Contato no local"
-                  valor={juntar([edificacao?.contato_local_nome, edificacao?.contato_local_telefone], " · ")}
-                />
-                <Campo rotulo="Orientações de acesso" valor={traco(edificacao?.orientacoes_acesso)} largo />
-              </dl>
+              <DadosLocal
+                edificacao={edificacao}
+                nome={
+                  <Link
+                    href={`/edificacoes/detalhe?id=${contrato.edificacao_id}`}
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    {edificacao?.nome ?? contrato.edificacao_nome ?? `ID ${contrato.edificacao_id}`}
+                  </Link>
+                }
+              />
             </CardContent>
           </Card>
 

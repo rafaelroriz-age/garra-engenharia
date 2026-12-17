@@ -99,6 +99,10 @@ export interface Responsavel {
   endereco?: string | null;
   /** GT175: representante legal do contratante (até 160 caracteres). */
   representante_legal?: string | null;
+  /** Cargo de quem representa o contratante (ex.: "Síndica"), até 80 caracteres. */
+  representante_legal_cargo?: string | null;
+  /** CPF de quem representa o contratante, até 20 caracteres. */
+  representante_legal_cpf?: string | null;
 }
 
 /** Payload de `POST /responsaveis` (`ResponsavelCreate`). */
