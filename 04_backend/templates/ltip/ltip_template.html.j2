@@ -74,6 +74,10 @@
   .ficha th, .ficha td { border: 0.5pt solid #999; padding: 1.5pt 3pt; text-align: left; vertical-align: top; }
   .ficha th { background: #D9D9D9; white-space: nowrap; }
   .risco-CRITICO { font-weight: bold; }
+  table.caracterizacao { width: 100%; border-collapse: collapse; margin-top: 0.3cm; font-size: 10.0pt; page-break-inside: auto; }
+  table.caracterizacao caption { font-weight: bold; text-align: left; padding-bottom: 0.15cm; }
+  table.caracterizacao th, table.caracterizacao td { border: 0.5pt solid #999; padding: 2pt 4pt; text-align: left; vertical-align: top; }
+  table.caracterizacao th { background: #D9D9D9; width: 38%; }
 </style>
 </head>
 <body>
@@ -83,7 +87,7 @@
     <div class="autoria">
       Autor:<br>
       {{ fiscal.nome }}<br>
-      CREA nº {{ fiscal.crea }}<br>
+      CREA nº {{ fiscal.crea }}{% if fiscal.rnp and fiscal.rnp != "—" %} — RNP {{ fiscal.rnp }}{% endif %}<br>
       {{ data_emissao }}
     </div>
   </section>
@@ -103,6 +107,7 @@
   <section class="capitulo">
     <h1>4. OBJETO</h1>
     {% for paragrafo in objeto_paragrafos %}<p>{{ paragrafo }}</p>{% endfor %}
+    {% if caracterizacao_imovel %}<table class="caracterizacao"><caption>Caracterização do imóvel</caption>{% for item in caracterizacao_imovel %}<tr><th>{{ item.rotulo }}</th><td>{{ item.valor }}</td></tr>{% endfor %}</table>{% endif %}
   </section>
   <section class="capitulo">
     <h1>5. METODOLOGIA</h1>
@@ -159,7 +164,7 @@
     {% for paragrafo in conclusao_paragrafos %}<p>{{ paragrafo }}</p>{% endfor %}
     <p>
       {{ fiscal.nome }}<br>
-      Eng. Civil — CREA nº {{ fiscal.crea }}<br>
+      Eng. Civil — CREA nº {{ fiscal.crea }}{% if fiscal.rnp and fiscal.rnp != "—" %} — RNP {{ fiscal.rnp }}{% endif %}<br>
       ART nº {{ contrato.art_fiscalizacao }}
     </p>
   </section>

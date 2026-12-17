@@ -9,7 +9,8 @@ storage vira aviso, não derruba a emissão).
 
 Origem dos campos (contrato em 00_docs/backlog-auto/v1-vistoria-residencial-contexto.md):
 
-- `imovel.unidade` ← `relatorio_conteudos.dados.unidade` ('—' se ausente).
+- `imovel.unidade` ← `relatorio_conteudos.dados.unidade`, senão `edificacao.unidade_identificacao`
+  ('—' se ausente).
 - `edificacao` ← `contrato.edificacao`; `fiscal` ← `contrato.fiscal`.
 - `data_emissao`/`local_emissao` ← conteúdo (padrão: hoje / cidade do endereço).
 - `textos.*` ← padrões do tipo, sobrescritos pelos textos gerados do banco
@@ -39,6 +40,7 @@ from app.services.relatorio_conteudo_service import (
     preencher_placeholders,
     textos_padrao,
 )
+from app.services.report_generator import apresentacao_imovel
 from app.services.report_generator.contexto_comum import cidade_emissao
 from app.services.report_generator.imagem import otimizar_imagem
 from app.services.report_generator.legenda_foto import legenda_para_relatorio
@@ -135,8 +137,30 @@ def cidade_do_endereco(endereco: str | None) -> str | None:
 
 
 def texto_tipologia(edificacao: dict[str, Any]) -> list[str]:
-    tipologia = _texto(edificacao.get("tipologia"))
-    return [f"Tipologia da edificação: {tipologia}."] if tipologia else []
+    paragrafos = []
+    if tipologia := _texto(edificacao.get("tipologia")):
+        paragrafos.append(f"Tipologia da edificação: {tipologia}.")
+    if nbr := apresentacao_imovel.descricao_tipologia(edificacao.get("tipologia_nbr12721")):
+        paragrafos.append(f"Tipologia segundo a Tabela 1 da ABNT NBR 12721: {nbr}.")
+    return paragrafos
+
+
+# Linhas da caracterização do cadastro (`apresentacao_imovel`) que entram no item 4.2.2; as demais
+# já saem em outro item (endereço, CEP, sistema construtivo, pavimentos, área total).
+_ROTULOS_CARACTERIZACAO = (
+    "Objeto da vistoria",
+    "Unidade",
+    "Pavimento",
+    "Composição",
+    "Área privativa",
+    "Área comum",
+    "Fração ideal",
+    "Vagas de garagem",
+    "Idade real",
+    "Estado de conservação",
+    "Matrícula",
+    "Regime de incorporação",
+)
 
 
 def texto_caracterizacao(edificacao: dict[str, Any]) -> list[str]:
@@ -147,6 +171,8 @@ def texto_caracterizacao(edificacao: dict[str, Any]) -> list[str]:
         paragrafos.append(f"Pavimentos: {pavimentos.rstrip('.')}.")
     if (area := edificacao.get("area_total_m2")) is not None:
         paragrafos.append(f"Área total construída: {_numero_br(float(area))} m².")
+    linhas = {item["rotulo"]: item["valor"] for item in apresentacao_imovel.caracterizacao_imovel(edificacao)}
+    paragrafos += [f"{rotulo}: {linhas[rotulo].rstrip('.')}." for rotulo in _ROTULOS_CARACTERIZACAO if rotulo in linhas]
     return paragrafos
 
 
@@ -168,6 +194,8 @@ def texto_responsavel(fiscal: dict[str, Any]) -> list[str]:
         identificacao += f", {titulo}"
     if crea := _texto(fiscal.get("crea")):
         identificacao += f", CREA nº {crea}"
+    if rnp := _texto(fiscal.get("rnp")):
+        identificacao += f", RNP {rnp}"
     paragrafos = [f"A inspeção foi realizada pelo responsável técnico {identificacao}."]
     contatos = [c for c in (_texto(fiscal.get("email")), _texto(fiscal.get("telefone"))) if c]
     if contatos:
@@ -283,10 +311,12 @@ async def montar_contexto_vistoria_residencial(db: AsyncSession, inspecao_id: uu
         "sistema_construtivo": edificacao.sistema_construtivo,
         "descricao_pavimentos": edificacao.descricao_pavimentos,
         "area_total_m2": edificacao.area_total_m2,
+        **{campo: getattr(edificacao, campo) for campo in apresentacao_imovel.CAMPOS_APRESENTACAO_EDIFICACAO},
     }
     fiscal_ctx = {
         "nome": responsavel.nome,
         "crea": responsavel.crea,
+        "rnp": responsavel.rnp,
         "email": responsavel.email,
         "telefone": responsavel.telefone,
         "titulo_profissional": responsavel.titulo_profissional,
@@ -311,7 +341,8 @@ async def montar_contexto_vistoria_residencial(db: AsyncSession, inspecao_id: uu
 
     return {
         "inspecao": {"id": str(inspecao.id), "tipo": inspecao.tipo, "status": inspecao.status},
-        "imovel": {"unidade": _texto(dados.get("unidade")) or VAZIO},
+        # A unidade digitada no conteúdo do laudo vence; senão, a do cadastro da edificação.
+        "imovel": {"unidade": _texto(dados.get("unidade")) or _texto(edificacao.unidade_identificacao) or VAZIO},
         "edificacao": edificacao_ctx,
         "fiscal": fiscal_ctx,
         "data_emissao": _data_iso(dados.get("data_emissao")) or hoje(),

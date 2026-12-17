@@ -60,6 +60,7 @@ async def carregar_inspecao(db: AsyncSession, inspecao_id: uuid.UUID, tipo: Tipo
         .options(
             selectinload(Inspecao.contrato).selectinload(Contrato.edificacao),
             selectinload(Inspecao.contrato).selectinload(Contrato.fiscal),
+            selectinload(Inspecao.contrato).selectinload(Contrato.contratante),
             selectinload(Inspecao.contrato).selectinload(Contrato.nbrs),
             selectinload(Inspecao.ocorrencias).selectinload(Ocorrencia.fotos),
             selectinload(Inspecao.ocorrencias).selectinload(Ocorrencia.sistema),
@@ -89,6 +90,7 @@ def fiscal_ctx(fiscal: Responsavel) -> dict[str, Any]:
         "nome": texto_ou_traco(fiscal.nome),
         "titulo_profissional": texto_ou_traco(fiscal.titulo_profissional),
         "crea": texto_ou_traco(fiscal.crea),
+        "rnp": texto_ou_traco(getattr(fiscal, "rnp", None)),
         "email": texto_ou_traco(fiscal.email),
         "telefone": texto_ou_traco(fiscal.telefone),
     }
@@ -138,6 +140,7 @@ def contrato_ctx(contrato: Contrato) -> dict[str, Any]:
         "tipo_servico": contrato.tipo_servico,
         "objeto": texto_ou_traco(contrato.objeto),
         "art_fiscalizacao": texto_ou_traco(contrato.art_fiscalizacao),
+        "nivel_inspecao": contrato.nivel_inspecao,
     }
 
 

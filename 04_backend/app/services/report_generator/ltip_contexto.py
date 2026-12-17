@@ -2,7 +2,8 @@
 
 Fontes: edificação, fiscal e contrato da inspeção; ocorrências (planas, com sistema/subsistema
 e `ordem`) e fotos pelo `contexto_comum`; textos e `data_emissao` do `RelatorioConteudo` (V1-01,
-já mesclado com os padrões). `objeto` padrão = `contrato.objeto`; `documentacao_analisada`
+já mesclado com os padrões). `objeto` padrão = parágrafo da apresentação do imóvel (cadastro, `apresentacao_imovel`) +
+`contrato.objeto`; `caracterizacao_imovel` = tabela da seção Objeto; `documentacao_analisada`
 padrão = texto padrão + NBRs do contrato + documentos técnicos da edificação.
 """
 from __future__ import annotations
@@ -16,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Inspecao
 from app.models.tipo_servico import TipoServico
 from app.services import relatorio_conteudo_service
+from app.services.report_generator import apresentacao_imovel
 from app.services.report_generator import contexto_comum as comum
 from app.services.report_generator.ltip_pipeline import SECOES_TEXTO
 
@@ -71,15 +73,22 @@ async def montar_contexto_ltip(db: AsyncSession, inspecao_id: uuid.UUID) -> dict
     textos_salvos = (salvo.dados or {}).get("textos") or {} if salvo else {}
 
     contrato = inspecao.contrato
+    edificacao = contrato.edificacao
+    contratante = contrato.contratante
     textos = {chave: list((dados.get("textos") or {}).get(chave) or []) for chave in SECOES_TEXTO}
-    if "objeto" not in textos_salvos and not comum.vazio(contrato.objeto):
-        textos["objeto"] = [contrato.objeto]
+    if "objeto" not in textos_salvos:
+        objeto = [p for p in (apresentacao_imovel.paragrafo_objeto(edificacao, contrato, contratante),) if p]
+        if not comum.vazio(contrato.objeto):
+            objeto.append(contrato.objeto)
+        if objeto:
+            textos["objeto"] = objeto
     if "documentacao_analisada" not in textos_salvos:
         textos["documentacao_analisada"] = _documentacao_analisada(textos["documentacao_analisada"], inspecao)
 
     contexto: dict[str, Any] = {
         "inspecao": comum.inspecao_ctx(inspecao),
-        "edificacao": comum.edificacao_ctx(contrato.edificacao),
+        "edificacao": comum.edificacao_ctx(edificacao),
+        "caracterizacao_imovel": apresentacao_imovel.caracterizacao_imovel(edificacao, contrato, contratante),
         "fiscal": comum.fiscal_ctx(contrato.fiscal),
         "contrato": comum.contrato_ctx(contrato),
         "data_emissao": _data_emissao(dados.get("data_emissao")),

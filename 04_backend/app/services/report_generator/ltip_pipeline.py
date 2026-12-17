@@ -208,6 +208,7 @@ def normalizar_contexto(contexto: dict[str, Any]) -> dict[str, Any]:
     normalizado.setdefault("edificacao", {})
     normalizado.setdefault("fiscal", {})
     normalizado.setdefault("contrato", {})
+    normalizado.setdefault("caracterizacao_imovel", [])
     normalizado.setdefault("logo_data_uri", _logo_data_uri())
     normalizado["data_emissao"] = _formatar_data(normalizado.get("data_emissao") or date.today())
     for chave in SECOES_TEXTO:
