@@ -327,7 +327,7 @@ def test_listagem_de_versoes(api, cenario):
     assert response.status_code == 200
     itens = response.json()
     assert [i["id"] for i in itens] == [v2["id"], v1["id"]]
-    assert {k for k in itens[0]} == {"id", "tipo", "versao", "status", "emitido_em", "tem_pdf", "tem_docx"}
+    assert {k for k in itens[0]} == {"id", "tipo", "versao", "status", "emitido_em", "tem_pdf", "tem_docx", "pdf_sha256", "docx_sha256"}
     assert [(i["tipo"], i["versao"], i["status"]) for i in itens] == [("RFO", "V02", "emitido"), ("RFO", "V01", "emitido")]
     assert all(i["tem_pdf"] and i["tem_docx"] and i["emitido_em"] for i in itens)
 

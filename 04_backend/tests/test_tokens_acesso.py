@@ -253,7 +253,7 @@ async def test_token_de_escrita_altera_dados_mas_nao_gerencia_tokens(usuarios):
     headers = _bearer(criado["token"])
 
     # escrita passa: o erro (se houver) é de validação/negócio, nunca de escopo
-    resposta = client.put(f"/api/v1/edificacoes/{uuid.uuid4()}", json={"nome": "X"}, headers=headers)
+    resposta = client.put(f"/api/v1/edificacoes/{uuid.uuid4()}", json={"nome": "X", "endereco": "Y"}, headers=headers)
     assert resposta.status_code == 404, resposta.text
 
     # mas não cria nem revoga tokens

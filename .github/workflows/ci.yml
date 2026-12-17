@@ -185,6 +185,9 @@ jobs:
     name: Testes E2E (Playwright — Fluxos RFO e LTIP, BL-21)
     runs-on: ubuntu-latest
     needs: [backend, frontend]
+    env:
+      # O override troca o MinIO (imagem indisponível no Docker Hub) por moto_server.
+      COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml
     steps:
       - uses: actions/checkout@v4
 
