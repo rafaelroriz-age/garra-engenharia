@@ -3,13 +3,15 @@ title: Status do Projeto — Sistema de Automação de Relatórios Prediais
 type: gestao
 status: ativo
 owner: Garra Engenharia
-last_updated: 2026-11-26
+last_updated: 2026-12-26
 ---
 
 # Status do Projeto
 
-**Última atualização:** 2026-11-26  
+**Última atualização:** 2026-12-26  
 **Fase atual:** MVP funcional do sistema em evolução, com backend e frontend já operando para os fluxos principais de cadastro, inspeção, ocorrências, dashboard e portal do cliente. Os templates do RFO e do LTIP já são derivados por script determinístico dos originais do cliente (BL-12/BL-13/BL-17, ADR-13), agora com a marca vetorizada no cabeçalho (DEC-30/ADR-16). **A validação de requisitos foi concluída em 2026-09-17 (DEC-29): B-01 encerrado, nenhuma tarefa segue bloqueada por lacuna; B-02 também foi encerrado na mesma data (DEC-30).** Em 2026-11-04 os 5 modelos passaram a ter template (RFIP, T13) e LTIP, Vistoria Cautelar e Vistoria Residencial ganharam pipeline de renderização (T05, T11, T12). Restam a montagem banco → contexto dos demais modelos (RFO feita na T45, ainda sem endpoint), a conferência visual do PDF (HT-09) e a decisão de provedor de IA (B-04). A T22 criou a persistência das legendas por IA (BL-36, migration `f7c2a9d4e6b1`). O lote T14–T17 não alterou código de produção: revisou o modelo de dados das legendas por IA, as regras de Visitas e o upload de fotos (testes de lacuna escritos e ainda não executados, R-15) e mostrou que o **LTIP viola o RNF-06** (R-03 reaberto).  
+**Publicado em 2026-12-26 (PRs #49 e #50):** sugestões do cliente pela tela, pelo portal e pelo MCP; fotos por Ctrl+V em qualquer ponto da tela e em lote; contratante e imóvel no laudo; gestão de usuários e senha (DEC-77, ainda proposta). As 213 tarefas do `BACKLOG.md` estão `done`. Pendentes: envio de foto no R2 em produção, legenda por IA com provedor aprovado (B-04), tarefas humanas (`backlog-tarefas-humanas.md`) e as 20 perguntas de `DUVIDAS.md`.
+
 **Progresso geral:** ████████████████░ 88%
 
 ---
