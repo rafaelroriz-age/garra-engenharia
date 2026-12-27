@@ -16,7 +16,7 @@ import asyncio
 import os
 import sys
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.core.config import SENHA_ADMIN_PADRAO_DEV, get_settings
@@ -33,7 +33,7 @@ async def criar_admin(email: str, senha: str, nome: str) -> str:
 
     try:
         async with session_factory() as session:
-            existente = await session.scalar(select(Usuario).where(Usuario.email == email))
+            existente = await session.scalar(select(Usuario).where(func.lower(Usuario.email) == email.lower()))
             if existente is not None:
                 return f"Usuário '{email}' já existe (id={existente.id}) — nada a fazer."
 

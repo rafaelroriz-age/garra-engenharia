@@ -58,6 +58,12 @@ export const API_BASE_URL =
 
 export const AUTH_TOKEN_STORAGE_KEY = "garra:access_token";
 
+/** Sessão recusada pela API (401): o `AppShell` volta ao login, que mostra o aviso. */
+export const EVENTO_SESSAO_EXPIRADA = "garra:sessao-expirada";
+/** A conta está com senha provisória: o `AppShell` leva à troca de senha. */
+export const EVENTO_TROCAR_SENHA = "garra:trocar-senha";
+export const AVISO_SESSAO_STORAGE_KEY = "garra:sessao-expirada";
+
 /** Campo a campo de violação de validação, conforme o contrato RFC 7807 (Seção 10.7). */
 export interface ProblemFieldError {
   field: string;
@@ -221,6 +227,18 @@ async function entrarELer<T>(motivo: string, path: string, metodo: string): Prom
   return lerDoSnapshot<T>(path, metodo);
 }
 
+function avisarSessao(erro: ApiError, path: string, token: string | null): void {
+  if (typeof window === "undefined" || !token) return;
+  // `token === getAuthToken()`: resposta atrasada de uma sessão antiga não derruba a nova.
+  if (erro.status === 401 && path !== "/auth/login" && token === getAuthToken()) {
+    window.sessionStorage.setItem(AVISO_SESSAO_STORAGE_KEY, "1");
+    clearAuthToken();
+    window.dispatchEvent(new Event(EVENTO_SESSAO_EXPIRADA));
+  } else if (erro.status === 403 && erro.type?.endsWith("/troca-de-senha-obrigatoria")) {
+    window.dispatchEvent(new Event(EVENTO_TROCAR_SENHA));
+  }
+}
+
 /** Executa uma requisição à API e retorna o corpo já desserializado como `T`. */
 export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
   const { body, raw, headers, ...rest } = options;
@@ -263,7 +281,9 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     if (alvo.descoberta && falhaDoTunel(response)) {
       return entrarELer<T>("servidor não respondeu pelo túnel", path, metodo);
     }
-    throw await parseErrorResponse(response);
+    const erro = await parseErrorResponse(response);
+    avisarSessao(erro, path, token);
+    throw erro;
   }
 
   if (response.status === 204) {

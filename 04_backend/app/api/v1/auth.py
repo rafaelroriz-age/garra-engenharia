@@ -6,22 +6,43 @@
 - `POST /api/v1/auth/login` — valida email/senha e retorna access token JWT,
   com limite de tentativas malsucedidas por (IP, e-mail) — OWASP A07.
 - `GET /api/v1/auth/me` — retorna os dados do usuário autenticado.
+- `POST /api/v1/auth/trocar-senha` — troca voluntária ou da senha provisória (DEC-77).
+- `POST /api/v1/auth/esqueci-senha` e `/redefinir-senha` — recuperação por link de uso único.
+- `GET /api/v1/auth/opcoes` — diz à tela de login se há envio de e-mail.
 
 Ver `app/api/deps.py` (`get_current_user`) para proteção de rotas e
 `app/core/security.py` para hashing/JWT.
 """
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_optional_user
 from app.core import rate_limit
+from app.core.config import get_settings
 from app.core.database import get_db
+from app.core.errors import DomainError
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models import Usuario
-from app.schemas import LoginRequest, Token, UsuarioCreate, UsuarioRead
+from app.schemas import (
+    EsqueciSenhaRequest,
+    LoginRequest,
+    Mensagem,
+    OpcoesAuth,
+    RedefinirSenhaRequest,
+    Token,
+    TrocarSenhaRequest,
+    UsuarioCreate,
+    UsuarioRead,
+)
+from app.services import auditoria_service, conta_service
+from app.services.email import EnviadorEmail, get_enviador_email
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
+
+
+def _sessao(usuario: Usuario) -> Token:
+    return Token(access_token=create_access_token(subject=str(usuario.id), versao=usuario.versao_sessao))
 
 
 def _client_ip(request: Request) -> str:
@@ -42,13 +63,12 @@ async def register(
             detail="Apenas um auditor autenticado pode cadastrar novos usuários.",
         )
 
-    result = await db.execute(select(Usuario).where(Usuario.email == dados.email))
-    if result.scalar_one_or_none() is not None:
+    if await conta_service.buscar_por_email(db, dados.email) is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email já cadastrado.")
 
     usuario = Usuario(
         nome=dados.nome,
-        email=dados.email,
+        email=dados.email.lower(),
         senha_hash=hash_password(dados.senha),
         ativo=True,
         role=dados.role or "auditor",
@@ -72,8 +92,7 @@ async def login(dados: LoginRequest, request: Request, db: AsyncSession = Depend
             headers={"Retry-After": str(bloqueio_restante)},
         )
 
-    result = await db.execute(select(Usuario).where(Usuario.email == dados.email))
-    usuario = result.scalar_one_or_none()
+    usuario = await conta_service.buscar_por_email(db, dados.email)
 
     if usuario is None or not usuario.ativo or not verify_password(dados.senha, usuario.senha_hash):
         rate_limit.registrar_falha(ip, dados.email)
@@ -83,11 +102,107 @@ async def login(dados: LoginRequest, request: Request, db: AsyncSession = Depend
         )
 
     rate_limit.registrar_sucesso(ip, dados.email)
-    access_token = create_access_token(subject=str(usuario.id))
-    return Token(access_token=access_token)
+    return _sessao(usuario)
 
 
 @router.get("/me", response_model=UsuarioRead)
 async def me(usuario_atual: Usuario = Depends(get_current_user)) -> Usuario:
     """Retorna os dados do usuário autenticado (identificado pelo token)."""
     return usuario_atual
+
+
+@router.post("/trocar-senha", response_model=Token)
+async def trocar_senha(
+    dados: TrocarSenhaRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(get_current_user),
+) -> Token:
+    """Troca a própria senha e devolve um token novo; as outras sessões caem."""
+    ip, chave = _client_ip(request), f"troca:{usuario.email}"
+    espera = rate_limit.segundos_ate_liberar(ip, chave)
+    if espera:
+        raise DomainError(
+            "Muitas tentativas. Tente novamente mais tarde.",
+            type_suffix="muitas-tentativas",
+            title="Muitas tentativas",
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            headers={"Retry-After": str(espera)},
+        )
+    # 422, e não 401: o front trata 401 como sessão expirada.
+    if not verify_password(dados.senha_atual, usuario.senha_hash):
+        rate_limit.registrar_falha(ip, chave)
+        raise DomainError("A senha atual não confere.", type_suffix="senha-atual-incorreta")
+    if dados.senha_nova == dados.senha_atual:
+        raise DomainError("A senha nova precisa ser diferente da atual.", type_suffix="senha-repetida")
+    rate_limit.registrar_sucesso(ip, chave)
+
+    antes = auditoria_service.snapshot(usuario)
+    await conta_service.definir_senha(db, usuario, dados.senha_nova, provisoria=False)
+    auditoria_service.registrar(db, acao="alterar", objeto=usuario, antes=antes, usuario_id=usuario.id)
+    await db.commit()
+    await db.refresh(usuario)
+    return _sessao(usuario)
+
+
+@router.get("/opcoes", response_model=OpcoesAuth)
+async def opcoes(enviador: EnviadorEmail = Depends(get_enviador_email)) -> OpcoesAuth:
+    return OpcoesAuth(recuperacao_por_email=enviador.ativo)
+
+
+@router.post("/esqueci-senha", response_model=Mensagem, status_code=status.HTTP_202_ACCEPTED)
+async def esqueci_senha(
+    dados: EsqueciSenhaRequest,
+    request: Request,
+    tarefas: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+    enviador: EnviadorEmail = Depends(get_enviador_email),
+) -> Mensagem:
+    """Envia o link de redefinição. A resposta não revela se o e-mail tem conta."""
+    ip, chave = _client_ip(request), f"recuperacao:{dados.email}"
+    espera = rate_limit.segundos_ate_liberar(ip, chave)
+    if espera:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Muitos pedidos de recuperação. Tente novamente mais tarde.",
+            headers={"Retry-After": str(espera)},
+        )
+    rate_limit.registrar_falha(ip, chave)
+
+    usuario = await conta_service.buscar_por_email(db, dados.email) if enviador.ativo else None
+    if usuario is not None and usuario.ativo:
+        settings = get_settings()
+        token = await conta_service.criar_link_redefinicao(
+            db, usuario, validade_minutos=settings.senha_token_validade_minutos
+        )
+        await db.commit()
+        # Token no fragmento (#): não é enviado ao servidor do front nem aparece em log de acesso.
+        link = f"{settings.frontend_base_url.rstrip('/')}/redefinir-senha/#token={token}"
+        # Em tarefa de fundo para o tempo de resposta não denunciar quem tem conta.
+        tarefas.add_task(
+            enviador.enviar,
+            para=usuario.email,
+            assunto="Garra Perícias: redefinição de senha",
+            texto=(
+                f"Olá, {usuario.nome}.\n\n"
+                "Recebemos um pedido para redefinir a sua senha. Abra o link abaixo para escolher uma nova:\n\n"
+                f"{link}\n\n"
+                f"O link vale por {settings.senha_token_validade_minutos} minutos e só funciona uma vez.\n"
+                "Se não foi você, ignore este e-mail: a senha atual continua valendo.\n"
+            ),
+        )
+    return Mensagem(detail="Se houver uma conta com este e-mail, o link de redefinição foi enviado.")
+
+
+@router.post("/redefinir-senha", response_model=Mensagem)
+async def redefinir_senha(dados: RedefinirSenhaRequest, db: AsyncSession = Depends(get_db)) -> Mensagem:
+    """Define a senha nova a partir do link; derruba sessões e revoga tokens de acesso pessoais."""
+    usuario = await conta_service.consumir_token_senha(db, dados.token)
+    if usuario is None:
+        raise DomainError("Link inválido ou expirado. Peça um novo.", type_suffix="link-invalido")
+    antes = auditoria_service.snapshot(usuario)
+    await conta_service.definir_senha(db, usuario, dados.senha_nova, provisoria=False)
+    await conta_service.revogar_tokens_pessoais(db, usuario)
+    auditoria_service.registrar(db, acao="alterar", objeto=usuario, antes=antes, usuario_id=usuario.id)
+    await db.commit()
+    return Mensagem(detail="Senha redefinida. Entre com a senha nova.")

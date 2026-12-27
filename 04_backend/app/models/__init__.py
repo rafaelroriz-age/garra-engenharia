@@ -27,6 +27,7 @@ from app.models.tipo_anomalia import TipoAnomalia
 from app.models.tipo_falha import TipoFalha
 from app.models.tipo_servico import TipoServico
 from app.models.token_acesso import TokenAcesso
+from app.models.token_senha import TokenSenha
 from app.models.trecho_conhecimento_ia import TrechoConhecimentoIA
 from app.models.usuario import Usuario
 from app.models.visita import Visita
@@ -56,6 +57,7 @@ __all__ = [
     "TipoFalha",
     "TipoServico",
     "TokenAcesso",
+    "TokenSenha",
     "TrechoConhecimentoIA",
     "Usuario",
     "Visita",

@@ -3,7 +3,15 @@
 Sem lógica de negócio (validações RN-XX) — apenas os campos dos modelos SQLAlchemy.
 Ver `00_docs/arquitetura.md` Seção 3.
 """
-from app.schemas.auth import LoginRequest, Token
+from app.schemas.auth import (
+    EsqueciSenhaRequest,
+    LoginRequest,
+    Mensagem,
+    OpcoesAuth,
+    RedefinirSenhaRequest,
+    Token,
+    TrocarSenhaRequest,
+)
 from app.schemas.common import PaginatedResponse
 from app.schemas.contrato import (
     ContratoBase,
@@ -100,6 +108,7 @@ __all__ = [
     "EdificacaoCreate",
     "EdificacaoRead",
     "EdificacaoUpdate",
+    "EsqueciSenhaRequest",
     "FotoBase",
     "FotoCreate",
     "FotoRead",
@@ -116,13 +125,16 @@ __all__ = [
     "LocalizacaoCreate",
     "LocalizacaoRead",
     "LoginRequest",
+    "Mensagem",
     "OcorrenciaBase",
     "OcorrenciaCreate",
     "OcorrenciaRead",
+    "OpcoesAuth",
     "PaginatedResponse",
     "PromptIABase",
     "PromptIACreate",
     "PromptIARead",
+    "RedefinirSenhaRequest",
     "RelatorioBase",
     "RelatorioCreate",
     "RelatorioRead",
@@ -144,6 +156,7 @@ __all__ = [
     "TipoFalhaCreate",
     "TipoFalhaRead",
     "Token",
+    "TrocarSenhaRequest",
     "UsuarioBase",
     "UsuarioCreate",
     "UsuarioRead",

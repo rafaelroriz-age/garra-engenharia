@@ -17,6 +17,8 @@ _pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # Nome da claim usada para identificar o usuário no payload do token (subject = id do usuário).
 SUBJECT_CLAIM = "sub"
+# Versão da sessão do usuário (`Usuario.versao_sessao`): revoga JWTs ao trocar a senha.
+VERSION_CLAIM = "ver"
 
 
 def hash_password(senha: str) -> str:
@@ -29,19 +31,23 @@ def verify_password(senha: str, senha_hash: str) -> bool:
     return _pwd_context.verify(senha, senha_hash)
 
 
-def create_access_token(subject: str, expires_delta: timedelta | None = None) -> str:
+def create_access_token(subject: str, expires_delta: timedelta | None = None, *, versao: int = 0) -> str:
     """Cria um token JWT assinado, com `subject` (id do usuário) como claim `sub`."""
     expire = datetime.now(UTC) + (
         expires_delta or timedelta(minutes=settings.jwt_access_token_expire_minutes)
     )
-    payload: dict[str, Any] = {SUBJECT_CLAIM: subject, "exp": expire}
+    payload: dict[str, Any] = {SUBJECT_CLAIM: subject, VERSION_CLAIM: versao, "exp": expire}
     return jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
 
 
-def decode_access_token(token: str) -> str | None:
-    """Decodifica o token JWT e retorna o `subject` (id do usuário), ou `None` se inválido/expirado."""
+def decode_access_token(token: str) -> tuple[str, int] | None:
+    """`(subject, versao)` do token, ou `None` se inválido/expirado.
+
+    Token sem a claim de versão (emitido antes da DEC-77) vale como versão 0.
+    """
     try:
         payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
     except JWTError:
         return None
-    return payload.get(SUBJECT_CLAIM)
+    subject = payload.get(SUBJECT_CLAIM)
+    return None if subject is None else (subject, payload.get(VERSION_CLAIM, 0))

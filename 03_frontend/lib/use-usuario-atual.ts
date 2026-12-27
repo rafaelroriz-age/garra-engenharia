@@ -12,6 +12,8 @@ export interface UsuarioAtual {
   email: string;
   ativo: boolean;
   role: PerfilUsuario;
+  /** Senha provisória: a API só libera a troca de senha. */
+  trocar_senha?: boolean;
 }
 
 /**

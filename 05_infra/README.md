@@ -285,3 +285,21 @@ Alvo atual do go-live. Enquanto a DEC-60 não for aprovada, vale como proposta; 
 - T121: o `docker-build-scan` também constrói e escaneia `04_backend/Dockerfile.render` (entrada `backend-render`), que agora faz `apt-get upgrade`; local com 0 achados: [dockerfile-render-trivy.md](../00_docs/backlog-auto/dockerfile-render-trivy.md). T122: suíte E2E completa verde localmente.
 - Pós-deploy: `API_URL=<raiz do backend> ADMIN_EMAIL=... ADMIN_SENHA=... bash 05_infra/smoke/smoke.sh`.
 - T171/T173 (2026-12-02): os comentários de `.github/workflows/deploy-pages.yml` citam a DEC-60; o fallback de `NEXT_PUBLIC_API_URL` continua apontando para o Render (defina `API_URL_PROD` se o alvo for outro). As imagens do backend ganharam `libharfbuzz-subset0` (R-35); reconstrua a imagem para o deploy refletir isso.
+
+## Homologação local (DEC-77)
+
+`docker-compose.homolog.yml` sobe Postgres, backend (imagem de produção, `ENVIRONMENT=homologacao`), front e uma caixa de e-mail falsa (Mailpit). Projeto, volumes e portas são próprios: não toca no ambiente de desenvolvimento.
+
+```powershell
+cd 05_infra
+Copy-Item .env.homolog.example .env.homolog   # preencha os três segredos
+docker compose -f docker-compose.homolog.yml --env-file .env.homolog up -d --build
+```
+
+| O quê | Endereço |
+|---|---|
+| App | http://localhost:3100 (login `admin@garra-engenharia.com.br`, senha `HOMOLOG_ADMIN_SENHA`) |
+| API | http://localhost:8100/health |
+| E-mails enviados | http://localhost:8125 |
+
+Para parar, mantendo os dados: `docker compose -f docker-compose.homolog.yml --env-file .env.homolog stop`.

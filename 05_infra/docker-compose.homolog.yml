@@ -1,0 +1,89 @@
+# =============================================================================
+# 05_infra/docker-compose.homolog.yml — HOMOLOGAÇÃO local (DEC-77)
+#
+# Independente do compose de desenvolvimento (projeto, volumes e portas próprios):
+# pode rodar ao lado dele sem tocar nos dados de dev. O backend usa a imagem de
+# produção (Dockerfile.render), com as travas de produção ligadas, e os e-mails
+# caem numa caixa falsa (Mailpit): nada sai para a internet.
+#
+#   cd 05_infra
+#   cp .env.homolog.example .env.homolog        # preencha os segredos
+#   docker compose -f docker-compose.homolog.yml --env-file .env.homolog up -d --build
+#
+#   App ........ http://localhost:3100
+#   API ........ http://localhost:8100/health
+#   E-mails .... http://localhost:8125
+#
+# =============================================================================
+
+name: garra-homolog
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: garra
+      POSTGRES_PASSWORD: ${HOMOLOG_POSTGRES_PASSWORD:?defina em .env.homolog}
+      POSTGRES_DB: garra_homolog
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U garra -d garra_homolog"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8125:8025"
+
+  backend:
+    build:
+      context: ${HOMOLOG_BACKEND_DIR:-../04_backend}
+      dockerfile: Dockerfile.render
+    environment:
+      ENVIRONMENT: homologacao
+      BACKEND_CORS_ORIGINS: http://localhost:3100
+      POSTGRES_USER: garra
+      POSTGRES_PASSWORD: ${HOMOLOG_POSTGRES_PASSWORD:?defina em .env.homolog}
+      POSTGRES_DB: garra_homolog
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      JWT_SECRET_KEY: ${HOMOLOG_JWT_SECRET_KEY:?defina em .env.homolog}
+      JWT_ACCESS_TOKEN_EXPIRE_MINUTES: ${HOMOLOG_JWT_MINUTOS:-60}
+      RUN_MIGRATIONS_ON_STARTUP: "true"
+      SEED_ON_STARTUP: "true"
+      ADMIN_EMAIL: admin@garra-engenharia.com.br
+      ADMIN_SENHA: ${HOMOLOG_ADMIN_SENHA:?defina em .env.homolog}
+      STORAGE_PROVEDOR: local
+      STORAGE_LOCAL_DIR: /var/data/storage
+      LEGENDA_IA_PROVEDOR: fake
+      EMAIL_PROVEDOR: smtp
+      EMAIL_REMETENTE: "Garra Homologacao <nao-responda@homolog.local>"
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_SEGURANCA: nenhuma
+      FRONTEND_BASE_URL: http://localhost:3100
+    volumes:
+      - storage_data:/var/data/storage
+    ports:
+      - "127.0.0.1:8100:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ../03_frontend
+      dockerfile: Dockerfile
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8100/api/v1
+    ports:
+      - "127.0.0.1:3100:3000"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  storage_data:

@@ -1000,3 +1000,16 @@ last_updated: 2026-11-26
 | **Decisão proposta** | Aceitar como evidência de suíte completa a rodada do CI ou de um terminal comum, fora do Claude Code, e não contar com uma tarefa em segundo plano neste PC. |
 | **Consequências** | Depende de ação humana (envio da `main` para o CI ou execução manual). O CI não foi conferido para a `main` atual, e o MinIO no CI e nas imagens segue como ação humana. Repetir a tarefa neste PC, nas mesmas condições, tende a parar de novo (inferência). |
 | **Referência** | `00_docs/backlog-auto/suite-completa-host-lote-r.md` |
+
+---
+
+## DEC-77 — Contas e senha: troca, recuperação, gestão de usuários e homologação local (proposta)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-12-17 |
+| **Status** | Proposta (aguarda aprovação do dono) |
+| **Contexto** | Não havia troca nem recuperação de senha, nem como listar ou desativar usuários; a sessão vencida não voltava ao login e o sistema não enviava e-mail. |
+| **Decisão proposta** | (P1) `usuarios.versao_sessao` vai no JWT (claim `ver`): trocar a senha, desativar ou redefinir derruba as sessões; token antigo sem a claim vale como 0. (P2) Usuário criado ou redefinido pelo auditor recebe senha provisória e só acessa `/auth/me` e `/auth/trocar-senha` até trocar. (P3) Recuperação por link de uso único (30 min, só o SHA-256 no banco, token no fragmento da URL, resposta igual para e-mail existente ou não). Recuperação e redefinição pelo auditor revogam os tokens de acesso pessoais. (P4) E-mail é comparado sem diferenciar maiúsculas, com índice único em `lower(email)`. (P5) Envio desligado por padrão (`EMAIL_PROVEDOR`); o provedor de produção fica a definir. (P6) Homologação local em `05_infra/docker-compose.homolog.yml`. |
+| **Consequências** | A migration `a1d4f7c2e9b5` para se houver e-mails que só diferem em maiúsculas. Produção não envia e-mail até escolher o provedor (o Render gratuito bloqueia SMTP). O limite de tentativas continua em memória. |
+| **Pendências** | Backup do banco de produção no Render e conferência do plano do Postgres; limite de tentativas atrás do proxy; registro de logins; 2FA; página de privacidade (LGPD). |

@@ -218,7 +218,7 @@ async def coletar_rotas(
     """
     async with session_factory() as db:
         usuario = await garantir_usuario_servico(db, email_servico)
-        token = create_access_token(subject=str(usuario.id))
+        token = create_access_token(subject=str(usuario.id), versao=usuario.versao_sessao)
 
     async def _get_db():
         async with session_factory() as session:

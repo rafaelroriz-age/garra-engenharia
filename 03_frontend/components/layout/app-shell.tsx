@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LogOut, Menu } from "lucide-react";
+import { LogOut, Menu, UserCog, Users } from "lucide-react";
 
 import { navItems, portalNavItems } from "./nav-items";
 import { Logo } from "@/components/brand/logo";
@@ -17,11 +17,17 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { clearAuthToken, isAuthenticated } from "@/lib/api-client";
+import {
+  clearAuthToken,
+  EVENTO_SESSAO_EXPIRADA,
+  EVENTO_TROCAR_SENHA,
+  isAuthenticated,
+} from "@/lib/api-client";
+import { useUsuarioAtual } from "@/lib/use-usuario-atual";
 import { useModoLeitura } from "@/lib/modo-leitura";
 
 /** Rotas públicas que não usam o shell autenticado (sidebar/topbar). */
-const PUBLIC_ROUTES = ["/", "/login"];
+const PUBLIC_ROUTES = ["/", "/login", "/esqueci-senha", "/redefinir-senha"];
 
 /** Rótulos legíveis dos segmentos de rota, para a trilha da topbar. */
 const SEGMENT_LABELS: Record<string, string> = {
@@ -31,6 +37,8 @@ const SEGMENT_LABELS: Record<string, string> = {
   responsaveis: "Responsáveis",
   mcp: "Conexão MCP",
   sugestoes: "Sugestões",
+  usuarios: "Usuários",
+  conta: "Minha conta",
   inspecoes: "Inspeções",
   visitas: "Visitas",
   ocorrencias: "Ocorrências",
@@ -68,7 +76,14 @@ function BrandMark() {
 }
 
 function NavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
-  const items = pathname.startsWith("/portal") ? portalNavItems : navItems;
+  const { usuario, isAuditor } = useUsuarioAtual();
+  // Pelo perfil, para o cliente não ver o menu interno em telas comuns (ex.: "Minha conta").
+  const noPortal = usuario ? usuario.role === "cliente" : pathname.startsWith("/portal");
+  const items = [
+    ...(noPortal ? portalNavItems : navItems),
+    ...(isAuditor ? [{ href: "/usuarios", label: "Usuários", icon: Users }] : []),
+    { href: "/conta", label: "Minha conta", icon: UserCog },
+  ];
   return (
     <nav aria-label="Navegação principal" className="flex flex-col">
       {items.map((item) => {
@@ -166,6 +181,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       router.replace("/login");
     }
   }, [isPublicRoute, pathname, router, leituraDesbloqueada]);
+
+  useEffect(() => {
+    const aoExpirar = () => router.replace("/login");
+    const aoExigirTroca = () => router.replace("/conta");
+    window.addEventListener(EVENTO_SESSAO_EXPIRADA, aoExpirar);
+    window.addEventListener(EVENTO_TROCAR_SENHA, aoExigirTroca);
+    return () => {
+      window.removeEventListener(EVENTO_SESSAO_EXPIRADA, aoExpirar);
+      window.removeEventListener(EVENTO_TROCAR_SENHA, aoExigirTroca);
+    };
+  }, [router]);
 
   function handleLogout() {
     clearAuthToken();
