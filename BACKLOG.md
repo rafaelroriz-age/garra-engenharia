@@ -3555,7 +3555,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT181 · Trilha de auditoria das gravações da API
-- **Status:** blocked
+- **Status:** done
 - **Origem:** cliente-sugestoes-GT181
 - **Papel:** backend
 - **Depende:** —
@@ -3615,7 +3615,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT183 · Tokens de acesso pessoais com escopo de leitura, revogáveis
-- **Status:** blocked
+- **Status:** done
 - **Origem:** cliente-sugestoes-GT183
 - **Papel:** backend
 - **Depende:** —
@@ -3645,7 +3645,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT184 · Limite de requisições por usuário e por token
-- **Status:** todo
+- **Status:** done
 - **Origem:** cliente-sugestoes-GT184
 - **Papel:** backend
 - **Depende:** GT183
@@ -3836,7 +3836,7 @@ Siga a "Regra de pronto" do BACKLOG.md: registre fatos, caminhos, comandos e sa�
 ```
 
 ### T178 · Concluir a rodada completa da suíte do backend (arquivos que a T169 não rodou)
-- **Status:** blocked
+- **Status:** done
 - **Origem:** status-0.17(gg)
 - **Papel:** backend
 - **Depende:** T176, T177
@@ -3909,7 +3909,7 @@ Siga a 'Regra de pronto' do BACKLOG.md e as regras do projeto. Contexto: o statu
 ```
 
 ### T182 · Validar o frontend inteiro (lint, build, E2E offline) depois das tarefas GT187 e GT188
-- **Status:** blocked
+- **Status:** done
 - **Origem:** status-0.2
 - **Papel:** Engenheiro Frontend
 - **Depende:** GT187, GT188
@@ -3996,7 +3996,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: o risco R-13 (00_docs/projeto/
 ```
 
 ### T187 · Reavaliar o npm audit do frontend após Next 15 e Fabric 7 (R-12)
-- **Status:** blocked
+- **Status:** done
 - **Origem:** R-12
 - **Papel:** Engenheiro Frontend
 - **Depende:** —
@@ -4011,7 +4011,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: o R-12 (00_docs/projeto/riscos
 ```
 
 ### T188 · Auditar assinaturas de responsáveis com chave inexistente no storage (consequência da DEC-64)
-- **Status:** blocked
+- **Status:** done
 - **Origem:** DEC-64
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -4041,7 +4041,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: a DEC-67 (00_docs/projeto/deci
 ```
 
 ### T190 · Teste estático dos gatilhos dos workflows de CI, sync e Pages (DEC-61/DEC-72)
-- **Status:** doing
+- **Status:** done
 - **Origem:** DEC-61
 - **Papel:** Engenheiro DevOps
 - **Depende:** —
@@ -4056,7 +4056,7 @@ Siga a "Regra de pronto" do BACKLOG.md (leia-a primeiro). Contexto: a DEC-61 (00
 ```
 
 ### T191 · Teste estático dos Dockerfiles do backend (harfbuzz, usuário não-root, sem segredos)
-- **Status:** blocked
+- **Status:** done
 - **Origem:** DEC-60
 - **Papel:** Engenheiro DevOps
 - **Depende:** —
@@ -4071,7 +4071,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: a T173 (R-35, WeasyPrint) fez 
 ```
 
 ### T192 · Teste de consistência entre Settings, .env.example, compose e render.yaml (padrões seguros, DEC-63)
-- **Status:** doing
+- **Status:** done
 - **Origem:** DEC-63
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -4086,7 +4086,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: a DEC-63 (00_docs/projeto/deci
 ```
 
 ### T193 · Caracterizar os caminhos de remoção de foto com legenda IA aprovada (DEC-69)
-- **Status:** doing
+- **Status:** done
 - **Origem:** DEC-69
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -4101,7 +4101,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: a DEC-69 (00_docs/projeto/deci
 ```
 
 ### T194 · Medir a resolução impressa das fotos do DOCX com o limite de 640 px e tornar o limite das vistorias configurável (DEC-70)
-- **Status:** todo
+- **Status:** done
 - **Origem:** DEC-70
 - **Papel:** Engenheiro Backend
 - **Depende:** T192

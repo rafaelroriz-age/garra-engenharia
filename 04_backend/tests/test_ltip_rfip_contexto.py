@@ -281,7 +281,7 @@ async def test_ltip_do_banco_passa_no_normalizar_contexto(cenario_ltip):
     assert contexto["edificacao"]["nome"] == cenario["edificacao"].nome
     assert contexto["fiscal"] == {
         "nome": "Eng. Fiscal V1-03", "titulo_profissional": "Engenheiro Civil", "crea": "1234567/D-GO",
-        "email": "fiscal@example.com", "telefone": "(62) 90000-0000",
+        "rnp": "—", "email": "fiscal@example.com", "telefone": "(62) 90000-0000",
     }  # fmt: skip
     assert contexto["contrato"]["art_fiscalizacao"] == "ART-123"
     assert contexto["data_emissao"] == date.today().strftime("%d/%m/%Y")
@@ -307,6 +307,57 @@ async def test_ltip_do_banco_passa_no_normalizar_contexto(cenario_ltip):
     assert "None" not in html
     assert "{{" not in html
     assert "Inspeção predial do condomínio" in html
+
+
+@pytest.mark.asyncio
+async def test_ltip_imprime_a_apresentacao_do_imovel_do_cadastro(cenario_ltip):
+    """Reunião de 03/12: o laudo usa o cadastro (unidade, NBR 12721, NBR 16747, RNP, contratante)."""
+    cenario = cenario_ltip
+    ids = cenario["ids"]
+    async with _TestSessionLocal() as s:
+        edificacao = await s.get(Edificacao, ids["edificacao"])
+        edificacao.objeto_vistoria = "unidade_autonoma"
+        edificacao.unidade_identificacao = "1404"
+        edificacao.unidade_pavimento = "14"
+        edificacao.tipologia_nbr12721 = "R16-N"
+        edificacao.area_privativa_m2 = 120.5
+        contrato = await s.get(Contrato, ids["contrato"])
+        contrato.nivel_inspecao = 2
+        fiscal = await s.get(Responsavel, ids["fiscal"])
+        fiscal.rnp = "1012345678"
+        contratante = Responsavel(nome="Condomínio V1-03 Contratante", tipo="contratante", cpf_cnpj="00.000.000/0001-00")
+        s.add(contratante)
+        await s.flush()
+        contrato.contratante_id = contratante.id
+        contratante_id = contratante.id
+        await s.commit()
+    try:
+        contexto = await _montar(montar_contexto_ltip, cenario)
+        apresentacao, objeto_contrato = contexto["objeto_paragrafos"]
+        assert apresentacao.startswith(
+            "O objeto deste laudo é a inspeção técnica da unidade autônoma nº 1404, localizada no 14º pavimento, "
+            f"do empreendimento {cenario['edificacao'].nome}"
+        )
+        assert "contratado por Condomínio V1-03 Contratante." in apresentacao
+        assert "A inspeção é de nível 2, conforme a ABNT NBR 16747." in apresentacao
+        assert objeto_contrato == "Inspeção predial do condomínio"
+        linhas = {i["rotulo"]: i["valor"] for i in contexto["caracterizacao_imovel"]}
+        assert linhas["Área privativa"] == "120,5 m²"
+        assert linhas["Contratante"] == "Condomínio V1-03 Contratante (00.000.000/0001-00)"
+        assert contexto["fiscal"]["rnp"] == "1012345678"
+        assert contexto["contrato"]["nivel_inspecao"] == 2
+
+        html = ltip_pipeline.renderizar_html(contexto, {k: _jpeg() for k in _fotos_de(contexto)})
+        assert "unidade autônoma nº 1404" in html
+        assert "Caracterização do imóvel" in html
+        assert "RNP 1012345678" in html
+    finally:
+        async with _TestSessionLocal() as s:
+            contrato = await s.get(Contrato, ids["contrato"])
+            contrato.contratante_id = None
+            await s.commit()
+            await s.execute(delete(Responsavel).where(Responsavel.id == contratante_id))
+            await s.commit()
 
 
 @pytest.mark.asyncio

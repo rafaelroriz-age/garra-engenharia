@@ -40,6 +40,9 @@ class Responsavel(Base):
     # GT175: dados do contratante (pessoa jurídica): endereço e quem assina por ela (ex.: síndico).
     endereco: Mapped[str | None] = mapped_column(Text, nullable=True)
     representante_legal: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    # Cargo (ex.: "Síndica") e CPF de quem representa o contratante, citados no laudo e no RFO.
+    representante_legal_cargo: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    representante_legal_cpf: Mapped[str | None] = mapped_column(String(20), nullable=True)
     usuario_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("usuarios.id"), nullable=True, unique=True
     )

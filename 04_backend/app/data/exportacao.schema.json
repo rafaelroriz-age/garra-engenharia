@@ -618,6 +618,8 @@
         "assinatura_storage_key",
         "endereco",
         "representante_legal",
+        "representante_legal_cargo",
+        "representante_legal_cpf",
         "usuario_id",
         "arquivo_assinatura",
         "rnp"
@@ -679,6 +681,18 @@
           ]
         },
         "representante_legal": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "representante_legal_cargo": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "representante_legal_cpf": {
           "type": [
             "string",
             "null"

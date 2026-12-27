@@ -21,9 +21,14 @@ from typing import Any, Literal
 import httpx
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
+from mcp.types import ToolAnnotations
 
 API_URL = os.environ.get("GARRA_API_URL", "http://localhost:8000").rstrip("/")
 TIMEOUT = float(os.environ.get("GARRA_API_TIMEOUT", "30"))
+
+# Anotações MCP: o cliente (Claude) usa para saber quais ferramentas pedem confirmação.
+_LEITURA = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+_ESCRITA = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)
 
 TipoServico = Literal["RFO", "LTIP", "RFIP", "VISTORIA_CAUTELAR", "VISTORIA_RESIDENCIAL"]
 
@@ -37,7 +42,9 @@ mcp = FastMCP(
     instructions=(
         "Acesso ao site Garra Engenharia (inspeção predial): edificações, contratos, inspeções, "
         "visitas, ocorrências (CMM/GUT) e relatórios. Comece por listar_edificacoes; os ids são UUID. "
-        "Ferramentas de escrita só funcionam se o token tiver escopo de escrita."
+        "Ferramentas de escrita só funcionam se o token tiver escopo de escrita. "
+        "Quando o usuário pedir uma melhoria, ajuste ou correção no próprio sistema, use listar_sugestoes e "
+        "registrar_sugestao (basta token com permissão de sugestão)."
     ),
 )
 
@@ -92,7 +99,7 @@ async def _chamar(metodo: str, caminho: str, *, params: dict | None = None, corp
 
 # ---------- leitura: cadastros ----------
 
-@mcp.tool()
+@mcp.tool(annotations=_LEITURA)
 async def listar_edificacoes(
     nome: str | None = None, endereco: str | None = None, page: int = 1, page_size: int = 20
 ) -> str:
@@ -100,19 +107,19 @@ async def listar_edificacoes(
     return await _chamar("GET", "/api/v1/edificacoes", params=dict(nome=nome, endereco=endereco, page=page, page_size=page_size))
 
 
-@mcp.tool()
+@mcp.tool(annotations=_LEITURA)
 async def obter_edificacao(edificacao_id: str) -> str:
     """Detalhe de uma edificação, com seus contratos."""
     return await _chamar("GET", f"/api/v1/edificacoes/{edificacao_id}")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_LEITURA)
 async def dashboard_edificacao(edificacao_id: str) -> str:
     """Dashboard de saúde da edificação (indicadores de anomalias e risco)."""
     return await _chamar("GET", f"/api/v1/edificacoes/{edificacao_id}/dashboard")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_LEITURA)
 async def listar_contratos(
     edificacao_id: str | None = None,
     tipo_servico: TipoServico | None = None,
@@ -127,13 +134,13 @@ async def listar_contratos(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_LEITURA)
 async def obter_contrato(contrato_id: str) -> str:
     """Detalhe de um contrato."""
     return await _chamar("GET", f"/api/v1/contratos/{contrato_id}")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_LEITURA)
 async def listar_responsaveis(page: int = 1, page_size: int = 20) -> str:
     """Lista responsáveis técnicos e contatos cadastrados."""
     return await _chamar("GET", "/api/v1/responsaveis", params=dict(page=page, page_size=page_size))
@@ -141,43 +148,43 @@ async def listar_responsaveis(page: int = 1, page_size: int = 20) -> str:
 
 # ---------- leitura: inspeção em campo ----------
 
-@mcp.tool()
+@mcp.tool(annotations=_LEITURA)
 async def obter_inspecao(inspecao_id: str) -> str:
     """Detalhe de uma inspeção, com suas visitas."""
     return await _chamar("GET", f"/api/v1/inspecoes/{inspecao_id}")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_LEITURA)
 async def obter_visita(visita_id: str) -> str:
     """Detalhe de uma visita."""
     return await _chamar("GET", f"/api/v1/visitas/{visita_id}")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_LEITURA)
 async def listar_ocorrencias(inspecao_id: str) -> str:
     """Lista as ocorrências (anomalias) de uma inspeção, com grau de risco CMM e notas GUT."""
     return await _chamar("GET", f"/api/v1/inspecoes/{inspecao_id}/ocorrencias")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_LEITURA)
 async def obter_ocorrencia(ocorrencia_id: str) -> str:
     """Detalhe de uma ocorrência."""
     return await _chamar("GET", f"/api/v1/ocorrencias/{ocorrencia_id}")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_LEITURA)
 async def obter_conteudo_relatorio(inspecao_id: str, tipo: TipoServico) -> str:
     """Texto/conteúdo editável do relatório de um tipo (RFO, LTIP, ...) da inspeção."""
     return await _chamar("GET", f"/api/v1/inspecoes/{inspecao_id}/conteudo/{tipo}")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_LEITURA)
 async def listar_relatorios(inspecao_id: str) -> str:
     """Lista as versões de relatório já emitidas para a inspeção."""
     return await _chamar("GET", f"/api/v1/inspecoes/{inspecao_id}/relatorios")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_LEITURA)
 async def url_download_relatorio(inspecao_id: str, relatorio_id: str, formato: Literal["pdf", "docx"] = "pdf") -> str:
     """URL pré-assinada (temporária) para baixar um relatório emitido."""
     return await _chamar("GET", f"/api/v1/inspecoes/{inspecao_id}/relatorios/{relatorio_id}/download/{formato}")
@@ -185,7 +192,7 @@ async def url_download_relatorio(inspecao_id: str, relatorio_id: str, formato: L
 
 # ---------- leitura: gabarito ----------
 
-@mcp.tool()
+@mcp.tool(annotations=_LEITURA)
 async def gabarito(
     tipo: Literal["sistemas-prediais", "tipos-anomalia", "tipos-falha", "localizacoes"],
 ) -> str:
@@ -194,31 +201,75 @@ async def gabarito(
     return await _chamar("GET", caminho)
 
 
+# ---------- sugestões do cliente sobre o sistema ----------
+
+@mcp.tool(annotations=_ESCRITA)
+async def registrar_sugestao(
+    titulo: str,
+    descricao: str,
+    categoria: Literal["funcionalidade", "ajuste", "erro", "duvida", "outro"] = "ajuste",
+    tela: str | None = None,
+) -> str:
+    """Registra para a equipe de desenvolvimento uma sugestão, pedido de ajuste, erro ou dúvida sobre o sistema Garra.
+
+    Use quando o usuário quiser mudar algo no sistema (não nos dados de um laudo). `titulo` resume em até
+    150 caracteres; `descricao` diz o que acontece hoje, o que ele espera e um exemplo; `tela` é o nome da
+    tela, se houver. Confirme o texto com o usuário antes de registrar e não inclua dados pessoais de terceiros.
+    Exige token com permissão de sugestão ou de escrita.
+    """
+    corpo = {"titulo": titulo, "descricao": descricao, "categoria": categoria, "tela": tela}
+    return await _chamar("POST", "/api/v1/sugestoes", corpo=corpo)
+
+
+@mcp.tool(annotations=_LEITURA)
+async def listar_sugestoes(
+    status: Literal["nova", "em_analise", "planejada", "em_desenvolvimento", "concluida", "recusada"] | None = None,
+    categoria: Literal["funcionalidade", "ajuste", "erro", "duvida", "outro"] | None = None,
+    page: int = 1,
+    page_size: int = 20,
+) -> str:
+    """Lista as sugestões já registradas, com o andamento (status) e a resposta da equipe. Consulte antes de registrar uma nova, para não repetir."""
+    return await _chamar(
+        "GET", "/api/v1/sugestoes", params=dict(status=status, categoria=categoria, page=page, page_size=page_size)
+    )
+
+
 # ---------- escrita (exige token com escopo de escrita) ----------
 
-@mcp.tool()
+@mcp.tool(annotations=_ESCRITA)
 async def criar_visita(inspecao_id: str, data: str, servicos_executados: str, observacoes: str | None = None) -> str:
     """Cria uma visita na inspeção. `data` em ISO (AAAA-MM-DD)."""
     corpo = {"data": data, "servicos_executados": servicos_executados, "observacoes": observacoes}
     return await _chamar("POST", f"/api/v1/inspecoes/{inspecao_id}/visitas", corpo=corpo)
 
 
-@mcp.tool()
+@mcp.tool(annotations=_ESCRITA)
 async def criar_ocorrencia(inspecao_id: str, campos: dict[str, Any]) -> str:
     """Cria uma ocorrência. `campos` segue OcorrenciaCreate: obrigatórios sistema_id, situacao, classificacao; opcionais descricao, localizacao, tipo_anomalia, tipo_falha, subsistema_id, grau_risco, gut_gravidade/urgencia/tendencia, prioridade."""
     return await _chamar("POST", f"/api/v1/inspecoes/{inspecao_id}/ocorrencias", corpo={**campos, "inspecao_id": inspecao_id})
 
 
-@mcp.tool()
+@mcp.tool(annotations=_ESCRITA)
 async def atualizar_ocorrencia(ocorrencia_id: str, campos: dict[str, Any]) -> str:
     """Atualiza uma ocorrência (mesmos campos de criar_ocorrencia; o backend valida)."""
     return await _chamar("PUT", f"/api/v1/ocorrencias/{ocorrencia_id}", corpo=campos)
 
 
-@mcp.tool()
+@mcp.tool(annotations=_ESCRITA)
 async def emitir_relatorio(inspecao_id: str, tipo: TipoServico = "RFO") -> str:
     """Emite o relatório (PDF e DOCX) como nova versão. Gera um registro novo a cada chamada."""
     return await _chamar("POST", f"/api/v1/inspecoes/{inspecao_id}/relatorios/{tipo}")
+
+
+@mcp.tool(annotations=_ESCRITA)
+async def responder_sugestao(
+    sugestao_id: str,
+    status: Literal["nova", "em_analise", "planejada", "em_desenvolvimento", "concluida", "recusada"] | None = None,
+    resposta: str | None = None,
+) -> str:
+    """Atualiza o andamento de uma sugestão e/ou responde a quem sugeriu (só auditor, token de escrita)."""
+    corpo = {k: v for k, v in {"status": status, "resposta": resposta}.items() if v is not None}
+    return await _chamar("PUT", f"/api/v1/sugestoes/{sugestao_id}", corpo=corpo)
 
 
 def main() -> None:

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import localFont from "next/font/local";
 
 import { AppShell } from "@/components/layout/app-shell";
 import { ModoLeituraBanner } from "@/components/modo-leitura-banner";
@@ -14,24 +14,31 @@ import "./globals.css";
  * - Archivo (variável, eixo `wdth`): títulos e rótulos de seção, usada expandida.
  * - IBM Plex Sans: texto corrido e interface.
  * - IBM Plex Mono: dados — KPIs, nº de contrato, códigos, datas (tabular-nums).
+ *
+ * Os arquivos ficam no repositório (`app/fonts`, subconjunto latin, licença OFL): com
+ * `next/font/google` o build baixava as fontes e quebrava quando o Google respondia diferente.
  */
-const archivo = Archivo({
-  subsets: ["latin"],
-  axes: ["wdth"],
+const archivo = localFont({
+  src: "./fonts/archivo-latin.woff2",
+  weight: "100 900",
+  declarations: [{ prop: "font-stretch", value: "62% 125%" }],
   variable: "--font-display",
   display: "swap",
 });
 
-const plexSans = IBM_Plex_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const plexSans = localFont({
+  src: "./fonts/ibm-plex-sans-latin.woff2",
+  weight: "100 700",
   variable: "--font-sans",
   display: "swap",
 });
 
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const plexMono = localFont({
+  src: [
+    { path: "./fonts/ibm-plex-mono-latin-400.woff2", weight: "400" },
+    { path: "./fonts/ibm-plex-mono-latin-500.woff2", weight: "500" },
+    { path: "./fonts/ibm-plex-mono-latin-600.woff2", weight: "600" },
+  ],
   variable: "--font-mono",
   display: "swap",
 });

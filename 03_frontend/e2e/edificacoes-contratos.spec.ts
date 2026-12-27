@@ -85,6 +85,12 @@ test.describe("Edificações e contratos (auditor)", () => {
       nome: nomeUnico("Resp. Legal 2"),
       tipo: "responsavel_legal",
     });
+    const contratanteId = await criarResponsavel(request, auth.token, {
+      nome: nomeUnico("Condomínio"),
+      tipo: "contratante",
+      representante_legal: "Representante Fictício",
+      representante_legal_cargo: "Síndico(a) E2E",
+    });
     await loginPelaUI(page, auth);
 
     // Edificação para o contrato.
@@ -144,6 +150,11 @@ test.describe("Edificações e contratos (auditor)", () => {
       await dialog.getByLabel("Engenheiro fiscal").selectOption(fiscalId);
       await dialog.getByLabel("ART de Fiscalização").fill("ART-FISC-E2E");
 
+      // Escolhidos a edificação e o contratante, o formulário mostra os dados de cada cadastro.
+      await dialog.getByLabel("Contratante", { exact: true }).selectOption(contratanteId);
+      await expect(dialog.getByText("Síndico(a) E2E")).toBeVisible();
+      await expect(dialog.getByText("Av. dos Contratos, 200")).toBeVisible();
+
       await dialog.locator("#executor-razao-0").fill(razao1);
       await dialog.locator("#executor-cnpj-0").fill(cnpj1);
       await dialog.locator("#executor-legal-0").selectOption(legal1);
@@ -197,6 +208,7 @@ test.describe("Edificações e contratos (auditor)", () => {
         data: {
           edificacao_id: edificacaoId,
           fiscal_id: fiscalId,
+          contratante_id: contratanteId,
           numero,
           tipo_servico: "LTIP",
           art_fiscalizacao: "ART-FISC-E2E",
@@ -280,6 +292,7 @@ test.describe("Edificações e contratos (auditor)", () => {
     // Detalhe: as duas executoras e as duas NBRs aparecem (RN-06, RF-12).
     await page.goto(`/contratos/detalhe/?id=${contratoId}`);
     await expect(page).toHaveURL(/\/contratos\/detalhe\/\?id=[0-9a-f-]+$/);
+    await expect(page.getByText("Síndico(a) E2E")).toBeVisible();
     await expect(page.getByText(razao1)).toBeVisible();
     await expect(page.getByText(razao2)).toBeVisible();
     await expect(page.getByText("NBR 16747")).toBeVisible();

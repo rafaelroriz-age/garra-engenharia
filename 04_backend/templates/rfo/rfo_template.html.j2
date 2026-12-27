@@ -73,6 +73,7 @@
       <tr><td class="rotulo">Local:</td><td>{{ edificacao.nome }}</td></tr>
       <tr><td class="rotulo">Endereço:</td><td>{{ edificacao.endereco }}</td></tr>
       <tr><td class="rotulo">Finalidade:</td><td>{{ edificacao.tipologia or "—" }}</td></tr>
+      {% for item in caracterizacao_imovel %}<tr><td class="rotulo">{{ item.rotulo }}:</td><td>{{ item.valor }}</td></tr>{% endfor %}
     </table>
 
     <h2 class="secao">Informações Técnicas da Fiscalização</h2>
@@ -80,6 +81,7 @@
       <tr><td class="rotulo">Contrato:</td><td>{{ contrato.numero }}</td></tr>
       <tr><td class="rotulo">Fiscal:</td><td>{{ fiscal.nome }}</td></tr>
       <tr><td class="rotulo">Nº CREA:</td><td>{{ fiscal.crea }}</td></tr>
+      {% if fiscal.rnp %}<tr><td class="rotulo">RNP:</td><td>{{ fiscal.rnp }}</td></tr>{% endif %}
       <tr><td class="rotulo">E-mail:</td><td>{{ fiscal.email or "—" }}</td></tr>
       <tr><td class="rotulo">ART de Fiscalização:</td><td>{{ contrato.art_fiscalizacao }}</td></tr>
     </table>

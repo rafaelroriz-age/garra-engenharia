@@ -10,6 +10,7 @@ passar a rodar com múltiplos workers/réplicas, migrar o contador para o Redis
 já previsto em ADR-06/DEC-10 — a interface pública (`registrar_falha`,
 `verificar_bloqueio`, `registrar_sucesso`) não muda.
 """
+import math
 import time
 from collections import defaultdict
 from threading import Lock
@@ -55,3 +56,40 @@ def resetar() -> None:
     """Limpa todo o estado — usado apenas por testes."""
     with _lock:
         _tentativas.clear()
+
+
+# --- Limite de requisições autenticadas da API (GT184, I-10) ---------------------------
+# Janela deslizante em memória, separada do limite de login. Chave `token:<id>` (token pessoal)
+# ou `usuario:<id>` (JWT): token e JWT do mesmo usuário contam em separado. Mesma limitação de
+# processo único: com vários workers cada um conta sozinho (o limite efetivo vira N x o
+# configurado); a migração para o Redis (ADR-06/DEC-10) fica para depois e não muda a interface.
+_requisicoes: dict[str, list[float]] = {}
+_lock_api = Lock()
+_LIMITE_CHAVES = 10_000
+
+
+def consumir_requisicao(chave: str, maximo: int, janela_segundos: int) -> int:
+    """Registra uma requisição. Devolve 0 se couber, senão os segundos até liberar.
+
+    Requisição recusada não ocupa a janela. `maximo <= 0` desliga o limite.
+    """
+    if maximo <= 0:
+        return 0
+    agora = time.monotonic()
+    with _lock_api:
+        recentes = [t for t in _requisicoes.get(chave, ()) if agora - t < janela_segundos]
+        if len(recentes) >= maximo:
+            _requisicoes[chave] = recentes
+            return max(1, math.ceil(janela_segundos - (agora - recentes[0])))
+        recentes.append(agora)
+        _requisicoes[chave] = recentes
+        if len(_requisicoes) > _LIMITE_CHAVES:  # limpeza de chaves inativas
+            for k in [k for k, v in _requisicoes.items() if agora - v[-1] >= janela_segundos]:
+                del _requisicoes[k]
+        return 0
+
+
+def resetar_requisicoes() -> None:
+    """Limpa o estado do limite de requisições — usado apenas por testes."""
+    with _lock_api:
+        _requisicoes.clear()

@@ -1,6 +1,123 @@
 {
   "components": {
     "schemas": {
+      "ArtLida": {
+        "description": "Campos encontrados no PDF; ausentes ficam `None`. É sugestão: o usuário confere antes de salvar.",
+        "properties": {
+          "contratante_cpf_cnpj": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contratante Cpf Cnpj"
+          },
+          "contratante_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contratante Nome"
+          },
+          "data_inicio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Inicio"
+          },
+          "endereco_obra": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endereco Obra"
+          },
+          "numero_art": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero Art"
+          },
+          "previsao_termino": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previsao Termino"
+          },
+          "profissional_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profissional Nome"
+          },
+          "registro_crea": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registro Crea"
+          },
+          "rnp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rnp"
+          },
+          "titulo_profissional": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Titulo Profissional"
+          }
+        },
+        "title": "ArtLida",
+        "type": "object"
+      },
       "Body_enviar_documento_tecnico_api_v1_edificacoes__edificacao_id__documentos_post": {
         "properties": {
           "arquivo": {
@@ -19,6 +136,21 @@
           "tipo"
         ],
         "title": "Body_enviar_documento_tecnico_api_v1_edificacoes__edificacao_id__documentos_post",
+        "type": "object"
+      },
+      "Body_ler_art_api_v1_contratos_ler_art_post": {
+        "properties": {
+          "arquivo": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "Arquivo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "arquivo"
+        ],
+        "title": "Body_ler_art_api_v1_contratos_ler_art_post",
         "type": "object"
       },
       "Body_upload_foto_api_v1_fotos_upload_post": {
@@ -3687,6 +3819,37 @@
         "title": "PaginatedResponse[OcorrenciaRead]",
         "type": "object"
       },
+      "PaginatedResponse_SugestaoRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SugestaoRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "PaginatedResponse[SugestaoRead]",
+        "type": "object"
+      },
       "PortalAcompanhamentoRead": {
         "properties": {
           "contratos": {
@@ -4774,6 +4937,28 @@
             ],
             "title": "Representante Legal"
           },
+          "representante_legal_cargo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representante Legal Cargo"
+          },
+          "representante_legal_cpf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representante Legal Cpf"
+          },
           "rnp": {
             "anyOf": [
               {
@@ -4925,6 +5110,28 @@
               }
             ],
             "title": "Representante Legal"
+          },
+          "representante_legal_cargo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representante Legal Cargo"
+          },
+          "representante_legal_cpf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representante Legal Cpf"
           },
           "rnp": {
             "anyOf": [
@@ -5082,6 +5289,28 @@
             ],
             "title": "Representante Legal"
           },
+          "representante_legal_cargo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representante Legal Cargo"
+          },
+          "representante_legal_cpf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representante Legal Cpf"
+          },
           "rnp": {
             "anyOf": [
               {
@@ -5207,6 +5436,191 @@
         "title": "SubsistemaRead",
         "type": "object"
       },
+      "SugestaoCreate": {
+        "properties": {
+          "categoria": {
+            "default": "ajuste",
+            "enum": [
+              "funcionalidade",
+              "ajuste",
+              "erro",
+              "duvida",
+              "outro"
+            ],
+            "title": "Categoria",
+            "type": "string"
+          },
+          "descricao": {
+            "maxLength": 5000,
+            "minLength": 5,
+            "title": "Descricao",
+            "type": "string"
+          },
+          "tela": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tela"
+          },
+          "titulo": {
+            "maxLength": 150,
+            "minLength": 3,
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titulo",
+          "descricao"
+        ],
+        "title": "SugestaoCreate",
+        "type": "object"
+      },
+      "SugestaoRead": {
+        "properties": {
+          "atualizado_em": {
+            "format": "date-time",
+            "title": "Atualizado Em",
+            "type": "string"
+          },
+          "autor_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autor Nome"
+          },
+          "categoria": {
+            "title": "Categoria",
+            "type": "string"
+          },
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "descricao": {
+            "title": "Descricao",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "origem": {
+            "title": "Origem",
+            "type": "string"
+          },
+          "resposta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resposta"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "tela": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tela"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "token_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token Nome"
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "descricao",
+          "categoria",
+          "tela",
+          "status",
+          "resposta",
+          "origem",
+          "token_nome",
+          "autor_nome",
+          "criado_em",
+          "atualizado_em"
+        ],
+        "title": "SugestaoRead",
+        "type": "object"
+      },
+      "SugestaoUpdate": {
+        "description": "Andamento dado pelo auditor; campo omitido não muda e `resposta: null` apaga a resposta.",
+        "properties": {
+          "resposta": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resposta"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "nova",
+                  "em_analise",
+                  "planejada",
+                  "em_desenvolvimento",
+                  "concluida",
+                  "recusada"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "SugestaoUpdate",
+        "type": "object"
+      },
       "TipoAnomaliaRead": {
         "properties": {
           "id": {
@@ -5290,6 +5704,7 @@
             "default": "leitura",
             "enum": [
               "leitura",
+              "sugestao",
               "escrita"
             ],
             "title": "Escopo",
@@ -6291,6 +6706,53 @@
           }
         ],
         "summary": "Criar Contrato",
+        "tags": [
+          "contratos"
+        ]
+      }
+    },
+    "/api/v1/contratos/ler-art": {
+      "post": {
+        "description": "Lê os dados de uma ART em PDF (não grava nada). 422 se o arquivo não tem texto legível.",
+        "operationId": "ler_art_api_v1_contratos_ler_art_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_ler_art_api_v1_contratos_ler_art_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtLida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Ler Art",
         "tags": [
           "contratos"
         ]
@@ -8583,6 +9045,262 @@
         "summary": "Listar Sistemas Prediais",
         "tags": [
           "dados-mestre"
+        ]
+      }
+    },
+    "/api/v1/sugestoes": {
+      "get": {
+        "operationId": "listar_sugestoes_api_v1_sugestoes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "nova",
+                    "em_analise",
+                    "planejada",
+                    "em_desenvolvimento",
+                    "concluida",
+                    "recusada"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "funcionalidade",
+                    "ajuste",
+                    "erro",
+                    "duvida",
+                    "outro"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Categoria"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_SugestaoRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Listar Sugestoes",
+        "tags": [
+          "sugestoes"
+        ]
+      },
+      "post": {
+        "operationId": "criar_sugestao_api_v1_sugestoes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SugestaoCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SugestaoRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Criar Sugestao",
+        "tags": [
+          "sugestoes"
+        ]
+      }
+    },
+    "/api/v1/sugestoes/{sugestao_id}": {
+      "get": {
+        "operationId": "obter_sugestao_api_v1_sugestoes__sugestao_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sugestao_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sugestao Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SugestaoRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Obter Sugestao",
+        "tags": [
+          "sugestoes"
+        ]
+      },
+      "put": {
+        "operationId": "atualizar_sugestao_api_v1_sugestoes__sugestao_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sugestao_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sugestao Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SugestaoUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SugestaoRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Atualizar Sugestao",
+        "tags": [
+          "sugestoes"
         ]
       }
     },
