@@ -587,3 +587,24 @@ export type FormatoRelatorio = "pdf" | "docx";
 
 /** Resposta de `GET /inspecoes/{id}/relatorios/{relatorio_id}/download/{formato}` (mesmo formato do portal). */
 export type RelatorioDownload = PortalDownload;
+
+// ---------------------------------------------------------------------------
+// Sugestões do cliente sobre o sistema (tela e MCP)
+
+export type CategoriaSugestao = "funcionalidade" | "ajuste" | "erro" | "duvida" | "outro";
+export type StatusSugestao = "nova" | "em_analise" | "planejada" | "em_desenvolvimento" | "concluida" | "recusada";
+
+export interface Sugestao {
+  id: string;
+  titulo: string;
+  descricao: string;
+  categoria: CategoriaSugestao;
+  tela: string | null;
+  status: StatusSugestao;
+  resposta: string | null;
+  origem: "web" | "mcp";
+  token_nome: string | null;
+  autor_nome: string | null;
+  criado_em: string;
+  atualizado_em: string;
+}

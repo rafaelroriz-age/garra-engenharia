@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Building2, FileText, FolderDown, LayoutDashboard, Plug, UserRound } from "lucide-react";
+import { Building2, FileText, FolderDown, LayoutDashboard, MessageSquarePlus, Plug, UserRound } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -17,6 +17,7 @@ export const navItems: NavItem[] = [
   { href: "/edificacoes", label: "Edificações", icon: Building2 },
   { href: "/contratos", label: "Contratos", icon: FileText },
   { href: "/responsaveis", label: "Responsáveis", icon: UserRound },
+  { href: "/sugestoes", label: "Sugestões", icon: MessageSquarePlus },
   { href: "/mcp", label: "Conexão MCP", icon: Plug },
 ];
 
@@ -27,4 +28,5 @@ export const navItems: NavItem[] = [
 export const portalNavItems: NavItem[] = [
   { href: "/portal", label: "Acompanhamento", icon: LayoutDashboard },
   { href: "/portal/documentos", label: "Meus documentos", icon: FolderDown },
+  { href: "/portal/sugestoes", label: "Sugestões", icon: MessageSquarePlus },
 ];
