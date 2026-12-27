@@ -505,3 +505,14 @@ last_updated: 2026-11-26
 | **Mitigação** | Decidir com o cliente (HT-09) se o layout prevê a seção; se sim, acrescentar ao template um laço sobre `ocorrencias` e remover o `xfail`; se não, trocar o xfail por teste que afirme a ausência. Não aplicado. |
 | **Gatilho de escalada** | Cliente reclamar de ocorrência ausente no RFO emitido |
 | **Responsável** | Engenheiro de Software |
+
+### R-37 — Suporte ao React 18 acaba no Next.js 17
+
+| Campo | Valor |
+|---|---|
+| **Origem** | [next-16.md](../backlog-auto/next-16.md) (2026-12-27) |
+| **Descrição** | O frontend usa Next 16.5.3 com React 18. O build avisa: "React 18 support is deprecated in Next.js 16 and will be removed in Next.js 17" ([aviso do Next](https://nextjs.org/docs/messages/react-version)). Hoje tudo funciona, mas a ida para o Next 17 exige antes o React 19. |
+| **Probabilidade / Impacto** | Alta / Baixo (sem efeito enquanto o projeto ficar no Next 16) |
+| **Mitigação** | Atualizar `react`, `react-dom` e os `@types` para a versão 19 em tarefa própria, com a suíte E2E, antes de adotar o Next 17. Sem tarefa aberta. |
+| **Gatilho de escalada** | PR do Dependabot para o Next 17, ou correção de segurança que só saia nele |
+| **Responsável** | Engenheiro Frontend |
