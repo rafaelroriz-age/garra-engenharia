@@ -2768,6 +2768,20 @@
         "title": "EdificacaoUpdate",
         "type": "object"
       },
+      "EsqueciSenhaRequest": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "EsqueciSenhaRequest",
+        "type": "object"
+      },
       "FotoDescartarUploadPayload": {
         "description": "Payload de `DELETE /fotos/upload` — descarta upload que nunca foi vinculado (DEC-39 D).",
         "properties": {
@@ -3355,6 +3369,19 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "Mensagem": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "Mensagem",
+        "type": "object"
+      },
       "OcorrenciaCreate": {
         "properties": {
           "classificacao": {
@@ -3724,6 +3751,19 @@
           "pontuacao_gut"
         ],
         "title": "OcorrenciaRead",
+        "type": "object"
+      },
+      "OpcoesAuth": {
+        "properties": {
+          "recuperacao_por_email": {
+            "title": "Recuperacao Por Email",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "recuperacao_por_email"
+        ],
+        "title": "OpcoesAuth",
         "type": "object"
       },
       "PaginatedResponse_ContratoRead_": {
@@ -4600,6 +4640,27 @@
           "total_fotos"
         ],
         "title": "PortalVisitaResumo",
+        "type": "object"
+      },
+      "RedefinirSenhaRequest": {
+        "properties": {
+          "senha_nova": {
+            "minLength": 8,
+            "title": "Senha Nova",
+            "type": "string"
+          },
+          "token": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "senha_nova"
+        ],
+        "title": "RedefinirSenhaRequest",
         "type": "object"
       },
       "RelatorioConteudoRead": {
@@ -5909,6 +5970,26 @@
         "title": "TokenAcessoRead",
         "type": "object"
       },
+      "TrocarSenhaRequest": {
+        "properties": {
+          "senha_atual": {
+            "minLength": 1,
+            "title": "Senha Atual",
+            "type": "string"
+          },
+          "senha_nova": {
+            "minLength": 8,
+            "title": "Senha Nova",
+            "type": "string"
+          }
+        },
+        "required": [
+          "senha_atual",
+          "senha_nova"
+        ],
+        "title": "TrocarSenhaRequest",
+        "type": "object"
+      },
       "UsoIADia": {
         "properties": {
           "chamadas": {
@@ -6027,6 +6108,171 @@
         "title": "UsoIARead",
         "type": "object"
       },
+      "UsuarioAdminCreate": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          },
+          "nome": {
+            "minLength": 1,
+            "title": "Nome",
+            "type": "string"
+          },
+          "responsavel_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsavel Id"
+          },
+          "role": {
+            "enum": [
+              "auditor",
+              "auxiliar",
+              "cliente"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome",
+          "email",
+          "role"
+        ],
+        "title": "UsuarioAdminCreate",
+        "type": "object"
+      },
+      "UsuarioAdminRead": {
+        "description": "Linha da tela de usuários; `responsavel_*` é o vínculo do portal do cliente.",
+        "properties": {
+          "ativo": {
+            "title": "Ativo",
+            "type": "boolean"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "minLength": 1,
+            "title": "Nome",
+            "type": "string"
+          },
+          "responsavel_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsavel Id"
+          },
+          "responsavel_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsavel Nome"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "trocar_senha": {
+            "default": false,
+            "title": "Trocar Senha",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "nome",
+          "email",
+          "id",
+          "ativo",
+          "role"
+        ],
+        "title": "UsuarioAdminRead",
+        "type": "object"
+      },
+      "UsuarioAdminUpdate": {
+        "description": "Só o que veio no corpo muda; `responsavel_id: null` desfaz o vínculo.",
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "format": "email",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          },
+          "responsavel_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsavel Id"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "auditor",
+                  "auxiliar",
+                  "cliente"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          }
+        },
+        "title": "UsuarioAdminUpdate",
+        "type": "object"
+      },
       "UsuarioCreate": {
         "properties": {
           "email": {
@@ -6064,6 +6310,75 @@
         "title": "UsuarioCreate",
         "type": "object"
       },
+      "UsuarioProvisorio": {
+        "properties": {
+          "ativo": {
+            "title": "Ativo",
+            "type": "boolean"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "minLength": 1,
+            "title": "Nome",
+            "type": "string"
+          },
+          "responsavel_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsavel Id"
+          },
+          "responsavel_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsavel Nome"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "senha_provisoria": {
+            "description": "Mostrada uma única vez.",
+            "title": "Senha Provisoria",
+            "type": "string"
+          },
+          "trocar_senha": {
+            "default": false,
+            "title": "Trocar Senha",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "nome",
+          "email",
+          "id",
+          "ativo",
+          "role",
+          "senha_provisoria"
+        ],
+        "title": "UsuarioProvisorio",
+        "type": "object"
+      },
       "UsuarioRead": {
         "properties": {
           "ativo": {
@@ -6088,6 +6403,11 @@
           "role": {
             "title": "Role",
             "type": "string"
+          },
+          "trocar_senha": {
+            "default": false,
+            "title": "Trocar Senha",
+            "type": "boolean"
           }
         },
         "required": [
@@ -6439,6 +6759,48 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/auth/esqueci-senha": {
+      "post": {
+        "description": "Envia o link de redefinição. A resposta não revela se o e-mail tem conta.",
+        "operationId": "esqueci_senha_api_v1_auth_esqueci_senha_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EsqueciSenhaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensagem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Esqueci Senha",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "description": "Valida email/senha e retorna um access token JWT.",
@@ -6508,6 +6870,69 @@
         ]
       }
     },
+    "/api/v1/auth/opcoes": {
+      "get": {
+        "operationId": "opcoes_api_v1_auth_opcoes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpcoesAuth"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Opcoes",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/redefinir-senha": {
+      "post": {
+        "description": "Define a senha nova a partir do link; derruba sessões e revoga tokens de acesso pessoais.",
+        "operationId": "redefinir_senha_api_v1_auth_redefinir_senha_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedefinirSenhaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensagem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Redefinir Senha",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "description": "Cria um novo usuário (uso interno da equipe, sem cadastro público).",
@@ -6550,6 +6975,53 @@
           }
         ],
         "summary": "Register",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/trocar-senha": {
+      "post": {
+        "description": "Troca a própria senha e devolve um token novo; as outras sessões caem.",
+        "operationId": "trocar_senha_api_v1_auth_trocar_senha_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrocarSenhaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Token"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Trocar Senha",
         "tags": [
           "auth"
         ]
@@ -9455,6 +9927,284 @@
         "summary": "Revogar Token",
         "tags": [
           "tokens"
+        ]
+      }
+    },
+    "/api/v1/usuarios": {
+      "get": {
+        "operationId": "listar_api_v1_usuarios_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UsuarioAdminRead"
+                  },
+                  "title": "Response Listar Api V1 Usuarios Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Listar",
+        "tags": [
+          "usuarios"
+        ]
+      },
+      "post": {
+        "operationId": "criar_api_v1_usuarios_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsuarioAdminCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioProvisorio"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Criar",
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/usuarios/{usuario_id}": {
+      "put": {
+        "operationId": "atualizar_api_v1_usuarios__usuario_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "usuario_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Usuario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsuarioAdminUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioAdminRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Atualizar",
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/usuarios/{usuario_id}/desativar": {
+      "post": {
+        "description": "Corta o acesso na hora: sessões, links pendentes e tokens de acesso pessoais.",
+        "operationId": "desativar_api_v1_usuarios__usuario_id__desativar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "usuario_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Usuario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioAdminRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Desativar",
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/usuarios/{usuario_id}/reativar": {
+      "post": {
+        "operationId": "reativar_api_v1_usuarios__usuario_id__reativar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "usuario_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Usuario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioAdminRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Reativar",
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/v1/usuarios/{usuario_id}/senha-provisoria": {
+      "post": {
+        "description": "Para quem esqueceu a senha: gera outra, obriga a troca e revoga sessões e tokens.",
+        "operationId": "senha_provisoria_api_v1_usuarios__usuario_id__senha_provisoria_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "usuario_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Usuario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioProvisorio"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Senha Provisoria",
+        "tags": [
+          "usuarios"
         ]
       }
     },

@@ -5,6 +5,7 @@
 !*/.env.example
 !.env.render.example
 !*/.env.render.example
+!*/.env.homolog.example
 
 # Docker
 **/docker-compose.override.yml
