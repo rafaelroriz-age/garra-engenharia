@@ -8,8 +8,9 @@ inválido, expirado ou usuário inexistente/inativo).
 GT183: o `Bearer` também pode ser um token de acesso pessoal (`garra_pat_...`). Nesse caso o
 usuário é o dono do token (herda o perfil, e o RBAC de `require_role` segue igual); token
 inválido, revogado ou expirado e dono inativo dão 401; escopo `leitura` só passa em GET/HEAD
-(qualquer outro método dá 403); escopo `escrita` passa em qualquer método, exceto em `/api/v1/tokens*`
-(403: token não gerencia tokens).
+(qualquer outro método dá 403); escopo `sugestao` acrescenta só
+`POST /api/v1/sugestoes`; escopo `escrita` passa em qualquer método, exceto em `/api/v1/tokens*` (403:
+token não gerencia tokens).
 """
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -41,6 +42,8 @@ _CREDENTIALS_EXCEPTION = HTTPException(
 _METODOS_LEITURA = frozenset({"GET", "HEAD"})
 # Rotas de gestão de tokens (`app.api.v1.tokens`): fechadas a tokens de escrita.
 _PREFIXO_TOKENS = "/api/v1/tokens"
+# Única escrita do escopo `sugestao` (canal de sugestões do cliente pelo MCP).
+_ROTA_SUGESTOES = "/api/v1/sugestoes"
 # `ultimo_uso_em` é gravado no máximo uma vez por janela, para não escrever no banco a cada GET.
 _JANELA_ULTIMO_USO = timedelta(minutes=1)
 
@@ -64,8 +67,8 @@ def _limitar_requisicoes(chave: str) -> None:
 
 async def _usuario_por_token_pessoal(
     token: str, metodo: str, caminho: str, db: AsyncSession
-) -> tuple[Usuario, uuid.UUID]:
-    """Devolve o dono e o id do token (chave do limite de requisições)."""
+) -> tuple[Usuario, TokenAcesso]:
+    """Devolve o dono e o registro do token."""
     partes = separar_token(token)
     if partes is None:
         raise _CREDENTIALS_EXCEPTION
@@ -90,6 +93,15 @@ async def _usuario_por_token_pessoal(
             status_code=status.HTTP_403_FORBIDDEN,
         )
 
+    if registro.escopo == "sugestao" and metodo.upper() not in _METODOS_LEITURA:
+        if metodo.upper() != "POST" or caminho.rstrip("/") != _ROTA_SUGESTOES:
+            raise DomainError(
+                detail="Este token de acesso só consulta dados e registra sugestões; não altera mais nada.",
+                type_suffix="escopo-insuficiente",
+                title="Escopo insuficiente",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+
     if registro.escopo == "escrita" and caminho.startswith(_PREFIXO_TOKENS):
         # Token de escrita não gera nem revoga tokens: um token vazado não se multiplica.
         raise DomainError(
@@ -102,7 +114,7 @@ async def _usuario_por_token_pessoal(
     if registro.ultimo_uso_em is None or agora - registro.ultimo_uso_em >= _JANELA_ULTIMO_USO:
         await db.execute(update(TokenAcesso).where(TokenAcesso.id == registro.id).values(ultimo_uso_em=agora))
         await db.commit()
-    return usuario, registro.id
+    return usuario, registro
 
 
 async def get_current_user(
@@ -115,10 +127,11 @@ async def get_current_user(
         raise _CREDENTIALS_EXCEPTION
 
     if eh_token_pessoal(token):
-        usuario, token_id = await _usuario_por_token_pessoal(
+        usuario, registro = await _usuario_por_token_pessoal(
             token, request.method, request.url.path, db
         )
-        _limitar_requisicoes(f"token:{token_id}")
+        _limitar_requisicoes(f"token:{registro.id}")
+        request.state.token_acesso_nome = registro.nome
         return usuario
 
     subject = decode_access_token(token)

@@ -3819,6 +3819,37 @@
         "title": "PaginatedResponse[OcorrenciaRead]",
         "type": "object"
       },
+      "PaginatedResponse_SugestaoRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SugestaoRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "PaginatedResponse[SugestaoRead]",
+        "type": "object"
+      },
       "PortalAcompanhamentoRead": {
         "properties": {
           "contratos": {
@@ -5405,6 +5436,191 @@
         "title": "SubsistemaRead",
         "type": "object"
       },
+      "SugestaoCreate": {
+        "properties": {
+          "categoria": {
+            "default": "ajuste",
+            "enum": [
+              "funcionalidade",
+              "ajuste",
+              "erro",
+              "duvida",
+              "outro"
+            ],
+            "title": "Categoria",
+            "type": "string"
+          },
+          "descricao": {
+            "maxLength": 5000,
+            "minLength": 5,
+            "title": "Descricao",
+            "type": "string"
+          },
+          "tela": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tela"
+          },
+          "titulo": {
+            "maxLength": 150,
+            "minLength": 3,
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titulo",
+          "descricao"
+        ],
+        "title": "SugestaoCreate",
+        "type": "object"
+      },
+      "SugestaoRead": {
+        "properties": {
+          "atualizado_em": {
+            "format": "date-time",
+            "title": "Atualizado Em",
+            "type": "string"
+          },
+          "autor_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autor Nome"
+          },
+          "categoria": {
+            "title": "Categoria",
+            "type": "string"
+          },
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "descricao": {
+            "title": "Descricao",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "origem": {
+            "title": "Origem",
+            "type": "string"
+          },
+          "resposta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resposta"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "tela": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tela"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "token_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token Nome"
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "descricao",
+          "categoria",
+          "tela",
+          "status",
+          "resposta",
+          "origem",
+          "token_nome",
+          "autor_nome",
+          "criado_em",
+          "atualizado_em"
+        ],
+        "title": "SugestaoRead",
+        "type": "object"
+      },
+      "SugestaoUpdate": {
+        "description": "Andamento dado pelo auditor; campo omitido não muda e `resposta: null` apaga a resposta.",
+        "properties": {
+          "resposta": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resposta"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "nova",
+                  "em_analise",
+                  "planejada",
+                  "em_desenvolvimento",
+                  "concluida",
+                  "recusada"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "SugestaoUpdate",
+        "type": "object"
+      },
       "TipoAnomaliaRead": {
         "properties": {
           "id": {
@@ -5488,6 +5704,7 @@
             "default": "leitura",
             "enum": [
               "leitura",
+              "sugestao",
               "escrita"
             ],
             "title": "Escopo",
@@ -8828,6 +9045,262 @@
         "summary": "Listar Sistemas Prediais",
         "tags": [
           "dados-mestre"
+        ]
+      }
+    },
+    "/api/v1/sugestoes": {
+      "get": {
+        "operationId": "listar_sugestoes_api_v1_sugestoes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "nova",
+                    "em_analise",
+                    "planejada",
+                    "em_desenvolvimento",
+                    "concluida",
+                    "recusada"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "funcionalidade",
+                    "ajuste",
+                    "erro",
+                    "duvida",
+                    "outro"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Categoria"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_SugestaoRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Listar Sugestoes",
+        "tags": [
+          "sugestoes"
+        ]
+      },
+      "post": {
+        "operationId": "criar_sugestao_api_v1_sugestoes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SugestaoCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SugestaoRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Criar Sugestao",
+        "tags": [
+          "sugestoes"
+        ]
+      }
+    },
+    "/api/v1/sugestoes/{sugestao_id}": {
+      "get": {
+        "operationId": "obter_sugestao_api_v1_sugestoes__sugestao_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sugestao_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sugestao Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SugestaoRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Obter Sugestao",
+        "tags": [
+          "sugestoes"
+        ]
+      },
+      "put": {
+        "operationId": "atualizar_sugestao_api_v1_sugestoes__sugestao_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sugestao_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sugestao Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SugestaoUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SugestaoRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Atualizar Sugestao",
+        "tags": [
+          "sugestoes"
         ]
       }
     },

@@ -22,6 +22,7 @@ from app.models.relatorio_conteudo import RelatorioConteudo
 from app.models.responsavel import Responsavel
 from app.models.sistema_predial import SistemaPredial
 from app.models.subsistema import Subsistema
+from app.models.sugestao import Sugestao
 from app.models.tipo_anomalia import TipoAnomalia
 from app.models.tipo_falha import TipoFalha
 from app.models.tipo_servico import TipoServico
@@ -50,6 +51,7 @@ __all__ = [
     "Responsavel",
     "SistemaPredial",
     "Subsistema",
+    "Sugestao",
     "TipoAnomalia",
     "TipoFalha",
     "TipoServico",
