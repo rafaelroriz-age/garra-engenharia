@@ -329,12 +329,14 @@ def reduzir_foto_docx(conteudo: bytes, *, lado_max: int = LADO_MAX_FOTO_DOCX_PX)
         return buffer.getvalue()
 
 
-def _reduzir_fotos(fotos_bytes: dict[str, bytes], chaves: list[str]) -> dict[str, bytes | Exception]:
+def _reduzir_fotos(
+    fotos_bytes: dict[str, bytes], chaves: list[str], lado_max: int = LADO_MAX_FOTO_DOCX_PX
+) -> dict[str, bytes | Exception]:
     """Reduz em paralelo as fotos de `chaves`; falha de uma vira a exceção no lugar dos bytes."""
 
     def reduzir(chave: str) -> bytes | Exception:
         try:
-            return reduzir_foto_docx(fotos_bytes[chave])
+            return reduzir_foto_docx(fotos_bytes[chave], lado_max=lado_max)
         except Exception as erro:  # imagem corrompida não pode derrubar o laudo
             return erro
 

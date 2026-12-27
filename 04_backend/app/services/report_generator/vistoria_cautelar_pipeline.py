@@ -32,6 +32,7 @@ from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from app.core.config import get_settings
 from app.services.report_generator.foto_fetcher import RegistroDeFotos, criar_url_fetcher
 from app.services.report_generator.legenda_foto import legenda_para_relatorio
 from app.services.report_generator.ltip_pipeline import _reduzir_fotos
@@ -255,7 +256,8 @@ def gerar_docx(
 
     inicio_fotos = time.perf_counter()
     chaves = dict.fromkeys(figura.get("storage_key") for figura in ctx["figuras"])
-    reduzidas = _reduzir_fotos(fotos_bytes, [chave for chave in chaves if chave in fotos_bytes])
+    lado_max = get_settings().docx_foto_max_lado_vistorias
+    reduzidas = _reduzir_fotos(fotos_bytes, [chave for chave in chaves if chave in fotos_bytes], lado_max)
     for figura in ctx["figuras"]:
         conteudo = _bytes_da_foto(figura.get("storage_key"), fotos_bytes, f"figura {figura['numero']}")
         reduzida = reduzidas.get(figura.get("storage_key"))

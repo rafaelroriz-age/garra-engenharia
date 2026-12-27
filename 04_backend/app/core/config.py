@@ -67,6 +67,11 @@ class Settings(BaseSettings):
     # URL pública do backend (ex.: túnel). Vazio = deriva do request (X-Forwarded-*) ou relativa.
     public_base_url: str = ""
 
+    # --- Laudos ----------------------------------------------------------------------
+    # Lado maior (px) das fotos no DOCX das vistorias Cautelar e Residencial (DEC-70). 640 dá
+    # ~100 dpi em 160 mm; 1260 dá 200 dpi, com arquivo maior. LTIP e RFIP não usam este valor.
+    docx_foto_max_lado_vistorias: int = Field(default=640, ge=320, le=2000)
+
     # --- JWT (RNF-05, DEC-05) ----------------------------------------------------
     jwt_secret_key: str = "changeme"
     jwt_algorithm: str = "HS256"
