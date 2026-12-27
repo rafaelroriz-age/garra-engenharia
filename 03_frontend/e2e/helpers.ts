@@ -103,7 +103,7 @@ export async function loginPelaUI(page: Page, auth: AuthContext): Promise<void> 
 export async function criarResponsavel(
   request: APIRequestContext,
   token: string,
-  payload: { nome: string; tipo: string; crea?: string }
+  payload: { nome: string; tipo: string; crea?: string; representante_legal?: string; representante_legal_cargo?: string }
 ): Promise<string> {
   const response = await request.post(`${API_BASE_URL}/responsaveis`, {
     data: payload,

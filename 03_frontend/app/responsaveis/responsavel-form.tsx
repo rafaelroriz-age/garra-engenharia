@@ -23,6 +23,9 @@ export const TIPOS_RESPONSAVEL = [
 const TITULO_MAX = 120;
 // GT175: teto de `representante_legal` (o endereço é texto livre).
 const REPRESENTANTE_MAX = 160;
+const CARGO_MAX = 80;
+const CPF_MAX = 20;
+const CARGOS_SUGERIDOS = ["Síndico(a)", "Administrador(a)", "Proprietário(a)", "Sócio(a)-administrador(a)", "Diretor(a)"];
 const QUALIFICACAO_MAX = 300;
 const QUALIFICACOES_MAX_ITENS = 20;
 
@@ -49,6 +52,8 @@ function camposAlterados(atual: Responsavel, novo: ResponsavelInput): Responsave
     telefone: vazioParaNull(atual.telefone ?? ""),
     endereco: vazioParaNull(atual.endereco ?? ""),
     representante_legal: vazioParaNull(atual.representante_legal ?? ""),
+    representante_legal_cargo: vazioParaNull(atual.representante_legal_cargo ?? ""),
+    representante_legal_cpf: vazioParaNull(atual.representante_legal_cpf ?? ""),
     titulo_profissional: vazioParaNull(atual.titulo_profissional ?? ""),
     qualificacoes: limparQualificacoes(atual.qualificacoes ?? []),
   };
@@ -70,6 +75,8 @@ const ROTULOS_CAMPO: Record<string, string> = {
   telefone: "Telefone",
   endereco: "Endereço",
   representante_legal: "Representante legal",
+  representante_legal_cargo: "Cargo do representante",
+  representante_legal_cpf: "CPF do representante",
   titulo_profissional: "Título profissional",
   qualificacoes: "Qualificações",
   assinatura_storage_key: "Imagem da assinatura",
@@ -135,6 +142,8 @@ export function ResponsavelForm(props: ResponsavelFormProps) {
   const [telefone, setTelefone] = useState(responsavel?.telefone ?? "");
   const [endereco, setEndereco] = useState(responsavel?.endereco ?? "");
   const [representante, setRepresentante] = useState(responsavel?.representante_legal ?? "");
+  const [representanteCargo, setRepresentanteCargo] = useState(responsavel?.representante_legal_cargo ?? "");
+  const [representanteCpf, setRepresentanteCpf] = useState(responsavel?.representante_legal_cpf ?? "");
   const [titulo, setTitulo] = useState(responsavel?.titulo_profissional ?? "");
   const [qualificacoes, setQualificacoes] = useState<string[]>(responsavel?.qualificacoes ?? []);
   const [assinatura, setAssinatura] = useState<{ storage_key: string; url: string } | null>(null);
@@ -183,6 +192,8 @@ export function ResponsavelForm(props: ResponsavelFormProps) {
         telefone: vazioParaNull(telefone),
         endereco: vazioParaNull(endereco),
         representante_legal: vazioParaNull(representante),
+        representante_legal_cargo: vazioParaNull(representanteCargo),
+        representante_legal_cpf: vazioParaNull(representanteCpf),
         titulo_profissional: vazioParaNull(titulo),
         qualificacoes: limparQualificacoes(qualificacoes),
         assinatura_storage_key: assinatura?.storage_key ?? null,
@@ -259,6 +270,32 @@ export function ResponsavelForm(props: ResponsavelFormProps) {
             placeholder="Ex.: síndico ou sócio que assina pela empresa"
             value={representante}
             onChange={(e) => setRepresentante(e.target.value)}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="resp-representante-cargo">Cargo do representante</Label>
+          <Input
+            id="resp-representante-cargo"
+            list="resp-cargos"
+            maxLength={CARGO_MAX}
+            placeholder="Ex.: Síndico(a)"
+            value={representanteCargo}
+            onChange={(e) => setRepresentanteCargo(e.target.value)}
+          />
+          <datalist id="resp-cargos">
+            {CARGOS_SUGERIDOS.map((cargo) => (
+              <option key={cargo} value={cargo} />
+            ))}
+          </datalist>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="resp-representante-cpf">CPF do representante</Label>
+          <Input
+            id="resp-representante-cpf"
+            inputMode="numeric"
+            maxLength={CPF_MAX}
+            value={representanteCpf}
+            onChange={(e) => setRepresentanteCpf(e.target.value)}
           />
         </div>
       </div>

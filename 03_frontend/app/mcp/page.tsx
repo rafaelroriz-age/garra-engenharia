@@ -34,7 +34,8 @@ interface TokenCriado extends TokenAcesso {
 
 const ESCOPOS = [
   { valor: "leitura", label: "Leitura (só consulta)" },
-  { valor: "escrita", label: "Leitura e escrita (cria visitas e ocorrências, emite relatórios)" },
+  { valor: "sugestao", label: "Leitura e sugestões (consulta e registra sugestões)" },
+  { valor: "escrita", label: "Leitura e escrita (sugestões, cria visitas e ocorrências, emite relatórios)" },
 ];
 
 const EXPIRACOES = [
@@ -83,7 +84,7 @@ export default function McpPage() {
   const [erro, setErro] = useState<ApiError | Error | null>(null);
   const [nome, setNome] = useState("");
   const [dias, setDias] = useState(90);
-  const [escopo, setEscopo] = useState<string>("leitura");
+  const [escopo, setEscopo] = useState<string>("sugestao");
   const [criando, setCriando] = useState(false);
   const [novo, setNovo] = useState<TokenCriado | null>(null);
 
@@ -151,7 +152,7 @@ export default function McpPage() {
       <PageHeader
         eyebrow="Integrações"
         title="Conexão MCP"
-        description="Conecte um assistente de IA (Claude, Cursor, VS Code) aos dados do Garra: edificações, inspeções, ocorrências e relatórios. O acesso segue o seu perfil; o token pode ser só de leitura ou também de escrita."
+        description="Conecte um assistente de IA (Claude, Cursor, VS Code) aos dados do Garra: edificações, inspeções, ocorrências e relatórios. O acesso segue o seu perfil. Pelo assistente também dá para registrar sugestões sobre o sistema."
       />
 
       <Card>
@@ -287,6 +288,36 @@ export default function McpPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium">Claude (site, aplicativo e celular)</p>
+            <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+              <li>
+                No Claude, abra{" "}
+                <a
+                  className="underline underline-offset-2 hover:text-foreground"
+                  href="https://claude.ai/customize/connectors"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Conectores
+                </a>{" "}
+                e clique em adicionar um conector personalizado.
+              </li>
+              <li>Cole o endereço do servidor acima.</li>
+              <li>
+                Em método de login, escolha chave de API (API key), envio como <code>Authorization: Bearer</code>, e cole
+                o token.
+              </li>
+              <li>
+                Na conversa, ative o conector e peça, por exemplo: &quot;registre uma sugestão no Garra: quero exportar a
+                lista de contratos&quot;.
+              </li>
+            </ol>
+            <p className="text-xs text-muted-foreground">
+              O que o assistente consulta (dados de clientes e edificações) passa pelo provedor dele. Se a primeira
+              chamada falhar por tempo, tente de novo: o servidor leva cerca de um minuto para acordar.
+            </p>
+          </div>
           <div className="space-y-1.5">
             <p className="text-sm font-medium">Claude Code</p>
             <Copiavel texto={comandoClaude} rotulo="comando do Claude Code" />

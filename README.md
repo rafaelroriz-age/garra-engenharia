@@ -6,7 +6,7 @@ Sistema web (PWA) da Garra Engenharia que automatiza a produção de relatórios
 
 O problema que ele resolve é a produção manual desses documentos a partir de planilhas XLSM e Word (`00_docs/estudo-do-contexto.md` §1).
 
-**Estado atual (2026-11-03).** Já funcionam: login com os perfis `auditor`, `auxiliar` e `cliente`; cadastros de edificação, contrato e responsáveis; visitas, ocorrências com grau de risco CMM e prioridade sugerida (RN-04), notas GUT e fotos com anotação; dashboard da edificação; portal do cliente. **Ainda não funciona:** gerar o PDF/DOCX pela interface. Não há rota de geração na API e a tela de relatório é um placeholder. Os templates do RFO e do LTIP já são derivados dos originais do cliente, mas só o RFO tem renderizador (`rfo_pipeline.py`), e ele só é chamado por script. O relatório fotográfico (RFIP) não tem template próprio. Detalhes e evidências em [00_docs/arquitetura.md](00_docs/arquitetura.md) §0.
+**Estado atual (2026-12-26).** Funcionam: login com os perfis `auditor`, `auxiliar` e `cliente`; cadastros de edificação, contrato (com leitura da ART em PDF) e responsáveis; visitas, ocorrências com grau de risco CMM, prioridade sugerida (RN-04) e notas GUT; fotos por Ctrl+V (Lightshot), arquivo ou lote, com editor de marcação; emissão de relatórios em PDF e DOCX com versões; dashboard da edificação; portal do cliente; exportação completa em ZIP; trilha de auditoria; servidor MCP para assistentes de IA; e sugestões do cliente pela tela ou pelo MCP. O que depende de decisão da Garra está em [00_docs/DUVIDAS.md](00_docs/DUVIDAS.md).
 
 ## Documentação
 
@@ -30,7 +30,6 @@ O problema que ele resolve é a produção manual desses documentos a partir de 
 | `05_infra/` | Docker Compose (PostgreSQL, MinIO, backend, frontend), Nginx, backup — [README](05_infra/README.md) |
 | `.github/` | CI/CD (`workflows/`), template de PR, instruções de agentes e prompts |
 | `backlog-auto/`, `BACKLOG.md`, `backlog.toml` | backlog executável por sessões automáticas ([manual](00_docs/backlog-auto/BACKLOG-MANUAL.md)) |
-| `render.yaml` | Blueprint de produção no Render (`garra-backend`, `garra-frontend`, `garra-db`) |
 
 Não se criam pastas novas na raiz (DEC-09).
 

@@ -62,6 +62,7 @@ def normalizar_contexto(contexto: dict[str, Any]) -> dict[str, Any]:
     normalizado = copy.deepcopy(contexto)
     normalizado.setdefault("executores", [])
     normalizado.setdefault("nbrs", [])
+    normalizado.setdefault("caracterizacao_imovel", [])
     normalizado.setdefault("logo_data_uri", _logo_data_uri())
     for visita in normalizado.get("visitas", []):
         visita.setdefault("servicos_executados_lista", _em_itens(visita.get("servicos_executados")))

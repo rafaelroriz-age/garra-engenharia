@@ -27,6 +27,7 @@ from app.api.v1.ocorrencias import router as ocorrencias_router
 from app.api.v1.portal import router as portal_router
 from app.api.v1.relatorios import router as relatorios_router
 from app.api.v1.responsaveis import router as responsaveis_router
+from app.api.v1.sugestoes import router as sugestoes_router
 from app.api.v1.tokens import router as tokens_router
 from app.api.v1.visitas import router as visitas_router
 from app.core.bootstrap import semear_no_boot, verificar_storage_local
@@ -107,6 +108,7 @@ app.include_router(conteudos_router)
 app.include_router(ia_uso_router)
 app.include_router(tokens_router)
 app.include_router(exportacao_router)
+app.include_router(sugestoes_router)
 instalar_mcp(app)  # MCP do Garra em POST /mcp (token de acesso pessoal)
 
 

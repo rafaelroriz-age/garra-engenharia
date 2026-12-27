@@ -4,18 +4,21 @@
 - `POST /contratos` — cria contrato com executoras e NBRs em cascata (cria também a Inspeção 1:1).
 - `GET /contratos/{id}` — detalhe completo (executoras, NBRs, inspeção).
 - `PUT /contratos/{id}` — atualiza contrato substituindo executoras e NBRs.
+- `POST /contratos/ler-art` — lê número da ART, RNP, profissional e contratante de uma ART em PDF.
 
 Leitura liberada à equipe (`auditor`/`auxiliar`); escrita restrita ao `auditor`
 (RN-18, DEC-27) — contrato é ato administrativo, não dado de campo.
 """
 import uuid
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_auditor, require_equipe
 from app.core.database import get_db
+from app.core.errors import DomainError
 from app.models import Contrato, Usuario
+from app.schemas.art import ArtLida
 from app.schemas.common import PaginatedResponse
 from app.schemas.contrato import (
     ContratoCreatePayload,
@@ -23,9 +26,34 @@ from app.schemas.contrato import (
     ContratoRead,
     ContratoUpdatePayload,
 )
-from app.services import contrato_service
+from app.services import art_leitor, contrato_service
 
 router = APIRouter(prefix="/api/v1/contratos", tags=["contratos"])
+
+# Uma ART tem 1 a 2 páginas (~200 KB); 10 MB cobre PDFs com imagem embutida.
+_MAX_ART_BYTES = 10 * 1024 * 1024
+
+
+@router.post("/ler-art", response_model=ArtLida)
+async def ler_art(
+    arquivo: UploadFile = File(...),
+    _usuario: Usuario = Depends(require_auditor),
+) -> ArtLida:
+    """Lê os dados de uma ART em PDF (não grava nada). 422 se o arquivo não tem texto legível."""
+    conteudo = await arquivo.read(_MAX_ART_BYTES + 1)
+    if len(conteudo) > _MAX_ART_BYTES:
+        raise DomainError(
+            "A ART excede o limite de 10 MB.", type_suffix="art-excede-tamanho-maximo", title="ART inválida"
+        )
+    texto = art_leitor.texto_do_pdf(conteudo)
+    if not texto.strip():
+        raise DomainError(
+            "Não foi possível ler texto deste arquivo. Envie o PDF da ART emitido pelo CREA (não uma foto ou "
+            "digitalização).",
+            type_suffix="art-sem-texto",
+            title="ART ilegível",
+        )
+    return ArtLida(**art_leitor.extrair_dados_art(texto))
 
 
 @router.get("", response_model=PaginatedResponse[ContratoRead])

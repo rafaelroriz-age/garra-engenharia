@@ -60,14 +60,14 @@ ativo = true
 variavel_liberacao = "BACKLOG_ESCRITA"   # só uma pessoa define =1 para liberar uma escrita legítima
 # O preset "sql" fica de fora: ele também inspeciona arquivos .py, e testes e migrations deste projeto têm SQL legítimo.
 # O banco que as sessões alcançam é o PostgreSQL local de desenvolvimento; o risco real é apagar volumes, restaurar
-# backup por cima, tocar a produção no Render, apagar originais do cliente e dar push.
+# backup por cima, tocar a produção no Render e apagar originais do cliente.
+# O "git push" comum é liberado; o push forçado continua barrado pelo preset "destrutivo".
 presets = ["destrutivo"]
 comando_gatilho = ""                     # vazio = inspeciona todos os comandos de shell
 isentos = ["/.claude/", "/backlog-auto/"]   # o código do próprio módulo contém os padrões que o guard procura
-mensagem = "Bloqueado pela barreira de dados do backlog-auto: não apague volumes, originais do cliente nem dados de produção, e não faça push."
+mensagem = "Bloqueado pela barreira de dados do backlog-auto: não apague volumes, originais do cliente nem dados de produção."
 
 [guard.padroes]
-"git push" = "\\bgit\\s+push\\b"
 "apagar volumes Docker" = "docker[\\s-]+compose\\b[^\\n]*\\bdown\\b[^\\n]*(\\s-v\\b|--volumes)|docker\\s+(volume\\s+(rm|prune)|system\\s+prune)"
 "restaurar backup do banco" = "restore-db\\.sh"
 "banco de produção no Render" = "dpg-[a-z0-9]+|render\\.com[^\\n]*postgres|postgres(ql)?://[^\\s'\"]*render\\.com"

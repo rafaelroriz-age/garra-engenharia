@@ -53,6 +53,8 @@ CAMPOS_LOCAL = {
 CAMPOS_CONTRATANTE = {
     "endereco": "Av. Fictícia, 200, Goiânia-GO",
     "representante_legal": "Síndico Fictício",
+    "representante_legal_cargo": "Síndico",
+    "representante_legal_cpf": "000.000.000-00",
 }
 
 
@@ -308,6 +310,8 @@ def test_responsavel_texto_vazio_vira_none(client, auth_headers, criados):
 
 def test_responsavel_representante_acima_do_limite_da_422(client, auth_headers, criados):
     _assert_422(_responsavel(client, auth_headers, criados, representante_legal="R" * 161))
+    _assert_422(_responsavel(client, auth_headers, criados, representante_legal_cargo="C" * 81))
+    _assert_422(_responsavel(client, auth_headers, criados, representante_legal_cpf="1" * 21))
     responsavel_id = _responsavel(client, auth_headers, criados).json()["id"]
     resposta = client.put(
         f"/api/v1/responsaveis/{responsavel_id}", json={"representante_legal": "R" * 161}, headers=auth_headers

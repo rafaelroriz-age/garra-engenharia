@@ -19,6 +19,21 @@ const ACCEPTED_MIME_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const AVISO_APROVACAO_DESFEITA =
   "Legenda alterada: a aprovação foi desfeita e a legenda voltou a pendente. Ela só entra no relatório depois de nova aprovação do auditor.";
 
+/**
+ * Instâncias montadas, para o Ctrl+V ir a uma só: a página de visitas tem uma por visita. Com mais
+ * de uma, recebe a última em que o usuário passou o mouse ou focou (`instanciaAtiva`).
+ */
+const instancias = new Set<symbol>();
+let instanciaAtiva: symbol | null = null;
+
+/** Colar texto num campo continua sendo colar texto, mesmo que o conteúdo traga também uma imagem (Word, Excel). */
+function colandoTextoEmCampo(event: ClipboardEvent): boolean {
+  const alvo = event.target;
+  const campo =
+    alvo instanceof HTMLElement && (alvo.isContentEditable || alvo.matches("input, textarea, select"));
+  return campo && Boolean(event.clipboardData?.types.includes("text/plain"));
+}
+
 interface FotoUploadProps {
   /** Vincula as fotos a uma Visita de fiscalização (`POST /visitas/{id}/fotos`, RF-05, BL-11). */
   visitaId?: string;
@@ -43,8 +58,9 @@ function validateFile(file: File): string | null {
  * BL-14 para Ocorrências do LTIP, ver RN-03):
  * - "Colar da área de transferência" — captura Lightshot via `navigator.clipboard.read()`
  *   e envia como base64 (`POST /fotos/upload-clipboard`), Opção A da Seção 6.
- * - "Enviar arquivo" — upload manual multipart, com suporte a múltiplos arquivos e
- *   drag-and-drop (`POST /fotos/upload`), Opção B da Seção 6.
+ * - Ctrl+V em qualquer ponto da tela faz o mesmo, sem pedir permissão ao navegador (evento `paste`).
+ * - "Enviar arquivo" — upload manual multipart, com drag-and-drop (`POST /fotos/upload`), Opção B
+ *   da Seção 6. Uma imagem abre o editor; várias vão direto, em lote, e são anotadas depois.
  *
  * Após o upload bruto, a foto é vinculada à Visita (`POST /visitas/{id}/fotos`)
  * ou à Ocorrência (`POST /ocorrencias/{id}/fotos`), conforme a prop informada.
@@ -55,6 +71,8 @@ function validateFile(file: File): string | null {
 export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUploadProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [lote, setLote] = useState<{ atual: number; total: number } | null>(null);
+  const instanciaRef = useRef(Symbol("foto-upload"));
   const [error, setError] = useState<ApiError | Error | null>(null);
   const [clipboardUnsupported, setClipboardUnsupported] = useState(false);
   const [annotationState, setAnnotationState] = useState<{
@@ -170,17 +188,45 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
     async (files: FileList | File[]) => {
       setError(null);
       const fileArray = Array.from(files);
-      for (const file of fileArray) {
-        const validationError = validateFile(file);
+      if (fileArray.length === 1) {
+        const validationError = validateFile(fileArray[0]);
         if (validationError) {
           setError(new Error(validationError));
-          continue;
+        } else {
+          openAnnotationEditor(fileArray[0], "upload");
         }
-        openAnnotationEditor(file, "upload");
         return;
       }
+
+      // Lote: uma por vez, para manter a ordem escolhida. A falha de uma não interrompe as demais.
+      const falhas: string[] = [];
+      setIsUploading(true);
+      try {
+        for (const [indice, file] of fileArray.entries()) {
+          setLote({ atual: indice + 1, total: fileArray.length });
+          const validationError = validateFile(file);
+          if (validationError) {
+            falhas.push(`${file.name}: ${validationError}`);
+            continue;
+          }
+          try {
+            const formData = new FormData();
+            formData.append("arquivo", file);
+            const upload = await api.post<FotoUploadResult>("/fotos/upload", formData, { raw: true });
+            await linkFoto(upload, "upload_manual");
+          } catch (err) {
+            falhas.push(`${file.name}: ${err instanceof Error ? err.message : "falha ao enviar."}`);
+          }
+        }
+      } finally {
+        setLote(null);
+        setIsUploading(false);
+      }
+      if (falhas.length > 0) {
+        setError(new Error(`${falhas.length} de ${fileArray.length} fotos não foram enviadas. ${falhas.join(" ")}`));
+      }
     },
-    [openAnnotationEditor]
+    [openAnnotationEditor, linkFoto]
   );
 
   const handleClipboardPaste = useCallback(async () => {
@@ -221,15 +267,50 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
     }
   }, [openAnnotationEditor]);
 
+  const podeColar = Boolean(targetId) && !annotationState.isOpen && !isUploading && !bloquearEscrita;
+
+  useEffect(() => {
+    const instancia = instanciaRef.current;
+    instancias.add(instancia);
+    return () => {
+      instancias.delete(instancia);
+      if (instanciaAtiva === instancia) instanciaAtiva = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!podeColar) return;
+    const aoColar = (event: ClipboardEvent) => {
+      if (event.defaultPrevented || colandoTextoEmCampo(event)) return;
+      if (instancias.size > 1 && instanciaAtiva !== instanciaRef.current) return;
+      const imagem = Array.from(event.clipboardData?.files ?? []).find((file) => file.type.startsWith("image/"));
+      if (!imagem) return;
+      event.preventDefault();
+      const validationError = validateFile(imagem);
+      if (validationError) {
+        setError(new Error(validationError));
+        return;
+      }
+      setError(null);
+      openAnnotationEditor(imagem, "clipboard");
+    };
+    document.addEventListener("paste", aoColar);
+    return () => document.removeEventListener("paste", aoColar);
+  }, [podeColar, openAnnotationEditor]);
+
+  const marcarAtiva = useCallback(() => {
+    instanciaAtiva = instanciaRef.current;
+  }, []);
+
   const handleDrop = useCallback(
     (event: React.DragEvent<HTMLDivElement>) => {
       event.preventDefault();
       setIsDragging(false);
-      if (event.dataTransfer.files?.length) {
+      if (event.dataTransfer.files?.length && !isUploading && !bloquearEscrita) {
         void uploadFiles(event.dataTransfer.files);
       }
     },
-    [uploadFiles]
+    [uploadFiles, isUploading, bloquearEscrita]
   );
 
   const updateLegenda = useCallback(
@@ -306,7 +387,7 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" onPointerEnter={marcarAtiva} onFocusCapture={marcarAtiva}>
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
@@ -369,7 +450,13 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
           isDragging ? "border-primary bg-accent" : "border-input"
         }`}
       >
-        Arraste e solte imagens aqui, ou use os botões acima.
+        {lote ? (
+          <span role="status">
+            Enviando foto {lote.atual} de {lote.total}...
+          </span>
+        ) : (
+          "Arraste e solte imagens aqui, cole com Ctrl+V ou use os botões acima. Várias de uma vez são enviadas direto; anote depois, em cada foto."
+        )}
       </div>
 
       <ApiErrorAlert error={error} />
