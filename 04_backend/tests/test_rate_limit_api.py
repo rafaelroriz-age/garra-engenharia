@@ -38,8 +38,10 @@ URL = "/api/v1/auth/me"
 
 @pytest.fixture(autouse=True)
 def limite_baixo(monkeypatch):
-    monkeypatch.setattr(_settings, "api_rate_limit_requisicoes", LIMITE)
-    monkeypatch.setattr(_settings, "api_rate_limit_janela_segundos", 60)
+    # Instância atual, não `_settings`: outros testes limpam o cache de `get_settings`.
+    settings = get_settings()
+    monkeypatch.setattr(settings, "api_rate_limit_requisicoes", LIMITE)
+    monkeypatch.setattr(settings, "api_rate_limit_janela_segundos", 60)
     resetar_requisicoes()
     yield
     resetar_requisicoes()
@@ -129,6 +131,6 @@ async def test_token_pessoal_e_jwt_do_mesmo_usuario_contam_separados(usuarios):
 
 async def test_limite_zero_desliga(usuarios, monkeypatch):
     a, _ = usuarios
-    monkeypatch.setattr(_settings, "api_rate_limit_requisicoes", 0)
+    monkeypatch.setattr(get_settings(), "api_rate_limit_requisicoes", 0)
     for _ in range(LIMITE * 3):
         assert client.get(URL, headers=_jwt(a)).status_code == 200
