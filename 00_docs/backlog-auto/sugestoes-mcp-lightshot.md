@@ -23,6 +23,7 @@ Data: 2026-12-26 · Pedido do dono: MCP para o cliente sugerir melhorias, Lights
 ### Tarefas que estavam prontas fora da `main`
 - GT184 (limite de requisições por usuário e token) e T190 (teste dos gatilhos dos workflows) foram integradas.
 - T187: `npm audit` zerado. `parse5` foi forçado para 8.1.1 (CVE-2026-133245, HIGH), que passou a barrar o Trivy no CI.
+- `pypdf` (leitor da ART em PDF) subiu para 7.2+ (CVE-2026-150312, HIGH).
 
 ## Verificação
 
