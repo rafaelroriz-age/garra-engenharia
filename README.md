@@ -30,7 +30,6 @@ O problema que ele resolve é a produção manual desses documentos a partir de 
 | `05_infra/` | Docker Compose (PostgreSQL, MinIO, backend, frontend), Nginx, backup — [README](05_infra/README.md) |
 | `.github/` | CI/CD (`workflows/`), template de PR, instruções de agentes e prompts |
 | `backlog-auto/`, `BACKLOG.md`, `backlog.toml` | backlog executável por sessões automáticas ([manual](00_docs/backlog-auto/BACKLOG-MANUAL.md)) |
-| `render.yaml` | Blueprint de produção no Render (`garra-backend`, `garra-frontend`, `garra-db`) |
 
 Não se criam pastas novas na raiz (DEC-09).
 
