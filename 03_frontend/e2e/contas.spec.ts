@@ -21,7 +21,8 @@ test("auditor cria o cliente, que troca a senha provisória e cai no portal", as
   await page.getByRole("button", { name: "Fechar", exact: true }).first().click();
   await expect(page.getByText(email)).toBeVisible();
 
-  await page.getByRole("button", { name: "Sair" }).click();
+  // Pelo teclado: no `next dev` do CI, o selo do Next fica em cima do botão e intercepta o clique.
+  await page.getByRole("button", { name: "Sair" }).press("Enter");
   await expect(page).toHaveURL(/\/login/);
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill(provisoria);
