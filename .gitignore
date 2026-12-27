@@ -64,3 +64,6 @@ Thumbs.db
 .claude/settings.local.json
 PROGRESSO.md
 04_backend/tests/fixtures/ia/resumos/
+
+# Transcrições de reunião com o cliente: conversa particular, não vai para o repositório público
+00_docs/cliente_sugestoes/*Transcript*.txt

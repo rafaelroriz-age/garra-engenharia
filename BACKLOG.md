@@ -3555,7 +3555,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT181 · Trilha de auditoria das gravações da API
-- **Status:** blocked
+- **Status:** done
 - **Origem:** cliente-sugestoes-GT181
 - **Papel:** backend
 - **Depende:** —
@@ -3615,7 +3615,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT183 · Tokens de acesso pessoais com escopo de leitura, revogáveis
-- **Status:** blocked
+- **Status:** done
 - **Origem:** cliente-sugestoes-GT183
 - **Papel:** backend
 - **Depende:** —
@@ -3645,7 +3645,7 @@ Siga a "Regra de pronto" do BACKLOG.md e registre fatos, comandos e saída no Do
 ```
 
 ### GT184 · Limite de requisições por usuário e por token
-- **Status:** todo
+- **Status:** done
 - **Origem:** cliente-sugestoes-GT184
 - **Papel:** backend
 - **Depende:** GT183
@@ -3996,7 +3996,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: o risco R-13 (00_docs/projeto/
 ```
 
 ### T187 · Reavaliar o npm audit do frontend após Next 15 e Fabric 7 (R-12)
-- **Status:** blocked
+- **Status:** done
 - **Origem:** R-12
 - **Papel:** Engenheiro Frontend
 - **Depende:** —
@@ -4041,7 +4041,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: a DEC-67 (00_docs/projeto/deci
 ```
 
 ### T190 · Teste estático dos gatilhos dos workflows de CI, sync e Pages (DEC-61/DEC-72)
-- **Status:** doing
+- **Status:** done
 - **Origem:** DEC-61
 - **Papel:** Engenheiro DevOps
 - **Depende:** —
