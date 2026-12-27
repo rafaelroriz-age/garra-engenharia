@@ -162,7 +162,7 @@ Criar `.github/pull_request_template.md` com checklist mínimo:
 - Requisitos: RF-XX / RN-XX / RNF-XX
 
 ## Checklist
-- [ ] Testes novos/atualizados e `pytest`/`next lint` passando localmente
+- [ ] Testes novos/atualizados e `pytest`/`npm run lint` passando localmente
 - [ ] Sem segredo/credencial commitado (`.env`, chaves, tokens)
 - [ ] Migration Alembic inclui `downgrade()` testado (se aplicável)
 - [ ] Variáveis de ambiente novas documentadas em `.env.example`

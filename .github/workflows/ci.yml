@@ -126,7 +126,7 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
-      - name: Lint (next lint)
+      - name: Lint (ESLint)
         run: npm run lint
         continue-on-error: true
 
