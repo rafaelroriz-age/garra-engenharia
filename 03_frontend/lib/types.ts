@@ -83,6 +83,8 @@ export interface Responsavel {
   id: UUID;
   nome: string;
   tipo: string;
+  /** Conta que acessa o portal do cliente como este responsável. */
+  usuario_id?: UUID | null;
   cpf_cnpj?: string | null;
   crea?: string | null;
   /** RNP: Registro Nacional Profissional (CONFEA), até 30 caracteres. */

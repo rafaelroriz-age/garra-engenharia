@@ -11,7 +11,7 @@ UUID como texto) e os binários do storage são copiados um a um para
 `faltantes.json`. O esquema (`app/data/exportacao.schema.json`, Draft 2020-12)
 vai junto no ZIP.
 
-Fora da exportação, de propósito: `usuarios.senha_hash` e `usuarios.email`
+Fora da exportação, de propósito: `usuarios.senha_hash`, controle de sessão e `usuarios.email`
 (só `id`, `nome`, `role` e `ativo` saem, para resolver as referências de autoria),
 `fotos.url_publica` (URL assinada, com token), tabelas de configuração e uso da IA
 (`prompts_ia`, `chamadas_ia`, `trechos_conhecimento_ia`) e os catálogos de apoio
@@ -66,7 +66,7 @@ SEM_VINCULO = "sem-vinculo"
 
 # Colunas que nunca saem do sistema (segredos, tokens, dados pessoais de login).
 CAMPOS_EXCLUIDOS: dict[type, frozenset[str]] = {
-    Usuario: frozenset({"senha_hash", "email"}),
+    Usuario: frozenset({"senha_hash", "email", "versao_sessao", "trocar_senha"}),
     Foto: frozenset({"url_publica"}),
 }
 

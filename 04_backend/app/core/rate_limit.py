@@ -52,6 +52,14 @@ def registrar_sucesso(ip: str, email: str) -> None:
         _tentativas.pop((ip, email.lower()), None)
 
 
+def liberar_email(email: str) -> None:
+    """Zera o bloqueio de um e-mail em qualquer IP (senha redefinida)."""
+    alvo = email.lower()
+    with _lock:
+        for chave in [c for c in _tentativas if c[1] == alvo]:
+            del _tentativas[chave]
+
+
 def resetar() -> None:
     """Limpa todo o estado — usado apenas por testes."""
     with _lock:

@@ -1,9 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { api, ApiError, setAuthToken } from "@/lib/api-client";
+import { api, ApiError, AVISO_SESSAO_STORAGE_KEY, setAuthToken } from "@/lib/api-client";
+import { destinoInicial } from "@/lib/destino-inicial";
+import type { UsuarioAtual } from "@/lib/use-usuario-atual";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -26,6 +30,11 @@ export default function LoginPage() {
   const [error, setError] = useState<ApiError | Error | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const modoLeitura = useModoLeitura();
+  const [sessaoExpirada, setSessaoExpirada] = useState(false);
+
+  useEffect(() => {
+    if (window.sessionStorage.getItem(AVISO_SESSAO_STORAGE_KEY)) setSessaoExpirada(true);
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,7 +43,10 @@ export default function LoginPage() {
     try {
       const { access_token } = await api.post<TokenResponse>("/auth/login", { email, senha });
       setAuthToken(access_token);
-      router.push("/dashboard");
+      window.sessionStorage.removeItem(AVISO_SESSAO_STORAGE_KEY);
+      // Sem o perfil (falha pontual), segue para o dashboard, como antes.
+      const usuario = await api.get<UsuarioAtual>("/auth/me").catch(() => null);
+      router.push(usuario ? destinoInicial(usuario) : "/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err : new Error("Erro inesperado ao entrar."));
     } finally {
@@ -53,6 +65,11 @@ export default function LoginPage() {
       </CardHeader>
       <CardContent>
         <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+          {sessaoExpirada && !error ? (
+            <Alert role="status">
+              <AlertDescription>Sua sessão expirou. Entre novamente para continuar.</AlertDescription>
+            </Alert>
+          ) : null}
           <ApiErrorAlert error={error} />
           <div className="space-y-2">
             <Label htmlFor="email" required>
@@ -87,6 +104,11 @@ export default function LoginPage() {
           <Button type="submit" size="lg" className="w-full" disabled={isSubmitting || modoLeitura.bloquearEscrita}>
             {isSubmitting ? "Entrando..." : "Entrar"}
           </Button>
+          <p className="text-center text-sm">
+            <Link href="/esqueci-senha" className="underline underline-offset-4 hover:text-primary">
+              Esqueci minha senha
+            </Link>
+          </p>
           {modoLeitura.ativo ? (
             // DEC-57: servidor desligado — o login não funciona; a senha da equipe abre o snapshot.
             <Button

@@ -82,6 +82,19 @@ class Settings(BaseSettings):
     api_rate_limit_requisicoes: int = Field(default=600, ge=0)
     api_rate_limit_janela_segundos: int = Field(default=60, ge=1)
 
+    # --- E-mail e redefinição de senha (DEC-77) --------------------------------------
+    # "desligado": nada é enviado e a tela de recuperação manda procurar o administrador.
+    email_provedor: Literal["desligado", "smtp"] = "desligado"
+    email_remetente: str = ""
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_usuario: str = ""
+    smtp_senha: SecretStr | None = None
+    smtp_seguranca: Literal["starttls", "ssl", "nenhuma"] = "starttls"
+    # Endereço do front usado no link do e-mail (no Pages inclui /garra-engenharia).
+    frontend_base_url: str = "http://localhost:3000"
+    senha_token_validade_minutos: int = Field(default=30, ge=5, le=1440)
+
     # --- Legenda por IA: limites de geração e da saída do LLM (DEC-42 C) ----------
     legenda_ia_limite_por_usuario: int = Field(default=10, ge=1)
     legenda_ia_janela_usuario_segundos: int = Field(default=60, ge=1)
@@ -154,6 +167,16 @@ class Settings(BaseSettings):
     @property
     def is_development(self) -> bool:
         return self.environment.lower() in {"development", "dev", "local", "test"}
+
+    @model_validator(mode="after")
+    def _validar_email(self) -> "Settings":
+        """Não sobe com envio ligado pela metade nem com credencial SMTP em claro fora de dev."""
+        if self.email_provedor == "smtp":
+            if not self.smtp_host.strip() or not self.email_remetente.strip():
+                raise ValueError("EMAIL_PROVEDOR=smtp exige SMTP_HOST e EMAIL_REMETENTE.")
+            if not self.is_development and self.smtp_usuario and self.smtp_seguranca == "nenhuma":
+                raise ValueError("SMTP com usuário exige SMTP_SEGURANCA=starttls ou ssl fora de desenvolvimento.")
+        return self
 
     @model_validator(mode="after")
     def _validar_segredos_de_producao(self) -> "Settings":

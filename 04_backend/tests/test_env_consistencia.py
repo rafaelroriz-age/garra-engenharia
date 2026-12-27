@@ -11,6 +11,7 @@ INFRA = RAIZ / "05_infra"
 EXEMPLOS = [
     RAIZ / "04_backend" / ".env.example",
     INFRA / ".env.example",
+    INFRA / ".env.homolog.example",
     INFRA / ".env.render.example",
     INFRA / "local" / ".env.example",
 ]
@@ -22,7 +23,7 @@ EXCECOES = {
 }
 SEGREDOS = re.compile(r"(PASSWORD|SENHA|SECRET|TOKEN|API_KEY)")
 # Configurações com nome parecido que não são segredo.
-NAO_SEGREDOS = {"JWT_ACCESS_TOKEN_EXPIRE_MINUTES"}
+NAO_SEGREDOS = {"JWT_ACCESS_TOKEN_EXPIRE_MINUTES", "SENHA_TOKEN_VALIDADE_MINUTOS"}
 MARCA_DE_EXEMPLO = re.compile(r"troque|changeme|defina|gere|exemplo|<.*>", re.IGNORECASE)
 
 

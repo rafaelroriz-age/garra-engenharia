@@ -38,6 +38,20 @@ _CREDENTIALS_EXCEPTION = HTTPException(
 )
 
 
+# Com senha provisória, só estas rotas respondem.
+_LIVRES_DA_TROCA = frozenset({"/api/v1/auth/me", "/api/v1/auth/trocar-senha"})
+
+
+def _exigir_senha_definitiva(usuario: Usuario, caminho: str) -> None:
+    if usuario.trocar_senha and caminho.rstrip("/") not in _LIVRES_DA_TROCA:
+        raise DomainError(
+            detail="Troque a senha provisória antes de continuar.",
+            type_suffix="troca-de-senha-obrigatoria",
+            title="Troca de senha obrigatória",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
+
 # Métodos que o escopo `leitura` aceita (GT183).
 _METODOS_LEITURA = frozenset({"GET", "HEAD"})
 # Rotas de gestão de tokens (`app.api.v1.tokens`): fechadas a tokens de escrita.
@@ -132,11 +146,13 @@ async def get_current_user(
         )
         _limitar_requisicoes(f"token:{registro.id}")
         request.state.token_acesso_nome = registro.nome
+        _exigir_senha_definitiva(usuario, request.url.path)
         return usuario
 
-    subject = decode_access_token(token)
-    if subject is None:
+    decodificado = decode_access_token(token)
+    if decodificado is None:
         raise _CREDENTIALS_EXCEPTION
+    subject, versao = decodificado
 
     try:
         usuario_id = uuid.UUID(subject)
@@ -145,10 +161,11 @@ async def get_current_user(
 
     result = await db.execute(select(Usuario).where(Usuario.id == usuario_id))
     usuario = result.scalar_one_or_none()
-    if usuario is None or not usuario.ativo:
+    if usuario is None or not usuario.ativo or usuario.versao_sessao != versao:
         raise _CREDENTIALS_EXCEPTION
 
     _limitar_requisicoes(f"usuario:{usuario.id}")
+    _exigir_senha_definitiva(usuario, request.url.path)
     return usuario
 
 
