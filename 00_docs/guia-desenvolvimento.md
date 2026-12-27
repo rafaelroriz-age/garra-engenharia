@@ -84,14 +84,14 @@ A URL da API vem de `NEXT_PUBLIC_API_URL`, com padrão `http://localhost:8000/ap
 |---|---|---|---|
 | Backend | `pytest` (`04_backend/`) | PostgreSQL e MinIO no ar, `.env` com `POSTGRES_PORT=5433`, `alembic upgrade head` aplicado | `pytest.ini`; `tests/conftest.py` usa `get_settings().database_url`; `01_sistema.md` §5.2 |
 | Backend (lint) | `ruff check .` (`04_backend/`) | `pip install ruff` (não está em `requirements.txt`) | `.github/workflows/ci.yml:82` |
-| Frontend (lint) | `npm run lint` (`03_frontend/`) | `npm install` | `package.json` (`"lint": "next lint"`) |
+| Frontend (lint) | `npm run lint` (`03_frontend/`) | `npm install` | `package.json` (`"lint": "eslint ."`) |
 | Frontend (build) | `npm run build` (`03_frontend/`) | `npm install` | `package.json` |
 | E2E | `npm run test:e2e` (`03_frontend/`) | stack completa no ar (`docker compose up -d --build`), migrations, `seed_gabarito` e o admin de bootstrap; `npx playwright install --with-deps chromium` uma vez | `playwright.config.ts`; `03_frontend/README.md` "Testes E2E"; `ci.yml`, job `e2e` |
 
 Observações verificadas:
 
 - O `ruff` procura configuração nas pastas acima de `04_backend/`. Não há `pyproject.toml` nem `ruff.toml` no repositório; na D01, um `pyproject.toml` fora do repositório mudou o resultado de 47 para 201 erros (`01_sistema.md` §5.2). Para reproduzir o CI, use `ruff check . --isolated`. Na verificação da D05 (2026-11-04, ruff 0.15.1) o resultado foi 46 erros com `--isolated` e 214 sem ele, ou seja, o lint segue vermelho (a maioria `F821`, nome indefinido) e a configuração externa continua interferindo.
-- No CI o lint do backend não bloqueia (`continue-on-error: true`, `ci.yml:80-83`), e o lint do frontend também não (`continue-on-error: true` no passo "Lint (next lint)").
+- No CI o lint do backend não bloqueia (`continue-on-error: true`, `ci.yml:80-83`), e o lint do frontend também não (`continue-on-error: true` no passo "Lint (ESLint)").
 - O job `backend` do `ci.yml` roda `pytest --maxfail=1` sem `alembic upgrade head` antes. Se os testes que dependem de tabela passam no Actions assim: **não determinado** (os logs do Actions não foram consultados).
 - Os testes E2E usam `E2E_ADMIN_EMAIL`/`E2E_ADMIN_SENHA` para logar com o admin de bootstrap (`03_frontend/e2e/helpers.ts:65-66`); os padrões batem com os de `seed_admin.py`.
 

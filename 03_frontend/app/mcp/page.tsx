@@ -81,6 +81,7 @@ export default function McpPage() {
   const { bloquearEscrita } = useModoLeitura();
   const [urlMcp, setUrlMcp] = useState<string | null>(null);
   const [tokens, setTokens] = useState<TokenAcesso[]>([]);
+  const [agora] = useState(() => Date.now());
   const [erro, setErro] = useState<ApiError | Error | null>(null);
   const [nome, setNome] = useState("");
   const [dias, setDias] = useState(90);
@@ -248,7 +249,7 @@ export default function McpPage() {
               <ul className="divide-y rounded-sm border text-sm">
                 {tokens.map((t) => {
                   const revogado = t.revogado_em !== null;
-                  const expirado = t.expira_em !== null && Date.parse(t.expira_em) <= Date.now();
+                  const expirado = t.expira_em !== null && Date.parse(t.expira_em) <= agora;
                   return (
                     <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
                       <div className="min-w-0">
