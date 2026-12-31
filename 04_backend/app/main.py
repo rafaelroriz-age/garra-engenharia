@@ -6,6 +6,7 @@ adicionados em tarefas subsequentes do backlog (BL-06 e seguintes). Ver
 """
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -48,6 +49,10 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 settings = get_settings()
+
+# Commit publicado, para conferir um deploy sem abrir o painel. O Render define RENDER_GIT_COMMIT;
+# fora dele a versão é nula. É o commit de `main_back`, não o da `main`.
+VERSAO_PUBLICADA = os.environ.get("RENDER_GIT_COMMIT", "")[:12] or None
 
 
 @asynccontextmanager
@@ -135,6 +140,7 @@ async def health() -> dict:
     return {
         "status": "ok" if saudavel else "degraded",
         "app": settings.app_name,
+        "versao": VERSAO_PUBLICADA,
         "environment": settings.environment,
         "database": database_status,
         "storage": storage_status,
