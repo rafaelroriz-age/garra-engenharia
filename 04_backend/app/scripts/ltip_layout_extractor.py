@@ -8,9 +8,10 @@ derivam o `.html.j2` do WeasyPrint e o `.docx` do docxtpl — os dois formatos
 exigidos por RF-06 saem da mesma especificação e não divergem.
 
 Privacidade (OWASP A02, mesma regra aplicada em BL-12): o `layout.json` é
-versionado, então só carrega **geometria e a marca do emitente**. Nada do
-exemplar usado como referência — nome do condomínio, endereço do imóvel,
-observações técnicas — entra no artefato.
+versionado, então só carrega **geometria**. Nada do exemplar usado como
+referência — nome do condomínio, endereço do imóvel, observações técnicas,
+identificação do responsável técnico — entra no artefato: as linhas do rodapé
+viram variáveis do contexto (`MODELOS_RODAPE`).
 
 O original fica em `01_output-context/`, fora do controle de versão
 (`.gitignore`); o caminho é sempre recebido por parâmetro e a ausência do
@@ -39,9 +40,17 @@ RE_TITULO_NUMERADO = re.compile(r"^\d+(\.\d+)*\.$")
 RE_LEGENDA_FIGURA = re.compile(r"^figura\b", re.IGNORECASE)
 #: Rótulo da ficha fotográfica do relatório por sistema (RN-11).
 RE_ROTULO_FOTO = re.compile(r"^\s*foto\s*n?º?\s*(\d+)\s*$", re.IGNORECASE)
-#: Linhas do rodapé que pertencem à marca do emitente (responsável técnico), e não
-#: aos dados do imóvel inspecionado naquele exemplar.
-RE_RODAPE_EMITENTE = re.compile(r"CREA|@|Eng\.", re.IGNORECASE)
+#: Linhas do rodapé que identificam o responsável técnico, e não o imóvel inspecionado
+#: naquele exemplar. O texto medido é descartado: fica só o modelo Jinja2 da linha,
+#: preenchido na emissão com o fiscal do contrato. Vale o primeiro padrão que casar.
+MODELOS_RODAPE: tuple[tuple[re.Pattern[str], str], ...] = (
+    (
+        re.compile(r"CREA", re.IGNORECASE),
+        "{% if fiscal.titulo_profissional %}{{ fiscal.titulo_profissional }} - {% endif %}CREA nº {{ fiscal.crea }}",
+    ),
+    (re.compile(r"@"), "{{ fiscal.contato }}"),
+    (re.compile(r"Eng\.", re.IGNORECASE), "{{ fiscal.nome }}"),
+)
 
 #: Campos da ficha de ocorrência do relatório fotográfico, na ordem em que
 #: aparecem no original. Servem de âncora para reconhecer a ficha e de rótulo
@@ -175,10 +184,10 @@ def _extrair_margens(paginas: list[Any], largura_pt: float, altura_pt: float, ro
 
 
 def _extrair_rodape(paginas: list[Any], altura_pt: float) -> dict[str, Any]:
-    """Linhas fixas do rodapé (marca do responsável técnico) e numeração de página.
+    """Modelos das linhas do rodapé (responsável técnico) e numeração de página.
 
-    Só sobrevive o que casa `RE_RODAPE_EMITENTE` — o resto do rodapé de um
-    exemplar específico não vai para o artefato versionado (A02).
+    Só sobrevive o que casa `MODELOS_RODAPE`, e como modelo Jinja2: nenhum texto
+    do rodapé do exemplar vai para o artefato versionado (A02).
     """
     limite = altura_pt * 0.9
     linhas: dict[float, str] = {}
@@ -195,11 +204,13 @@ def _extrair_rodape(paginas: list[Any], altura_pt: float) -> dict[str, Any]:
             if texto.strip().isdigit():
                 numeracao = True
                 continue
-            if RE_RODAPE_EMITENTE.search(texto):
-                linhas.setdefault(float(topo), texto)
+            modelo = next((modelo for padrao, modelo in MODELOS_RODAPE if padrao.search(texto)), None)
+            if modelo is not None:
+                linhas.setdefault(float(topo), modelo)
                 topo_minimo = min(topo_minimo, float(topo))
     return {
-        "linhas": [linhas[topo] for topo in sorted(linhas)],
+        # `dict.fromkeys`: a mesma linha medida com alturas diferentes vira um modelo só.
+        "linhas": list(dict.fromkeys(linhas[topo] for topo in sorted(linhas))),
         "numeracao_pagina": numeracao,
         "topo_pt": round(topo_minimo, 1) if linhas else round(altura_pt, 1),
     }

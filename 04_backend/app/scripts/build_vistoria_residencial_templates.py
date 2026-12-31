@@ -20,7 +20,7 @@ assets de marca (`templates/assets/`): a mesma entrada gera a mesma saída.
 Contexto esperado pelos dois templates (montado pelo pipeline de renderização,
 tarefa à parte — ver `rfo_pipeline.py`):
 
-- `fiscal`: `nome`, `crea`, `email`, `telefone`, `qualificacoes` (lista de linhas);
+- `fiscal`: `nome`, `titulo_profissional` (opcional), `crea`, `email`, `telefone`, `qualificacoes` (lista de linhas);
 - `imovel.unidade` e `edificacao`: `nome`, `endereco`;
 - `data_emissao`, `local_emissao`;
 - `textos`: dicionário `{"s1_1": [parágrafos], ...}` — chave de cada seção fixa
@@ -45,6 +45,7 @@ from pathlib import Path
 from typing import Any
 
 from app.scripts.vistoria_residencial_layout_extractor import (
+    PLACEHOLDER_RODAPE,
     LayoutExtractionError,
     extrair_layout,
 )
@@ -73,6 +74,7 @@ CABECALHO_GERADO = (
 PLACEHOLDERS = (
     "fiscal.nome",
     "fiscal.crea",
+    "fiscal.titulo_profissional",
     "fiscal.email",
     "fiscal.telefone",
     "fiscal.qualificacoes",
@@ -84,6 +86,12 @@ PLACEHOLDERS = (
     "fotos",
     "sistemas",
 )
+
+#: Título do cadastro na capa (antes do nome) e na assinatura (antes do CREA); some se ausente.
+RESPONSAVEL_CAPA = (
+    "{% if fiscal.titulo_profissional %}{{ fiscal.titulo_profissional|upper }} {% endif %}{{ fiscal.nome|upper }}"
+)
+REGISTRO_ASSINATURA = PLACEHOLDER_RODAPE["registro"]
 
 
 def chave_secao(numero: str) -> str:
@@ -177,7 +185,7 @@ def _html_assinatura() -> str:
         "      {% if assinatura_data_uri %}<img class=\"rubrica\" src=\"{{ assinatura_data_uri }}\" alt=\"Assinatura\">{% endif %}\n"
         "      <div class=\"linha-assinatura\"></div>\n"
         "      <div class=\"nome\">{{ fiscal.nome }}</div>\n"
-        "      <div>Eng. Civil - CREA nº {{ fiscal.crea }}</div>\n"
+        f"      <div>{REGISTRO_ASSINATURA}</div>\n"
         "      {% for qualificacao in fiscal.qualificacoes %}<div>{{ qualificacao }}</div>{% endfor %}\n"
         "      <div class=\"local-data\">{{ local_emissao }}, {{ data_emissao }}.</div>\n"
         "    </div>"
@@ -388,7 +396,7 @@ def gerar_html(layout: dict[str, Any]) -> str:
     <div class="identificacao">{{{{ imovel.unidade }}}}<br>{{{{ edificacao.nome }}}}</div>
     <div class="responsavel">
       {rotulo_responsavel}<br>
-      ENG. CIVIL {{{{ fiscal.nome|upper }}}}<br>
+      {RESPONSAVEL_CAPA}<br>
       {{{{ data_emissao|upper }}}} &nbsp; CREA: {{{{ fiscal.crea }}}}
     </div>
   </section>
@@ -520,7 +528,7 @@ def gerar_docx(layout: dict[str, Any], destino: Path) -> None:
     paragrafo_formatado("{{ imovel.unidade }}", secundarios[0], negrito=True, centro=True)
     paragrafo_formatado("{{ edificacao.nome }}", secundarios[0], negrito=True, centro=True)
     paragrafo_formatado(capa.get("rotulo_responsavel") or "RESP. TÉCNICO:", secundarios[-1], negrito=True)
-    paragrafo_formatado("ENG. CIVIL {{ fiscal.nome|upper }}", secundarios[-1], negrito=True)
+    paragrafo_formatado(RESPONSAVEL_CAPA, secundarios[-1], negrito=True)
     paragrafo_formatado("{{ data_emissao|upper }}  CREA: {{ fiscal.crea }}", secundarios[-1], negrito=True)
     documento.add_page_break()
 
@@ -574,7 +582,7 @@ def gerar_docx(layout: dict[str, Any], destino: Path) -> None:
             for texto, negrito in (
                 ("________________________________________", False),
                 ("{{ fiscal.nome }}", bool(assinatura.get("nome_negrito", True))),
-                ("Eng. Civil - CREA nº {{ fiscal.crea }}", False),
+                (REGISTRO_ASSINATURA, False),
             ):
                 paragrafo_formatado(texto, corpo_assinatura, negrito=negrito, familia=assinatura.get("familia")).alignment = alinhamento
             documento.add_paragraph("{%p for qualificacao in fiscal.qualificacoes %}")

@@ -36,6 +36,7 @@ def contexto() -> dict:
         "edificacao": {"nome": "Residencial Sintético"},
         "fiscal": {
             "nome": "Fulano de Tal",
+            "titulo_profissional": "Engenheira Mecânica",
             "crea": "1234567890/D-GO",
             "email": "fulano@example.com",
             "telefone": "(62) 90000-0000",
@@ -103,7 +104,8 @@ def test_contexto_nao_muta_a_entrada(contexto: dict) -> None:
 def test_html_renderiza_capa_textos_fotos_e_sistemas(contexto: dict, fotos_bytes: dict[str, bytes]) -> None:
     html = pipeline.renderizar_html(contexto, fotos_bytes)
     assert "Ap. 101" in html and "Residencial Sintético" in html
-    assert "ENG. CIVIL FULANO DE TAL" in html
+    assert "ENGENHEIRA MECÂNICA FULANO DE TAL" in html
+    assert "Engenheira Mecânica - CREA nº" in html and "Eng. Civil" not in html
     assert "Segundo parágrafo." in html and "Tipologia residencial multifamiliar." in html
     assert html.count("data:image/jpeg;base64,") == 2
     assert "Figura 7 - —. Fonte: Cliente." in html and "Fonte: Autor." in html

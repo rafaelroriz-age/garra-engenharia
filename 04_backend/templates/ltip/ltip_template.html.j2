@@ -15,7 +15,8 @@
     size: A4 portrait;
     margin: 2.79cm 1.99cm 1.91cm 2.01cm;
     @bottom-center {
-      content: "Eng. Civil - CREA-GO nº 1020613386/D-GO\A roniel.engcivil@gmail.com / (62) 9 8250-9779";
+      content: "{% filter css_string %}{% if fiscal.titulo_profissional %}{{ fiscal.titulo_profissional }} - {% endif %}CREA nº {{ fiscal.crea }}
+{{ fiscal.contato }}{% endfilter %}";
       font-family: Times New Roman, serif;
       font-size: 9.0pt;
       white-space: pre-line;
@@ -165,7 +166,7 @@
     {% for paragrafo in conclusao_paragrafos %}<p>{{ paragrafo }}</p>{% endfor %}
     <p>
       {{ fiscal.nome }}<br>
-      Eng. Civil — CREA nº {{ fiscal.crea }}{% if fiscal.rnp and fiscal.rnp != "—" %} — RNP {{ fiscal.rnp }}{% endif %}<br>
+      {% if fiscal.titulo_profissional %}{{ fiscal.titulo_profissional }} — {% endif %}CREA nº {{ fiscal.crea }}{% if fiscal.rnp and fiscal.rnp != "—" %} — RNP {{ fiscal.rnp }}{% endif %}<br>
       ART nº {{ contrato.art_fiscalizacao }}
     </p>
   </section>

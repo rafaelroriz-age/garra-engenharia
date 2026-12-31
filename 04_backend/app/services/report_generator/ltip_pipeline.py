@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+from markupsafe import Markup
 from PIL import Image, ImageOps
 
 from app.services.gut import calcular_pontuacao_gut
@@ -105,6 +106,32 @@ def _logo_data_uri() -> str | None:
     if not LOGO_SVG_PATH.is_file():
         return None
     return "data:image/svg+xml;base64," + base64.b64encode(LOGO_SVG_PATH.read_bytes()).decode("ascii")
+
+
+def css_string(texto: str) -> Markup:
+    """Conteúdo seguro para uma string CSS entre aspas (`content` do rodapé da página).
+
+    Uma linha do texto por linha impressa; as vazias somem. O autoescape de HTML não vale
+    dentro de `<style>` (`&amp;` sairia impresso), então os caracteres que fechariam a
+    string ou a tag viram escape hexadecimal do CSS.
+    """
+    bruto = texto.unescape() if isinstance(texto, Markup) else str(texto)
+    linhas = [linha.strip() for linha in bruto.splitlines() if linha.strip()]
+    return Markup("\\A ").join(
+        Markup(re.sub(r"[\x00-\x1f\"'\\<>&]", lambda c: f"\\{ord(c[0]):x} ", linha)) for linha in linhas
+    )
+
+
+def _normalizar_fiscal(fiscal: dict[str, Any]) -> None:
+    """Campos opcionais ausentes ('—' no contexto, DEC-33) viram '' para o template omiti-los.
+
+    `nome` e `crea` ficam como vieram: são obrigatórios e a emissão já os valida
+    (`ltip_contexto.CAMPOS_OBRIGATORIOS_LTIP`). `contato` é a segunda linha do rodapé.
+    """
+    for chave in ("titulo_profissional", "rnp", "email", "telefone"):
+        valor = str(fiscal.get(chave) or "").strip()
+        fiscal[chave] = "" if valor == VAZIO else valor
+    fiscal["contato"] = " / ".join(valor for valor in (fiscal["email"], fiscal["telefone"]) if valor)
 
 
 def _formatar_data(valor: Any) -> str:
@@ -206,7 +233,7 @@ def normalizar_contexto(contexto: dict[str, Any]) -> dict[str, Any]:
     """
     normalizado = copy.deepcopy(contexto)
     normalizado.setdefault("edificacao", {})
-    normalizado.setdefault("fiscal", {})
+    _normalizar_fiscal(normalizado.setdefault("fiscal", {}))
     normalizado.setdefault("contrato", {})
     normalizado.setdefault("caracterizacao_imovel", [])
     normalizado.setdefault("logo_data_uri", _logo_data_uri())
@@ -243,6 +270,7 @@ def _renderizar(contexto: dict[str, Any], fotos_bytes: dict[str, bytes], fotos_e
         loader=FileSystemLoader(str(TEMPLATES_DIR)),
         autoescape=select_autoescape(["html", "j2"]),
     )
+    env.filters["css_string"] = css_string
     template = env.get_template(HTML_TEMPLATE_NAME)
     contexto_html = normalizar_contexto(contexto)
     for sistema in contexto_html["sistemas"]:
