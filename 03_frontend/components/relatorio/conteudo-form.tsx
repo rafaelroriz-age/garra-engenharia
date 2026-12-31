@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { CheckCircle2, ChevronDown, Loader2, Plus, Save, Trash2 } from "lucide-react";
 
 import { ApiErrorAlert } from "@/components/api-error-alert";
@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ApiError, conteudo as conteudoApi } from "@/lib/api-client";
 import type { ConteudoDados, RelatorioConteudo } from "@/lib/types";
 import { useModoLeitura } from "@/lib/modo-leitura";
+import { useAlteracoesNaoSalvas } from "@/lib/use-alteracoes-nao-salvas";
 import { agruparTextos } from "./rotulos";
 
 /** Parágrafos (API) ↔ texto do textarea: um parágrafo por bloco, separados por linha em branco. */
@@ -68,6 +69,9 @@ export function ConteudoForm({ inspecaoId, tipo, inicial, podeEditar, onDirtyCha
   );
   const [campos, setCampos] = useState<CamposSimples>(() => camposIniciais(inicial.dados));
   const [dirty, setDirtyState] = useState(false);
+  /** Conta as edições: o que for digitado durante o salvamento continua marcado como não salvo. */
+  const edicoes = useRef(0);
+  useAlteracoesNaoSalvas(dirty);
   const [salvando, setSalvando] = useState(false);
   const { bloquearEscrita } = useModoLeitura();
   const [erro, setErro] = useState<ApiError | Error | null>(null);
@@ -82,6 +86,7 @@ export function ConteudoForm({ inspecaoId, tipo, inicial, podeEditar, onDirtyCha
   const temResumo = tipo === "RFIP";
 
   function marcarAlterado() {
+    edicoes.current += 1;
     setSalvoEm(null);
     if (!dirty) {
       setDirtyState(true);
@@ -98,6 +103,7 @@ export function ConteudoForm({ inspecaoId, tipo, inicial, podeEditar, onDirtyCha
     event.preventDefault();
     setSalvando(true);
     setErro(null);
+    const edicoesEnviadas = edicoes.current;
     try {
       const dados: ConteudoDados = {
         ...base.dados,
@@ -112,6 +118,7 @@ export function ConteudoForm({ inspecaoId, tipo, inicial, podeEditar, onDirtyCha
 
       const resposta = await conteudoApi.salvar(inspecaoId, tipo, dados);
       setBase(resposta);
+      if (edicoes.current !== edicoesEnviadas) return;
       setDirtyState(false);
       onDirtyChange?.(false);
       setSalvoEm(

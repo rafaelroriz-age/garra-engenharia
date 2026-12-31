@@ -25,6 +25,7 @@ import {
 } from "@/lib/api-client";
 import { useUsuarioAtual } from "@/lib/use-usuario-atual";
 import { useModoLeitura } from "@/lib/modo-leitura";
+import { confirmarSaidaDaPagina } from "@/lib/use-alteracoes-nao-salvas";
 
 /** Rotas públicas que não usam o shell autenticado (sidebar/topbar). */
 const PUBLIC_ROUTES = ["/", "/login", "/esqueci-senha", "/redefinir-senha"];
@@ -194,6 +195,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   function handleLogout() {
+    if (!confirmarSaidaDaPagina()) return;
     clearAuthToken();
     router.push("/login");
   }

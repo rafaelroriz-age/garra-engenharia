@@ -4,9 +4,27 @@ import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
 
+import { EscopoDescarteContext, useEscopoDescarte } from "@/lib/use-alteracoes-nao-salvas"
 import { cn } from "@/lib/utils"
 
-const Dialog = DialogPrimitive.Root
+/**
+ * Raiz do diálogo. Esc, clique fora e o "X" passam por `onOpenChange(false)`: se um formulário
+ * interno usa `useAlteracoesNaoSalvas` e tem alteração, o fechamento pede confirmação antes.
+ * Só vale no modo controlado (`open` + `onOpenChange`), o único usado no projeto.
+ */
+function Dialog({ onOpenChange, ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
+  const escopo = useEscopoDescarte()
+  return (
+    <EscopoDescarteContext.Provider value={escopo}>
+      <DialogPrimitive.Root
+        onOpenChange={(aberto) => {
+          if (aberto || escopo.confirmar()) onOpenChange?.(aberto)
+        }}
+        {...props}
+      />
+    </EscopoDescarteContext.Provider>
+  )
+}
 
 const DialogTrigger = DialogPrimitive.Trigger
 

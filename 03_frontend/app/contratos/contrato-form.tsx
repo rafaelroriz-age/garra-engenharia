@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { ExternalLink, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertCircle, ExternalLink, Plus, RefreshCw, Trash2 } from "lucide-react";
 
 import type {
   ContratoDetail,
@@ -14,8 +14,10 @@ import type {
 import { api, ApiError } from "@/lib/api-client";
 import { listarTodasEdificacoes } from "@/lib/edificacoes";
 import { gruposOpcoesResponsavel, listarResponsaveis } from "@/lib/responsaveis";
+import { useAlteracoesNaoSalvas } from "@/lib/use-alteracoes-nao-salvas";
 import { withBasePath } from "@/lib/utils";
 import { NIVEIS_INSPECAO } from "@/lib/opcoes-cadastro";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -86,6 +88,25 @@ interface ContratoFormProps {
   onCancel?: () => void;
 }
 
+const LISTA_NAO_CARREGADA = "Lista não carregada";
+
+/** Id do elemento com a mensagem de erro de um campo (chave igual à da API, ex.: `executores.0.cnpj`). */
+const idErro = (campo: string) => `erro-${campo.replace(/\./g, "-")}`;
+
+interface AriaErro {
+  "aria-invalid": boolean;
+  "aria-describedby"?: string;
+}
+
+function ErroCampo({ id, mensagem }: { id: string; mensagem?: string }) {
+  if (!mensagem) return null;
+  return (
+    <p id={id} className="text-xs text-destructive">
+      {mensagem}
+    </p>
+  );
+}
+
 interface SeletorResponsavelProps {
   id: string;
   value: string;
@@ -94,8 +115,9 @@ interface SeletorResponsavelProps {
   tiposPreferidos: readonly string[];
   rotuloPreferidos: string;
   vazio: string;
-  invalido?: boolean;
+  aria?: AriaErro;
   carregando: boolean;
+  falhou: boolean;
 }
 
 /** Select de Responsável com os tipos preferidos primeiro (DEC-23, `GET /responsaveis`). */
@@ -107,13 +129,14 @@ function SeletorResponsavel({
   tiposPreferidos,
   rotuloPreferidos,
   vazio,
-  invalido,
+  aria,
   carregando,
+  falhou,
 }: SeletorResponsavelProps) {
   const grupos = gruposOpcoesResponsavel(responsaveis, tiposPreferidos, rotuloPreferidos, value);
   return (
-    <Select id={id} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={invalido}>
-      <option value="">{carregando ? "Carregando responsáveis..." : vazio}</option>
+    <Select id={id} value={value} onChange={(event) => onChange(event.target.value)} {...aria}>
+      <option value="">{carregando ? "Carregando responsáveis..." : falhou ? LISTA_NAO_CARREGADA : vazio}</option>
       {grupos.map((grupo) => (
         <optgroup key={grupo.rotulo} label={grupo.rotulo}>
           {grupo.opcoes.map((opcao) => (
@@ -137,6 +160,7 @@ function SeletorResponsavel({
  */
 export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: ContratoFormProps) {
   const [edificacoes, setEdificacoes] = useState<Edificacao[]>([]);
+  const [erroEdificacoes, setErroEdificacoes] = useState(false);
   const [responsaveis, setResponsaveis] = useState<Responsavel[]>([]);
   const [carregandoResponsaveis, setCarregandoResponsaveis] = useState(true);
   const [erroResponsaveis, setErroResponsaveis] = useState(false);
@@ -163,10 +187,45 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
   const [error, setError] = useState<ApiError | Error | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
+  const formRef = useRef<HTMLFormElement>(null);
+
+  const estadoAtual = JSON.stringify([
+    edificacaoId,
+    fiscalId,
+    contratanteId,
+    numero,
+    tipoServico,
+    objeto,
+    dataAssinatura,
+    valorContrato,
+    nivelInspecao,
+    dataInicio,
+    prazoDias,
+    artFiscalizacao,
+    observacoes,
+    status,
+    executores,
+    nbrs,
+  ]);
+  const [estadoInicial] = useState(estadoAtual);
+  const confirmarDescarte = useAlteracoesNaoSalvas(estadoAtual !== estadoInicial);
+
+  // Validação local ou da API: leva o foco ao primeiro campo com erro, na ordem da tela.
+  useEffect(() => {
+    if (Object.keys(fieldErrors).length === 0) return;
+    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [fieldErrors]);
+
+  function ariaErro(campo: string): AriaErro {
+    const temErro = Boolean(fieldErrors[campo]);
+    return { "aria-invalid": temErro, "aria-describedby": temErro ? idErro(campo) : undefined };
+  }
+
   const carregarEdificacoes = useCallback(() => {
+    setErroEdificacoes(false);
     listarTodasEdificacoes(api.get)
       .then(setEdificacoes)
-      .catch(() => setEdificacoes([]));
+      .catch(() => setErroEdificacoes(true));
   }, []);
 
   const carregarResponsaveis = useCallback(() => {
@@ -182,6 +241,13 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
     carregarEdificacoes();
     carregarResponsaveis();
   }, [carregarEdificacoes, carregarResponsaveis]);
+
+  function recarregarListas() {
+    carregarEdificacoes();
+    carregarResponsaveis();
+  }
+
+  const listasComFalha = [erroEdificacoes && "edificações", erroResponsaveis && "responsáveis"].filter(Boolean);
 
   const edificacaoSelecionada = edificacoes.find((edificacao) => edificacao.id === edificacaoId);
   const contratanteSelecionado = responsaveis.find((responsavel) => responsavel.id === contratanteId);
@@ -210,12 +276,12 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
       errors.valor_contrato = "Informe um valor numérico, ex.: 1.234,56.";
 
     executores.forEach((executor, index) => {
-      if (!executor.razao_social.trim()) errors[`executor.${index}.razao_social`] = "Informe a razão social.";
-      if (onlyDigits(executor.cnpj).length !== 14) errors[`executor.${index}.cnpj`] = "CNPJ deve ter 14 dígitos.";
+      if (!executor.razao_social.trim()) errors[`executores.${index}.razao_social`] = "Informe a razão social.";
+      if (onlyDigits(executor.cnpj).length !== 14) errors[`executores.${index}.cnpj`] = "CNPJ deve ter 14 dígitos.";
       if (!executor.responsavel_legal_id.trim())
-        errors[`executor.${index}.responsavel_legal_id`] = "Selecione o responsável legal.";
+        errors[`executores.${index}.responsavel_legal_id`] = "Selecione o responsável legal.";
       if (!executor.art_execucao.trim())
-        errors[`executor.${index}.art_execucao`] = "ART de Execução é obrigatória para cada executora.";
+        errors[`executores.${index}.art_execucao`] = "ART de Execução é obrigatória para cada executora.";
     });
 
     setFieldErrors(errors);
@@ -274,15 +340,24 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+    <form ref={formRef} onSubmit={handleSubmit} className="space-y-6" noValidate>
       <ApiErrorAlert error={error} />
 
+      {listasComFalha.length > 0 ? (
+        <Alert variant="destructive" role="alert">
+          <AlertCircle aria-hidden="true" />
+          <AlertTitle>Não foi possível carregar a lista de {listasComFalha.join(" e de ")}</AlertTitle>
+          <AlertDescription>
+            <p>Verifique a conexão e tente de novo. O que já foi preenchido continua no formulário.</p>
+            <Button type="button" variant="outline" size="sm" className="mt-2" onClick={recarregarListas}>
+              Tentar novamente
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        <span>
-          {erroResponsaveis
-            ? "Não foi possível carregar a lista de responsáveis."
-            : "Fiscal, contratante e responsáveis das executoras vêm do cadastro de Responsáveis."}
-        </span>
+        <span>Fiscal, contratante e responsáveis das executoras vêm do cadastro de Responsáveis.</span>
         <a
           href={withBasePath("/responsaveis")}
           target="_blank"
@@ -298,10 +373,7 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
           variant="ghost"
           size="sm"
           className="gap-1.5"
-          onClick={() => {
-            carregarEdificacoes();
-            carregarResponsaveis();
-          }}
+          onClick={recarregarListas}
           disabled={carregandoResponsaveis}
         >
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -320,17 +392,20 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
               id="edificacao_id"
               value={edificacaoId}
               onChange={(event) => setEdificacaoId(event.target.value)}
-              aria-invalid={Boolean(fieldErrors.edificacao_id)}
+              {...ariaErro("edificacao_id")}
               required
             >
-              <option value="">Selecione...</option>
+              <option value="">{erroEdificacoes ? LISTA_NAO_CARREGADA : "Selecione..."}</option>
+              {edificacaoId && !edificacaoSelecionada ? (
+                <option value={edificacaoId}>Edificação atual do contrato</option>
+              ) : null}
               {edificacoes.map((edificacao) => (
                 <option key={edificacao.id} value={edificacao.id}>
                   {edificacao.nome}
                 </option>
               ))}
             </Select>
-            {fieldErrors.edificacao_id ? <p className="text-xs text-destructive">{fieldErrors.edificacao_id}</p> : null}
+            <ErroCampo id={idErro("edificacao_id")} mensagem={fieldErrors.edificacao_id} />
           </div>
 
           <div className="space-y-1.5">
@@ -342,10 +417,10 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
               value={numero}
               onChange={(event) => setNumero(event.target.value)}
               placeholder="NNN/AAAA"
-              aria-invalid={Boolean(fieldErrors.numero)}
+              {...ariaErro("numero")}
               required
             />
-            {fieldErrors.numero ? <p className="text-xs text-destructive">{fieldErrors.numero}</p> : null}
+            <ErroCampo id={idErro("numero")} mensagem={fieldErrors.numero} />
           </div>
 
           <div className="space-y-1.5">
@@ -379,11 +454,9 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
               type="date"
               value={dataAssinatura ?? ""}
               onChange={(event) => setDataAssinatura(event.target.value)}
-              aria-invalid={Boolean(fieldErrors.data_assinatura)}
+              {...ariaErro("data_assinatura")}
             />
-            {fieldErrors.data_assinatura ? (
-              <p className="text-xs text-destructive">{fieldErrors.data_assinatura}</p>
-            ) : null}
+            <ErroCampo id={idErro("data_assinatura")} mensagem={fieldErrors.data_assinatura} />
           </div>
 
           <div className="space-y-1.5">
@@ -394,11 +467,9 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
               value={valorContrato}
               onChange={(event) => setValorContrato(event.target.value)}
               placeholder="0,00"
-              aria-invalid={Boolean(fieldErrors.valor_contrato)}
+              {...ariaErro("valor_contrato")}
             />
-            {fieldErrors.valor_contrato ? (
-              <p className="text-xs text-destructive">{fieldErrors.valor_contrato}</p>
-            ) : null}
+            <ErroCampo id={idErro("valor_contrato")} mensagem={fieldErrors.valor_contrato} />
           </div>
 
           <div className="space-y-1.5">
@@ -484,12 +555,11 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
               tiposPreferidos={["contratante", "sindico"]}
               rotuloPreferidos="Contratantes e síndicos"
               vazio="Sem contratante"
-              invalido={Boolean(fieldErrors.contratante_id)}
+              aria={ariaErro("contratante_id")}
               carregando={carregandoResponsaveis}
+              falhou={erroResponsaveis}
             />
-            {fieldErrors.contratante_id ? (
-              <p className="text-xs text-destructive">{fieldErrors.contratante_id}</p>
-            ) : null}
+            <ErroCampo id={idErro("contratante_id")} mensagem={fieldErrors.contratante_id} />
           </div>
         </div>
         {contratanteSelecionado ? (
@@ -517,10 +587,11 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
               tiposPreferidos={["fiscal"]}
               rotuloPreferidos="Fiscais / responsáveis técnicos"
               vazio="Selecione..."
-              invalido={Boolean(fieldErrors.fiscal_id)}
+              aria={ariaErro("fiscal_id")}
               carregando={carregandoResponsaveis}
+              falhou={erroResponsaveis}
             />
-            {fieldErrors.fiscal_id ? <p className="text-xs text-destructive">{fieldErrors.fiscal_id}</p> : null}
+            <ErroCampo id={idErro("fiscal_id")} mensagem={fieldErrors.fiscal_id} />
           </div>
 
           <div className="space-y-1.5">
@@ -531,12 +602,10 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
               id="art_fiscalizacao"
               value={artFiscalizacao}
               onChange={(event) => setArtFiscalizacao(event.target.value)}
-              aria-invalid={Boolean(fieldErrors.art_fiscalizacao)}
+              {...ariaErro("art_fiscalizacao")}
               required
             />
-            {fieldErrors.art_fiscalizacao ? (
-              <p className="text-xs text-destructive">{fieldErrors.art_fiscalizacao}</p>
-            ) : null}
+            <ErroCampo id={idErro("art_fiscalizacao")} mensagem={fieldErrors.art_fiscalizacao} />
           </div>
           <div className="sm:col-span-2">
             <LerArt onLida={aplicarArt} />
@@ -561,11 +630,9 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
                   id={`executor-razao-${index}`}
                   value={executor.razao_social}
                   onChange={(event) => updateExecutor(index, { razao_social: event.target.value })}
-                  aria-invalid={Boolean(fieldErrors[`executor.${index}.razao_social`])}
+                  {...ariaErro(`executores.${index}.razao_social`)}
                 />
-                {fieldErrors[`executor.${index}.razao_social`] ? (
-                  <p className="text-xs text-destructive">{fieldErrors[`executor.${index}.razao_social`]}</p>
-                ) : null}
+                <ErroCampo id={idErro(`executores.${index}.razao_social`)} mensagem={fieldErrors[`executores.${index}.razao_social`]} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor={`executor-cnpj-${index}`} required>
@@ -576,11 +643,9 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
                   value={executor.cnpj}
                   onChange={(event) => updateExecutor(index, { cnpj: event.target.value })}
                   placeholder="00.000.000/0000-00"
-                  aria-invalid={Boolean(fieldErrors[`executor.${index}.cnpj`])}
+                  {...ariaErro(`executores.${index}.cnpj`)}
                 />
-                {fieldErrors[`executor.${index}.cnpj`] ? (
-                  <p className="text-xs text-destructive">{fieldErrors[`executor.${index}.cnpj`]}</p>
-                ) : null}
+                <ErroCampo id={idErro(`executores.${index}.cnpj`)} mensagem={fieldErrors[`executores.${index}.cnpj`]} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor={`executor-legal-${index}`} required>
@@ -594,14 +659,11 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
                   tiposPreferidos={["responsavel_legal"]}
                   rotuloPreferidos="Responsáveis legais"
                   vazio="Selecione..."
-                  invalido={Boolean(fieldErrors[`executor.${index}.responsavel_legal_id`])}
+                  aria={ariaErro(`executores.${index}.responsavel_legal_id`)}
                   carregando={carregandoResponsaveis}
+                  falhou={erroResponsaveis}
                 />
-                {fieldErrors[`executor.${index}.responsavel_legal_id`] ? (
-                  <p className="text-xs text-destructive">
-                    {fieldErrors[`executor.${index}.responsavel_legal_id`]}
-                  </p>
-                ) : null}
+                <ErroCampo id={idErro(`executores.${index}.responsavel_legal_id`)} mensagem={fieldErrors[`executores.${index}.responsavel_legal_id`]} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor={`executor-rte-${index}`}>RTE</Label>
@@ -614,6 +676,7 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
                   rotuloPreferidos="RTEs"
                   vazio="Sem RTE (opcional)"
                   carregando={carregandoResponsaveis}
+                  falhou={erroResponsaveis}
                 />
               </div>
               <div className="space-y-1.5">
@@ -624,11 +687,9 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
                   id={`executor-art-${index}`}
                   value={executor.art_execucao ?? ""}
                   onChange={(event) => updateExecutor(index, { art_execucao: event.target.value })}
-                  aria-invalid={Boolean(fieldErrors[`executor.${index}.art_execucao`])}
+                  {...ariaErro(`executores.${index}.art_execucao`)}
                 />
-                {fieldErrors[`executor.${index}.art_execucao`] ? (
-                  <p className="text-xs text-destructive">{fieldErrors[`executor.${index}.art_execucao`]}</p>
-                ) : null}
+                <ErroCampo id={idErro(`executores.${index}.art_execucao`)} mensagem={fieldErrors[`executores.${index}.art_execucao`]} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor={`executor-endereco-${index}`}>Endereço</Label>
@@ -719,7 +780,7 @@ export function ContratoForm({ initialValue, submitLabel, onSubmit, onCancel }: 
 
       <div className="flex justify-end gap-2 pt-2">
         {onCancel ? (
-          <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
+          <Button type="button" variant="outline" onClick={() => confirmarDescarte() && onCancel()} disabled={isSubmitting}>
             Cancelar
           </Button>
         ) : null}
