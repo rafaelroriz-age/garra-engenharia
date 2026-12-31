@@ -8,19 +8,28 @@
 Dados de campo: liberados à equipe (`auditor`/`auxiliar`) — RN-18, DEC-27, BL-42.
 """
 import uuid
+from collections.abc import Callable
 
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import require_equipe
+from app.api.deps import get_storage_factory, require_equipe
 from app.core.database import get_db
 from app.models import Usuario, Visita, VisitaMaoObra, VisitaMedicao
 from app.schemas.visita import VisitaComDetalhes, VisitaUpdatePayload
 from app.schemas.visita_mao_obra import VisitaMaoObraCreatePayload, VisitaMaoObraRead
 from app.schemas.visita_medicao import VisitaMedicaoCreatePayload, VisitaMedicaoRead
-from app.services import visita_service
+from app.services import foto_service, visita_service
+from app.services.storage.base import StorageClient
 
 router = APIRouter(prefix="/api/v1/visitas", tags=["visitas"])
+
+
+async def _para_leitura(visita: Visita, abrir_storage: Callable[[], StorageClient]) -> VisitaComDetalhes:
+    """Schema de leitura com as URLs das fotos assinadas; o objeto ORM não é alterado (T195)."""
+    leitura = VisitaComDetalhes.model_validate(visita)
+    await foto_service.assinar_urls(leitura.fotos, abrir_storage)
+    return leitura
 
 
 @router.get("/{visita_id}", response_model=VisitaComDetalhes)
@@ -28,9 +37,10 @@ async def obter_visita(
     visita_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
     _usuario: Usuario = Depends(require_equipe),
-) -> Visita:
+    abrir_storage: Callable[[], StorageClient] = Depends(get_storage_factory),
+) -> VisitaComDetalhes:
     """Detalhe da visita com equipe, medições e fotos vinculadas."""
-    return await visita_service.obter_por_id(db, visita_id)
+    return await _para_leitura(await visita_service.obter_por_id(db, visita_id), abrir_storage)
 
 
 @router.put("/{visita_id}", response_model=VisitaComDetalhes)
@@ -39,9 +49,11 @@ async def atualizar_visita(
     dados: VisitaUpdatePayload,
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(require_equipe),
-) -> Visita:
+    abrir_storage: Callable[[], StorageClient] = Depends(get_storage_factory),
+) -> VisitaComDetalhes:
     """Atualiza data, serviços executados e/ou observações; campo omitido é preservado."""
-    return await visita_service.atualizar_visita(db, visita_id, dados, usuario_id=usuario.id)
+    visita = await visita_service.atualizar_visita(db, visita_id, dados, usuario_id=usuario.id)
+    return await _para_leitura(visita, abrir_storage)
 
 
 # ---------------------------------------------------------------- Mão de obra

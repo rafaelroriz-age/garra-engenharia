@@ -4,13 +4,16 @@ Todo upload (arquivo ou clipboard base64) passa por `app.services.image_processi
 antes de chegar ao `StorageClient` — nunca persiste o arquivo original sem
 reprocessamento. Uploads nunca aceitam URL fornecida pelo cliente (A10).
 """
+import asyncio
 import base64
 import binascii
 import logging
 import re
 import time
 import uuid
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
+from threading import Lock
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,6 +22,7 @@ from app.core.config import get_settings
 from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.models import Foto, Ocorrencia, Responsavel, Usuario, Visita
 from app.repositories import foto_repository
+from app.schemas.foto import FotoRead
 from app.services import auditoria_service, image_processing, prompt_ia_service
 from app.services.legenda_ia import LegendaIAClient, montar_contexto, recuperacao, telemetria
 from app.services.storage.base import StorageClient
@@ -27,6 +31,13 @@ from app.services.storage.s3_client import MAX_UPLOAD_SIZE_BYTES, ObjectNotFound
 logger = logging.getLogger(__name__)
 
 _PRESIGNED_URL_EXPIRES_IN_SECONDS = 15 * 60
+# Teto de espera pela assinatura na leitura: abrir o cliente consulta o bucket, e o boto3 insiste por
+# minutos quando o storage não responde. Passado o teto, a leitura segue com `url_publica` nula.
+_ASSINATURA_TIMEOUT_SECONDS = 5.0
+
+# Uma foto decodificada chega a ~150 MB (50 Mpx). Fora do event loop, uploads simultâneos
+# decodificariam em paralelo; a trava mantém o pico de memória de uma foto por vez.
+_TRAVA_PILLOW = Lock()
 
 # Nome do prompt-sistema de legenda em `prompts_ia` (BL-34); a versão ativa é a usada (DP-2).
 PROMPT_LEGENDA_IA_NOME = "legenda_foto"
@@ -48,6 +59,36 @@ def _validar_storage_key(storage_key: str) -> None:
             type_suffix="storage-key-invalida",
             title="Foto inválida",
         )
+
+
+async def assinar_urls(fotos: Sequence[FotoRead], abrir_storage: Callable[[], StorageClient]) -> None:
+    """Preenche `url_publica` com a URL assinada (15 min) nos schemas de leitura, fora do event loop.
+
+    Recebe `FotoRead`, nunca o objeto ORM: a URL não pode ser gravada em `fotos`. Falha ao abrir o
+    storage ou ao assinar vira `None` e log, sem derrubar a leitura. Sem fotos, não abre o storage.
+    """
+    if not fotos:
+        return
+    chaves = [(foto.id, foto.storage_key) for foto in fotos]
+
+    def assinar() -> list[str | None]:
+        storage = abrir_storage()
+        urls: list[str | None] = []
+        for foto_id, chave in chaves:
+            try:
+                urls.append(storage.generate_presigned_url(chave, expires_in=_PRESIGNED_URL_EXPIRES_IN_SECONDS))
+            except Exception as exc:
+                logger.warning("Falha ao assinar a URL da foto: foto_id=%s erro=%s", foto_id, type(exc).__name__)
+                urls.append(None)
+        return urls
+
+    try:
+        urls = await asyncio.wait_for(asyncio.to_thread(assinar), _ASSINATURA_TIMEOUT_SECONDS)
+    except Exception as exc:
+        logger.warning("Storage indisponível para assinar %d foto(s): erro=%s", len(chaves), type(exc).__name__)
+        urls = [None] * len(chaves)
+    for foto, url in zip(fotos, urls, strict=True):
+        foto.url_publica = url
 
 
 def validar_assinatura_storage_key(storage_key: str, storage: StorageClient) -> None:
@@ -78,7 +119,7 @@ async def _recusar_chave_de_assinatura(db: AsyncSession, storage_key: str) -> No
 async def _validar_chave_para_vinculo(db: AsyncSession, storage_key: str, storage: StorageClient) -> None:
     """Chave no padrão do servidor, existente no bucket e ainda não vinculada (DEC-39 A)."""
     _validar_storage_key(storage_key)
-    if not storage.exists(storage_key):
+    if not await asyncio.to_thread(storage.exists, storage_key):
         raise DomainError(
             "O arquivo informado não existe no storage; envie-o antes de vincular.",
             type_suffix="storage-key-inexistente",
@@ -104,14 +145,21 @@ def _validar_tamanho(conteudo: bytes) -> None:
         )
 
 
+def _reprocessar_uma_por_vez(conteudo: bytes) -> tuple[bytes, str, str]:
+    with _TRAVA_PILLOW:
+        return image_processing.reprocessar_imagem(conteudo)
+
+
 async def _processar_e_enviar(conteudo: bytes, storage: StorageClient) -> tuple[str, str]:
     """Reprocessa (Pillow, A08) e envia ao storage. Retorna `(storage_key, url_presignada)`."""
     _validar_tamanho(conteudo)
-    conteudo_recodificado, extensao, content_type = image_processing.reprocessar_imagem(conteudo)
+    conteudo_recodificado, extensao, content_type = await asyncio.to_thread(_reprocessar_uma_por_vez, conteudo)
 
     storage_key = f"fotos/{uuid.uuid4()}.{extensao}"
-    storage.upload(storage_key, conteudo_recodificado, content_type=content_type)
-    url = storage.generate_presigned_url(storage_key, expires_in=_PRESIGNED_URL_EXPIRES_IN_SECONDS)
+    await asyncio.to_thread(storage.upload, storage_key, conteudo_recodificado, content_type=content_type)
+    url = await asyncio.to_thread(
+        storage.generate_presigned_url, storage_key, expires_in=_PRESIGNED_URL_EXPIRES_IN_SECONDS
+    )
     return storage_key, url
 
 
@@ -317,7 +365,7 @@ async def gerar_legenda_ia(
         imagem: bytes | None = None
         if enviar_imagem:
             try:
-                imagem = storage.download(foto.storage_key)
+                imagem = await asyncio.to_thread(storage.download, foto.storage_key)
             except ObjectNotFoundError as exc:
                 raise DomainError(
                     "O arquivo da foto não existe no storage.", type_suffix="storage-key-inexistente",
@@ -364,6 +412,8 @@ async def remover(db: AsyncSession, foto_id: uuid.UUID, storage: StorageClient, 
     """Remove o registro e o objeto; foto com legenda IA aprovada só sai por `auditor` (SEG-IA-06).
 
     A linha fica travada da leitura até o commit: a checagem não usa um estado vencido (R-30).
+    O objeto só é apagado depois do commit: se o commit falhar, a foto continua íntegra. Se o storage
+    falhar, sobra um objeto órfão (localizável por `listar_orfaos`), nunca um registro sem arquivo.
     """
     foto = await foto_repository.get_by_id_para_atualizacao(db, foto_id)
     if foto is None:
@@ -375,12 +425,17 @@ async def remover(db: AsyncSession, foto_id: uuid.UUID, storage: StorageClient, 
             "Somente o auditor pode remover uma foto com legenda aprovada.",
             type_suffix="acesso-negado", title="Acesso negado", status_code=403,
         )
-    usuario_id = usuario.id  # lido antes do commit, que pode expirar objetos da sessão
+    # Lidos antes do commit, que pode expirar objetos da sessão.
+    usuario_id, storage_key = usuario.id, foto.storage_key
     auditoria_service.registrar(
         db, acao="excluir", objeto=foto, antes=auditoria_service.snapshot(foto), usuario_id=usuario_id
     )
-    storage.delete(foto.storage_key)
     await foto_repository.delete(db, foto)
+    try:
+        await asyncio.to_thread(storage.delete, storage_key)
+    except Exception as exc:
+        # Só o id e o tipo do erro; a chave fica na trilha de auditoria da exclusão.
+        logger.error("Foto removida, mas o objeto ficou no storage: foto_id=%s erro=%s", foto_id, type(exc).__name__)
     if aprovada:
         # Trilha da remoção: só ids, sem legenda, chave de storage ou dado pessoal.
         logger.info("Foto com legenda aprovada removida: foto_id=%s usuario_id=%s", foto_id, usuario_id)
@@ -395,4 +450,4 @@ async def descartar_upload(db: AsyncSession, storage_key: str, storage: StorageC
             type_suffix="storage-key-ja-vinculada",
         )
     await _recusar_chave_de_assinatura(db, storage_key)
-    storage.delete(storage_key)
+    await asyncio.to_thread(storage.delete, storage_key)

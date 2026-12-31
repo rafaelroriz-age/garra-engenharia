@@ -17,11 +17,12 @@ em `Foto.criado_por_id` (RN-18, DEC-27). Mitigações OWASP: A08
 cliente — apenas multipart ou base64 processados localmente).
 """
 import uuid
+from collections.abc import Callable
 
 from fastapi import APIRouter, Depends, File, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import require_equipe
+from app.api.deps import get_storage_factory, require_equipe
 from app.core.database import get_db
 from app.core.errors import DomainError
 from app.models import Foto, Usuario
@@ -41,6 +42,13 @@ from app.services.storage.base import StorageClient
 from app.services.storage.s3_client import MAX_UPLOAD_SIZE_BYTES
 
 router = APIRouter(prefix="/api/v1", tags=["fotos"])
+
+
+async def _para_leitura(foto: Foto, abrir_storage: Callable[[], StorageClient]) -> FotoRead:
+    """Schema de leitura com a URL assinada; o objeto ORM não é alterado (T195)."""
+    leitura = FotoRead.model_validate(foto)
+    await foto_service.assinar_urls([leitura], abrir_storage)
+    return leitura
 
 
 @router.post("/fotos/upload", response_model=FotoUploadResponse, status_code=status.HTTP_201_CREATED)
@@ -78,9 +86,9 @@ async def vincular_foto_a_ocorrencia(
     db: AsyncSession = Depends(get_db),
     storage: StorageClient = Depends(get_storage_client),
     usuario: Usuario = Depends(require_equipe),
-) -> Foto:
+) -> FotoRead:
     """Vincula uma foto (já enviada via `/fotos/upload*`) a uma Ocorrência, com legenda (RN-03, RN-11)."""
-    return await foto_service.vincular_a_ocorrencia(
+    foto = await foto_service.vincular_a_ocorrencia(
         db,
         ocorrencia_id,
         storage,
@@ -90,6 +98,7 @@ async def vincular_foto_a_ocorrencia(
         origem=dados.origem,
         criado_por_id=usuario.id,
     )
+    return await _para_leitura(foto, lambda: storage)
 
 
 @router.post("/visitas/{visita_id}/fotos", response_model=FotoRead, status_code=status.HTTP_201_CREATED)
@@ -99,9 +108,9 @@ async def vincular_foto_a_visita(
     db: AsyncSession = Depends(get_db),
     storage: StorageClient = Depends(get_storage_client),
     usuario: Usuario = Depends(require_equipe),
-) -> Foto:
+) -> FotoRead:
     """Vincula uma foto (já enviada via `/fotos/upload*`) a uma Visita de fiscalização."""
-    return await foto_service.vincular_a_visita(
+    foto = await foto_service.vincular_a_visita(
         db,
         visita_id,
         storage,
@@ -111,6 +120,7 @@ async def vincular_foto_a_visita(
         origem=dados.origem,
         criado_por_id=usuario.id,
     )
+    return await _para_leitura(foto, lambda: storage)
 
 
 @router.get("/fotos/{foto_id}", response_model=FotoRead)
@@ -118,9 +128,10 @@ async def obter_foto(
     foto_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
     _usuario: Usuario = Depends(require_equipe),
-) -> Foto:
+    abrir_storage: Callable[[], StorageClient] = Depends(get_storage_factory),
+) -> FotoRead:
     """Lê uma foto (mesmo acesso do `PUT`); o painel de IA recarrega por aqui após 409 (T144)."""
-    return await foto_service.obter(db, foto_id)
+    return await _para_leitura(await foto_service.obter(db, foto_id), abrir_storage)
 
 
 @router.put("/fotos/{foto_id}", response_model=FotoRead)
@@ -129,7 +140,8 @@ async def atualizar_foto(
     dados: FotoUpdatePayload,
     db: AsyncSession = Depends(get_db),
     usuario: Usuario = Depends(require_equipe),
-) -> Foto:
+    abrir_storage: Callable[[], StorageClient] = Depends(get_storage_factory),
+) -> FotoRead:
     """Atualiza a legenda e/ou a ordem de uma foto; com `aprovar_legenda_ia`, aprova a sugestão de IA."""
     # Só os campos enviados no corpo: `legenda: null` explícito limpa a legenda (DEC-39 C, DEC-37 DP-5).
     # Aprovar legenda de IA é do responsável técnico (RN-16, RN-18, DEC-42 A): o auxiliar recebe 403.
@@ -141,7 +153,8 @@ async def atualizar_foto(
             status_code=status.HTTP_403_FORBIDDEN,
         )
     campos = {nome: getattr(dados, nome) for nome in dados.model_fields_set}
-    return await foto_service.atualizar(db, foto_id, campos, usuario=usuario)
+    foto = await foto_service.atualizar(db, foto_id, campos, usuario=usuario)
+    return await _para_leitura(foto, abrir_storage)
 
 
 @router.post("/fotos/{foto_id}/legenda-ia/gerar", response_model=FotoRead)
@@ -152,13 +165,14 @@ async def gerar_legenda_ia(
     db: AsyncSession = Depends(get_db),
     storage: StorageClient = Depends(get_storage_client),
     cliente: LegendaIAClient = Depends(get_legenda_ia_client),
-) -> Foto:
+) -> FotoRead:
     """Gera a sugestão de legenda por IA em `rascunho`, sem alterar `legenda` (BL-34, DEC-37 DP-4).
 
     `usuario` é declarado antes de `cliente` para que 401/403 venham antes do 503 sem provedor.
     """
     campos = {nome: getattr(dados, nome) for nome in dados.model_fields_set} if dados else {}
-    return await foto_service.gerar_legenda_ia(db, foto_id, storage, cliente, campos, usuario_id=usuario.id)
+    foto = await foto_service.gerar_legenda_ia(db, foto_id, storage, cliente, campos, usuario_id=usuario.id)
+    return await _para_leitura(foto, lambda: storage)
 
 
 @router.delete("/fotos/upload", status_code=status.HTTP_204_NO_CONTENT)
