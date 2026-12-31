@@ -4114,3 +4114,249 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: a DEC-69 (00_docs/projeto/deci
 ```text
 Siga a "Regra de pronto" do BACKLOG.md. Contexto: a DEC-70 (00_docs/projeto/decisoes.md ~linha 926) limitou a 640 px (JPEG q80) as fotos do DOCX do RFIP e das vistorias; as vistorias ficam com ~76–116 dpi, contra ~200 dpi no LTIP. O dono ainda não decidiu aceitar ou usar limite próprio nas vistorias (~1260 px dão 200 dpi em 160 mm). Para não bloquear a decisão, torne o limite configurável SEM mudar o padrão. Tarefa: (1) em 04_backend/app/services/ localize a função/constante que reduz fotos para 640 px (Grep `640` e `reduz` em 04_backend/app; veja 00_docs/backlog-auto/docx-fotos-reduzidas.md); (2) introduza uma variável de ambiente nova, lida via Settings (siga o padrão do projeto), usada só pelos pipelines da Vistoria Cautelar e da Vistoria Residencial, com padrão 640; LTIP e RFIP continuam com o limite atual; (3) acrescente a variável comentada a 04_backend/.env.example (dependência: a tarefa C só lê esse arquivo, não o altera); (4) crie 04_backend/tests/test_docx_fotos_limite_vistorias.py com foto sintética grande (Pillow) provando que o padrão reduz a 640 e que um valor maior é respeitado, sem exigir WeasyPrint (testes de DOCX não precisam dele; se precisarem, ambiente docker); (5) no Doc 00_docs/backlog-auto/docx-fotos-limite-vistorias.md calcule e registre a tabela de dpi para foto paisagem 4:3 e retrato em 160 mm com 640 e 1260 px e o tamanho do DOCX com 40 fotos sintéticas em cada limite. PDF, templates e layout.json não mudam (DEC-25). Não altere o padrão nem decida pelo dono. Requer PostgreSQL de 05_infra (localhost:5433) para os testes que dependem dele; se não estiver no ar, registre. Um pytest por vez, depois `ruff check .` em 04_backend; derrube containers ao terminar, não apague imagens. Commit `feat(backend): limite de foto do DOCX das vistorias configurável (DEC-70)` / `Refs DEC-70`.
 ```
+
+---
+
+## Bloco MVP — Lacunas para o MVP completo (2026-12-31)
+
+Origem: [00_docs/engenharia-mvp.md](00_docs/engenharia-mvp.md), seção 8.
+
+### T195 · Devolver as fotos da ocorrência e a URL assinada na leitura
+- **Status:** todo
+- **Origem:** engenharia-mvp.md
+- **Papel:** Engenheiro Backend
+- **Depende:** —
+- **Ambiente:** docker
+- **Dificuldade:** alta
+- **Toca:** 04_backend/app/services/foto_service.py, 04_backend/app/schemas/foto.py, 04_backend/app/schemas/ocorrencia.py, 04_backend/app/services/ocorrencia_service.py, 04_backend/app/repositories/ocorrencia_repository.py, 04_backend/app/services/visita_service.py, 04_backend/app/api/v1/fotos.py, 04_backend/openapi/, 04_backend/tests/test_fotos_leitura.py, 00_docs/backlog-auto/mvp-t195.md
+- **Doc:** 00_docs/backlog-auto/mvp-t195.md
+- **Pronto:** GET e PUT de ocorrência e a leitura da visita/inspeção devolvem as fotos com URL assinada gerada na leitura e nunca gravada no banco; objeto do storage só é apagado depois do commit; Pillow e boto3 não rodam no event loop; testes novos passam.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. Hoje `OcorrenciaRead` não devolve `fotos` e `url_publica` nunca é preenchida, então as fotos somem ao reabrir a tela. (1) Inclua `fotos` em OcorrenciaRead com carregamento explícito (sem N+1 nem lazy load em async). (2) Preencha `url_publica` das fotos na serialização com a URL assinada do storage (15 min), sem persistir e sem tornar a leitura 500 se a assinatura falhar (nulo e log); vale para ocorrência, visita, inspeção e GET /fotos/{id}. O portal do cliente não pode passar a expor nada novo. (3) Em `remover`, faça o commit antes de apagar do storage; falha no storage vira log. (4) Rode Pillow e chamadas síncronas do storage em `asyncio.to_thread`. (5) Atualize o openapi.json versionado pelo script do projeto. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t195.md e faça commit com `Refs T195`.
+```
+
+### T196 · Fotos na tela: miniatura, edição que não se perde, ordem e remoção segura
+- **Status:** todo
+- **Origem:** engenharia-mvp.md
+- **Papel:** Engenheiro Frontend
+- **Depende:** T195
+- **Ambiente:** offline
+- **Dificuldade:** alta
+- **Toca:** 03_frontend/components/foto-upload.tsx, 03_frontend/components/photo-annotation-editor.tsx, 03_frontend/lib/types.ts, 03_frontend/e2e/fotos-reabrir.spec.ts, 00_docs/backlog-auto/mvp-t196.md
+- **Doc:** 00_docs/backlog-auto/mvp-t196.md
+- **Pronto:** Ao reabrir uma ocorrência as fotos aparecem com imagem carregada e botão de anotar; falha no envio mantém a edição e permite tentar de novo; reordenar funciona após recarregar; remover pede confirmação; E2E novo cobre isso.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. A API agora devolve `fotos` na ocorrência e `url_publica` assinada (T195). Em components/foto-upload.tsx: (1) mostre a miniatura com a URL devolvida e trate URL vencida (onError busca GET /fotos/{id} uma vez); (2) só feche o editor depois que o envio der certo, mantendo a edição e oferecendo nova tentativa; (3) corrija `moveFoto`: use a lista ordenada, atualize `ordem` no estado e permita mover para baixo; (4) confirme antes de remover e use alvo de toque de pelo menos 40 px; (5) se o vínculo falhar depois do upload, descarte o envio com DELETE /fotos/upload. Confira que a imagem realmente carregou no teste (naturalWidth > 0 ou resposta simulada). Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t196.md e faça commit com `Refs T196`.
+```
+
+### T197 · Validar fotos e avisar omissões na emissão, com limite de simultâneas
+- **Status:** todo
+- **Origem:** engenharia-mvp.md
+- **Papel:** Engenheiro Backend
+- **Depende:** T195
+- **Ambiente:** docker
+- **Dificuldade:** alta
+- **Toca:** 04_backend/app/services/relatorio_service.py, 04_backend/app/services/report_generator/, 04_backend/app/schemas/relatorio.py, 04_backend/app/api/v1/relatorios.py, 04_backend/app/core/config.py, 04_backend/.env.example, 04_backend/openapi/, 04_backend/tests/test_emissao_validacoes.py, 00_docs/backlog-auto/mvp-t197.md
+- **Doc:** 00_docs/backlog-auto/mvp-t197.md
+- **Pronto:** Emitir laudo (exceto RFO) com ocorrência NAO_CONFORME sem foto devolve 422 listando as ocorrências; a resposta da emissão traz `avisos`; há limite configurável de emissões simultâneas; testes novos passam.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. RN-03 e RN-08 (00_docs/estudo-do-contexto.md) exigem foto por não conformidade e hoje nada verifica. (1) Nos emissores que imprimem ocorrências, bloqueie com 422 (mesmo formato dos campos obrigatórios) quando houver NAO_CONFORME sem foto. No RFO apenas avise (R-36 é decisão do dono; não mude o modelo). (2) Acrescente à resposta `avisos: list[str]` com: ocorrências registradas que o RFO não imprime, RFO sem visita, sistemas prediais sem registro (RN-10), documento técnico não analisado (RN-12), fotos além da primeira que LTIP/RFIP não imprimem, assinatura/capa/imagem aérea ausente (aproveite `contexto["avisos"]`, hoje ignorado). (3) Semáforo por processo com `RELATORIO_EMISSOES_SIMULTANEAS` (padrão 1): se a vaga não vier em tempo curto, 503 com Retry-After. (4) Não mantenha transação aberta sem necessidade durante a geração. Não altere templates nem layout.json. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t197.md e faça commit com `Refs T197`.
+```
+
+### T198 · Mostrar os avisos da emissão e as pendências na tela do relatório
+- **Status:** todo
+- **Origem:** engenharia-mvp.md
+- **Papel:** Engenheiro Frontend
+- **Depende:** T197
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** 03_frontend/components/relatorio/, 03_frontend/app/inspecoes/relatorio/, 03_frontend/e2e/relatorio-avisos.spec.ts, 00_docs/backlog-auto/mvp-t198.md
+- **Doc:** 00_docs/backlog-auto/mvp-t198.md
+- **Pronto:** A tela mostra os avisos após emitir e a lista de ocorrências sem foto no 422, com link para corrigir; o botão fica travado durante a emissão e o 503 tem mensagem clara; E2E novo cobre isso.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. A emissão agora devolve `avisos` e pode responder 422 com ocorrências sem foto e 503 quando já há emissão em andamento (T197: leia o Doc e 04_backend/app/schemas/relatorio.py). Mostre os avisos de forma visível e acessível, liste as pendências com link para /inspecoes/ocorrencias?id=..., e impeça clique duplo. Em queda de conexão, oriente a conferir a lista de versões antes de emitir de novo e recarregue a lista. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t198.md e faça commit com `Refs T198`.
+```
+
+### T199 · Integridade de ocorrências e contratos, índices e filtro por período
+- **Status:** todo
+- **Origem:** engenharia-mvp.md
+- **Papel:** Engenheiro Backend
+- **Depende:** T195, T197
+- **Ambiente:** docker
+- **Dificuldade:** alta
+- **Toca:** 04_backend/app/repositories/, 04_backend/app/services/edificacao_service.py, 04_backend/app/services/contrato_service.py, 04_backend/app/models/, 04_backend/alembic/versions/, 04_backend/app/api/v1/contratos.py, 04_backend/app/api/v1/auth.py, 04_backend/app/api/v1/usuarios.py, 04_backend/openapi/, 04_backend/tests/test_integridade_mvp.py, 00_docs/backlog-auto/mvp-t199.md
+- **Doc:** 00_docs/backlog-auto/mvp-t199.md
+- **Pronto:** Ocorrências simultâneas não repetem número; trocar o tipo do contrato com visitas, ocorrências ou relatórios dá 409; média GUT ignora vazios; GET /contratos aceita período; índices criados por migration que só acrescenta; testes novos passam.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. (1) Calcule `seq_numero` da ocorrência com a mesma trava já usada em visitas (não crie UNIQUE: pode haver duplicata antiga). (2) Recuse com 409 mudar `tipo_servico` se a inspeção tiver visitas, ocorrências ou relatórios. (3) `obter_dashboard`: média GUT só com ocorrências que têm GUT; sem nenhuma, nulo ou o valor que o contrato atual da API aceite. (4) Filtros `data_de` e `data_ate` em GET /contratos sobre a data de início (RF-09), com 422 se invertidos. (5) Migration aditiva com índices em fotos.ocorrencia_id, fotos.visita_id, ocorrencias.inspecao_id e contratos.edificacao_id, com downgrade. (6) E-mail ou vínculo repetido em corrida vira 409, não 500. Uma única head no Alembic. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t199.md e faça commit com `Refs T199`.
+```
+
+### T200 · Abrir o documento técnico da edificação
+- **Status:** todo
+- **Origem:** engenharia-mvp.md
+- **Papel:** Engenheiro Fullstack
+- **Depende:** T199
+- **Ambiente:** docker
+- **Dificuldade:** media
+- **Toca:** 04_backend/app/api/v1/edificacoes.py, 04_backend/openapi/, 04_backend/tests/test_documento_tecnico.py, 03_frontend/app/edificacoes/detalhe/, 03_frontend/e2e/documento-tecnico.spec.ts, 00_docs/backlog-auto/mvp-t200.md
+- **Doc:** 00_docs/backlog-auto/mvp-t200.md
+- **Pronto:** A equipe abre um documento técnico anexado por URL assinada; cliente recebe 403; anexar durante a edição não apaga o que foi digitado; testes novos passam.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. Hoje o documento pode ser enviado mas não aberto. (1) Crie uma rota GET de download que devolva URL assinada, só para auditor e auxiliar, aceitando apenas documento que esteja em `documentos_tecnicos` daquela edificação (nunca uma chave livre vinda do cliente). (2) Na tela de detalhe, botão para abrir. (3) O envio de documento chama `load()`, que desmonta o formulário em edição: recarregue sem perder o texto. (4) O upload ao storage deve rodar em `asyncio.to_thread`. Teste também o POST de documentos. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t200.md e faça commit com `Refs T200`.
+```
+
+### T201 · Completar a trilha de auditoria e a exportação
+- **Status:** todo
+- **Origem:** engenharia-mvp.md
+- **Papel:** Engenheiro Backend
+- **Depende:** T199, T200
+- **Ambiente:** docker
+- **Dificuldade:** alta
+- **Toca:** 04_backend/app/services/auditoria_service.py, 04_backend/app/services/exportacao_service.py, 04_backend/app/services/relatorio_conteudo_service.py, 04_backend/app/api/v1/responsaveis.py, 04_backend/app/api/v1/tokens.py, 04_backend/app/api/v1/auditoria.py, 04_backend/app/main.py, 04_backend/openapi/, 04_backend/tests/test_auditoria_completa.py, 00_docs/backlog-auto/mvp-t201.md
+- **Doc:** 00_docs/backlog-auto/mvp-t201.md
+- **Pronto:** Responsáveis, texto do laudo e tokens geram evento; o auditor lê a trilha por rota paginada; a exportação inclui documentos técnicos, auditoria e sugestões; testes novos passam.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. Siga o padrão de auditoria_service.py (evento no mesmo commit). (1) Registre criar/alterar de responsáveis, conteúdo do laudo e tokens (criar/revogar), sem gravar hash, token, senha nem CPF em claro. (2) Preencha `origem` quando a ação vier do MCP, se houver sinal confiável na requisição; senão registre a limitação no Doc. (3) GET /auditoria só para auditor, paginada, com filtro por entidade e id. (4) Inclua na exportação os arquivos de documentos_tecnicos, eventos_auditoria e sugestoes, e atualize o LEIAME gerado. Se o CHECK de ação não aceitar o que precisa, use as ações existentes. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t201.md e faça commit com `Refs T201`.
+```
+
+### T202 · Prontidão da API, logs com request id e volta de versão após migration
+- **Status:** todo
+- **Origem:** engenharia-mvp.md
+- **Papel:** Engenheiro DevOps
+- **Depende:** T201
+- **Ambiente:** docker
+- **Dificuldade:** alta
+- **Toca:** 04_backend/app/main.py, 04_backend/app/core/, 04_backend/render-start.sh, 04_backend/.env.example, 04_backend/openapi/, 04_backend/tests/test_prontidao.py, 05_infra/smoke/, 00_docs/backlog-auto/golive-runbook.md, 00_docs/backlog-auto/mvp-t202.md
+- **Doc:** 00_docs/backlog-auto/mvp-t202.md
+- **Pronto:** `/health/ready` devolve 503 sem banco e informa a versão do commit; logs trazem request_id; a versão anterior sobe quando o banco está numa revisão mais nova; runbook atualizado; testes novos passam.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. (1) Mantenha /health sempre 200 (vida) e crie /health/ready: 503 se o banco falhar, com tempo limite curto, e o commit publicado (`RENDER_GIT_COMMIT`, se existir), sem expor detalhe interno. (2) Inclua request_id em todas as linhas de log da requisição, sem dado pessoal. (3) Em app/core/migrations.py, se a revisão do banco for desconhecida do código (rollback de versão), registre aviso alto e suba sem migrar, em vez de derrubar a API; migration que falha continua impedindo a subida. Teste os dois casos. (4) Torne configurável no render-start.sh a confiança em cabeçalhos de proxy, com padrão que mantém o comportamento atual, e documente. (5) Tempo limite de conexão e leitura no cliente S3. (6) Corrija o runbook e o smoke. No Doc, liste o que precisa ser configurado no painel por uma pessoa. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t202.md e faça commit com `Refs T202`.
+```
+
+### T203 · CI: tornar bloqueante e completo o que já existe
+- **Status:** todo
+- **Origem:** engenharia-mvp.md
+- **Papel:** Engenheiro DevOps
+- **Depende:** T202
+- **Ambiente:** docker
+- **Dificuldade:** alta
+- **Toca:** .github/workflows/, 04_backend/tests/test_foto_origem_enum.py, 04_backend/tests/test_workflows_gatilhos.py, 04_backend/requirements.txt, 04_backend/ruff.toml, 03_frontend/package.json, 03_frontend/package-lock.json, 00_docs/projeto/plano-gestao-configuracao.md, 00_docs/backlog-auto/mvp-t203.md
+- **Doc:** 00_docs/backlog-auto/mvp-t203.md
+- **Pronto:** No CI: ruff e ESLint bloqueiam; unitários do front e E2E do modo leitura rodam; `alembic check` e head única conferidos; cobertura medida; sync usa o SHA validado; verificação pós-deploy por /health/ready; cd-production só manual; testes de workflow passam.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. Leia os workflows e os testes que os conferem. (1) Tire o que torna o lint não bloqueante. (2) Rode `npm run test:unit` e playwright.modo-leitura.config.ts; use no CI e no Pages a mesma versão de Node do 03_frontend/Dockerfile. (3) Acrescente `alembic check` e checagem de head única; se houver diferença preexistente que exija migration, registre no Doc e não mascare. (4) pytest-cov com relatório no resumo do job, sem piso ainda; registre como travar. (5) sync-deploy-branches deve integrar o `head_sha` validado, não a ponta da main. (6) Passo pós-deploy que consulta /health/ready por até 20 min e falha se a versão não subir; não use credencial. Se a URL não estiver num arquivo do repositório ou variável, deixe o passo condicionado e registre. (7) cd-production: só workflow_dispatch. (8) test_foto_origem_enum deve usar a porta de POSTGRES_PORT. Não altere permissões nem segredos. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t203.md e faça commit com `Refs T203`.
+```
+
+### T204 · Visitas: corrigir equipe e medições e não perder texto não salvo
+- **Status:** todo
+- **Origem:** engenharia-mvp.md
+- **Papel:** Engenheiro Frontend
+- **Depende:** T196
+- **Ambiente:** offline
+- **Dificuldade:** alta
+- **Toca:** 03_frontend/app/inspecoes/visitas/, 03_frontend/lib/use-alteracoes-nao-salvas.ts, 03_frontend/components/ui/, 03_frontend/app/contratos/contrato-form.tsx, 03_frontend/components/relatorio/, 03_frontend/e2e/visitas-correcao.spec.ts, 00_docs/backlog-auto/mvp-t204.md
+- **Doc:** 00_docs/backlog-auto/mvp-t204.md
+- **Pronto:** Dá para editar e excluir mão de obra e medições; sair ou fechar com alteração não salva pede confirmação em visita, contrato e texto do laudo; E2E novo cobre isso.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. As rotas PUT/DELETE /visitas/{id}/mao-obra/{item} e /medicoes/{item} já existem e a tela não usa. (1) Edição e exclusão com confirmação no visita-card. (2) Hook único de alterações não salvas (beforeunload, navegação interna e fechar diálogo por Esc ou clique fora), usado nos formulários de visita, contrato e conteúdo do laudo. (3) Erros do contrato-form com id/aria-describedby e foco no primeiro erro; falha ao carregar listas deve aparecer, não virar lista vazia. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t204.md e faça commit com `Refs T204`.
+```
+
+### T205 · Ocorrência com GUT, falhas visíveis e filtro de contratos por período
+- **Status:** todo
+- **Origem:** engenharia-mvp.md
+- **Papel:** Engenheiro Frontend
+- **Depende:** T199, T204
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** 03_frontend/components/ocorrencia-form-dialog.tsx, 03_frontend/app/inspecoes/ocorrencias/, 03_frontend/app/contratos/page.tsx, 03_frontend/lib/types.ts, 03_frontend/e2e/ocorrencia-gut.spec.ts, 00_docs/backlog-auto/mvp-t205.md
+- **Doc:** 00_docs/backlog-auto/mvp-t205.md
+- **Pronto:** O formulário grava gravidade, urgência e tendência (opcionais); falha ao carregar sistemas aparece na tela; a lista de contratos filtra por período; E2E novo cobre isso.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. (1) Campos G, U e T de 1 a 5, opcionais, com o resultado calculado como em 04_backend/app/services/gut.py. (2) Em /inspecoes/ocorrencias, erro nas listas de apoio deve ser exibido e não marcar sistemas como não avaliados. (3) Se o usuário fechar com alteração não salva, use o hook criado na T204. (4) Filtros data_de e data_ate em /contratos (T199) e erro visível se a lista de edificações falhar. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t205.md e faça commit com `Refs T205`.
+```
+
+### T206 · Cache, atalhos, sessão e situação no portal
+- **Status:** todo
+- **Origem:** engenharia-mvp.md
+- **Papel:** Engenheiro Frontend
+- **Depende:** T205
+- **Ambiente:** offline
+- **Dificuldade:** alta
+- **Toca:** 03_frontend/public/, 03_frontend/lib/sw-cache.ts, 03_frontend/lib/sw-cache.test.ts, 03_frontend/lib/use-usuario-atual.ts, 03_frontend/lib/api-client.ts, 03_frontend/app/page.tsx, 03_frontend/app/layout.tsx, 03_frontend/app/dashboard/page.tsx, 03_frontend/app/portal/, 03_frontend/app/(auth)/login/, 03_frontend/components/layout/, 03_frontend/e2e/sessao-cache.spec.ts, 00_docs/backlog-auto/mvp-t206.md
+- **Doc:** 00_docs/backlog-auto/mvp-t206.md
+- **Pronto:** Contrato recém-criado aparece na lista com o service worker ativo; nenhum link usa id=1; oscilação de rede em /auth/me não derruba a sessão; após o login volta à tela de origem; portal mostra a situação em português; testes passam.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. (1) Depois de gravação bem-sucedida, invalide as entradas afetadas do cache de dados do service worker; remova a regra morta do detalhe de contrato em sw.js e sw-cache.ts. (2) Troque os atalhos `?id=1` por destinos válidos. (3) use-usuario-atual: um provedor ou cache único; diferencie 401 de falha de rede e ofereça tentar de novo. (4) Após 401 e login, volte à rota interna de origem (só caminho relativo validado, sem redirecionamento aberto). (5) Guarda por perfil: cliente que abre tela da equipe vai ao portal. (6) Rótulo legível para `em_andamento` e afins. (7) Ícones PNG 192, 512 e apple-touch-icon gerados do SVG da marca existente. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t206.md e faça commit com `Refs T206`.
+```
+
+### T207 · E2E real de emissão, portal e celular
+- **Status:** todo
+- **Origem:** engenharia-mvp.md
+- **Papel:** Engenheiro de QA
+- **Depende:** T198, T206, T203, T208
+- **Ambiente:** docker
+- **Dificuldade:** alta
+- **Toca:** 03_frontend/e2e/, 03_frontend/playwright.config.ts, 04_backend/tests/test_emissao_real.py, .github/workflows/ci.yml, 00_docs/backlog-auto/mvp-t207.md
+- **Doc:** 00_docs/backlog-auto/mvp-t207.md
+- **Pronto:** Sem simulação: RFO e LTIP vão do cadastro ao download de PDF e DOCX, o cliente baixa no portal; os 5 tipos são emitidos pela API com gerador e storage de teste reais; visita, ocorrência e foto passam em tela de 5,5".
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. (1) Em 04_backend/tests/test_emissao_real.py, emita os 5 tipos pela API com renderizador real e S3 simulado por moto; confira PDF legível, páginas > 0, textos-chave, DOCX que abre e SHA-256 igual ao gravado. Pule só se o WeasyPrint não estiver instalado, nunca no CI. (2) E2E contra backend real para RFO e LTIP, com foto por não conformidade e com o 422 quando falta foto. (3) E2E do cliente baixando o relatório e sem ver o de outro contratante. (4) Projeto Playwright em 360x800 para visita, ocorrência e foto, sem rolagem horizontal. (5) Cubra /redefinir-senha, /mcp e as ações de /usuarios. Só dados fictícios. Corrija defeitos pequenos que os testes revelarem; os grandes, registre no Doc. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t207.md e faça commit com `Refs T207`.
+```
+
+### T208 · Trocar a identificação fixa do template do LTIP por dados do cadastro
+- **Status:** todo
+- **Origem:** engenharia-mvp.md
+- **Papel:** Engenheiro Backend
+- **Depende:** T197
+- **Ambiente:** docker
+- **Dificuldade:** alta
+- **Toca:** 04_backend/templates/ltip/, 04_backend/app/services/report_generator/, 04_backend/tests/test_ltip_identificacao.py, 00_docs/backlog-auto/mvp-t208.md
+- **Doc:** 00_docs/backlog-auto/mvp-t208.md
+- **Pronto:** O LTIP (PDF e DOCX) usa nome, título e registro do responsável do contrato; nenhum dado pessoal fixo em templates/ltip; testes com responsável fictício provam isso; as medidas do layout não mudam.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. templates/ltip/layout.json e ltip_template.html.j2 trazem a identificação de um responsável fixa no texto. Troque por variáveis do contexto (responsável fiscal do contrato), no PDF e no DOCX, mantendo posição, fonte e medidas (DEC-25). Dado obrigatório ausente segue a validação da emissão; opcional ausente some sem deixar rótulo vazio. Não copie os dados antigos para o Doc, testes ou mensagem de commit. Procure o mesmo problema nos outros templates e corrija se for equivalente. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t208.md e faça commit com `Refs T208`.
+```
+
+### T209 · Travar as versões das dependências do backend
+- **Status:** todo
+- **Origem:** engenharia-mvp.md
+- **Papel:** Engenheiro DevOps
+- **Depende:** T203
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** 04_backend/requirements.txt, 04_backend/requirements.lock, 04_backend/Dockerfile, 04_backend/Dockerfile.render, 04_backend/README.md, .github/workflows/ci.yml, .github/dependabot.yml, 04_backend/tests/test_dockerfiles_estatico.py, 00_docs/backlog-auto/mvp-t209.md
+- **Doc:** 00_docs/backlog-auto/mvp-t209.md
+- **Pronto:** CI e imagens instalam do mesmo arquivo travado, gerado para Linux e Python 3.12 com hashes; o README explica como atualizar; os testes estáticos passam.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. requirements.txt usa faixas e a imagem de produção pode sair com versões não testadas. Gere requirements.lock com `uv pip compile` para linux e Python 3.12, com hashes, e use-o no CI, em Dockerfile e em Dockerfile.render. Mantenha requirements.txt como fonte das faixas. Confira se o Dependabot continua útil e explique no README como regenerar. Não suba versão além do que as faixas atuais resolvem. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t209.md e faça commit com `Refs T209`.
+```
+
+### T210 · Atualizar os documentos que contradizem o código
+- **Status:** todo
+- **Origem:** engenharia-mvp.md
+- **Papel:** Analista de Documentação
+- **Depende:** T195, T196, T197, T198, T199, T200, T201, T202, T203, T204, T205, T206, T207, T208, T209
+- **Ambiente:** offline
+- **Dificuldade:** alta
+- **Toca:** 00_docs/, 04_backend/README.md, 03_frontend/README.md, 05_infra/README.md, 03_frontend/e2e/ltip.spec.ts, 00_docs/backlog-auto/mvp-t210.md
+- **Doc:** 00_docs/backlog-auto/mvp-t210.md
+- **Pronto:** arquitetura, dicionário de dados, configuração, escopo, READMEs e índice batem com o código; engenharia-mvp.md com a situação final das lacunas; nenhum dado pessoal ou do cliente acrescentado.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. Confronte com o código e corrija: arquitetura.md (render.yaml inexistente, número de routers, tabelas e migrations, itens "planejados" já feitos, rotas /relatorios/gerar e /job, refresh token inexistente); dicionario-de-dados.md (todas as migrations, tabelas faltantes, GUT, origens de foto, SHA-256); configuracao.md; projeto/escopo.md; projeto/resumo-executivo.md; os três READMEs de pasta; comentário desatualizado em e2e/ltip.spec.ts. Atualize engenharia-mvp.md (seções 4, 5, 7 e 8) com o resultado real de cada tarefa, lendo os Docs em 00_docs/backlog-auto/. Repositório público: não descreva como explorar fragilidade aberta e não acrescente dado pessoal ou do cliente. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t210.md e faça commit com `Refs T210`.
+```
