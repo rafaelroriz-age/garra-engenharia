@@ -84,7 +84,7 @@ Em resumo: **é a criação de um produto de software completo e funcional**, n�
 |---|---|---|
 | Frontend | Next.js 14 (App Router), como PWA | Funciona como site e como app instalável no celular, sem loja de apps. |
 | Estilo/UI | Tailwind CSS + shadcn/ui | Componentes prontos, acessíveis, produtivos para telas com muitos formulários e tabelas. |
-| Backend | FastAPI (Python 3.12) | Mesmo ecossistema das bibliotecas de geração de PDF/DOCX; API assíncrona; documentação automática. |
+| Backend | FastAPI (Python 3.15) | Mesmo ecossistema das bibliotecas de geração de PDF/DOCX; API assíncrona; documentação automática. |
 | Banco de dados | PostgreSQL 16 | Modelo relacional robusto para as entidades do domínio (edificação, contrato, ocorrência, foto). |
 | ORM | SQLAlchemy 2 + Alembic | Migrations de banco versionadas. |
 | Armazenamento de arquivos | MinIO (self-hosted, compatível S3) | Fotos e relatórios gerados não sobrecarregam o banco de dados relacional. |
