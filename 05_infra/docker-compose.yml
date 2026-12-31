@@ -127,6 +127,8 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD em 05_infra/.env}
       MINIO_BUCKET_NAME: ${MINIO_BUCKET_NAME:-relatorios-prediais}
       MINIO_HOST: minio
+      # O navegador não resolve "minio": as URLs pré-assinadas usam a porta publicada em localhost.
+      MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT:-http://localhost:${MINIO_API_PORT:-9000}}
       MINIO_API_PORT: 9000
       MINIO_USE_SSL: "false"
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?defina JWT_SECRET_KEY em 05_infra/.env}

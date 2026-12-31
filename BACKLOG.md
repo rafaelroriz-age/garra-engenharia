@@ -4137,7 +4137,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. Hoj
 ```
 
 ### T196 · Fotos na tela: miniatura, edição que não se perde, ordem e remoção segura
-- **Status:** doing
+- **Status:** done
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Frontend
 - **Depende:** T195
