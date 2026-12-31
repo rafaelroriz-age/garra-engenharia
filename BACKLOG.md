@@ -4182,7 +4182,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. A e
 ```
 
 ### T199 · Integridade de ocorrências e contratos, índices e filtro por período
-- **Status:** todo
+- **Status:** doing
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Backend
 - **Depende:** T195, T197
@@ -4317,7 +4317,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. (1)
 ```
 
 ### T208 · Trocar a identificação fixa do template do LTIP por dados do cadastro
-- **Status:** todo
+- **Status:** doing
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Backend
 - **Depende:** T197
