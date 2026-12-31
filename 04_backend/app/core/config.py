@@ -74,6 +74,9 @@ class Settings(BaseSettings):
     # Lado maior (px) das fotos no DOCX das vistorias Cautelar e Residencial (DEC-70). 640 dá
     # ~100 dpi em 160 mm; 1260 dá 200 dpi, com arquivo maior. LTIP e RFIP não usam este valor.
     docx_foto_max_lado_vistorias: int = Field(default=640, ge=320, le=2000)
+    # Emissões geradas ao mesmo tempo por processo (T197). Cada uma pode ocupar centenas de MB;
+    # sem vaga em poucos segundos, a API responde 503 com Retry-After.
+    relatorio_emissoes_simultaneas: int = Field(default=1, ge=1)
 
     # --- JWT (RNF-05, DEC-05) ----------------------------------------------------
     jwt_secret_key: str = "changeme"

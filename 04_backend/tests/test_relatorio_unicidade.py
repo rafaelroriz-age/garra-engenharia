@@ -14,7 +14,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Contrato, Edificacao, Inspecao, Relatorio, Responsavel
+from app.services import relatorio_service
 from app.services.relatorio_service import TIPO_RFO, chave_relatorio, emitir_relatorio
+from app.services.report_generator.limite_emissoes import LimiteEmissoes
 from tests.conftest import TestSessionLocal
 from tests.test_relatorios_rfo_api import FakeRenderizador, FakeStorage
 
@@ -116,7 +118,10 @@ class _StorageLento(FakeStorage):
         return super().upload(key, file_bytes, content_type, max_size_bytes=max_size_bytes)
 
 
-async def test_emissoes_concorrentes_nao_repetem_versao(db_session: AsyncSession, inspecao):
+async def test_emissoes_concorrentes_nao_repetem_versao(db_session: AsyncSession, inspecao, monkeypatch):
+    # A corrida só existe com duas vagas de emissão (o padrão é uma, T197).
+    limite = LimiteEmissoes(2)
+    monkeypatch.setattr(relatorio_service, "get_limite_emissoes", lambda: limite)
     storage, renderizador = _StorageLento(), _RenderizadorSincronizado()
     versoes = await asyncio.gather(
         _emitir(inspecao.id, storage, renderizador),
