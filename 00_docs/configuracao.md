@@ -59,9 +59,9 @@ O backend lê a configuração pela classe `Settings` (`04_backend/app/core/conf
 | `JWT_ALGORITHM` | `HS256` | B, I, R | — | algoritmo do JWT |
 | `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` | `60` | B, I, R | — | validade do token |
 
-**Storage e Neon (DEC-58 P5):** o Neon hospeda só o banco. Embora ofereça bucket, o storage de arquivos permanece no MinIO/S3-compatível (`MINIO_*`) ou em disco local (`STORAGE_PROVEDOR`); nenhuma variável nova é necessária.
+**Storage e Neon (DEC-58 P5):** o Neon hospeda só o banco; os arquivos ficam no Cloudflare R2 (DEC-78) ou em disco local (`STORAGE_PROVEDOR=local`).
 
-**Storage em produção:** as variáveis `MINIO_*` estão comentadas no `render.yaml` ("FICOU FORA do escopo deste Blueprint") e vazias no `.env.render.example`. Sem elas, os padrões de `Settings` apontam para `localhost:9000` sem credenciais. O próprio `render.yaml` avisa que os endpoints de upload e foto falham nesse caso. Se a produção atual tem storage configurado no Dashboard: **não determinado**.
+**Storage em produção:** Cloudflare R2 (DEC-78). As variáveis `MINIO_*` mantêm o nome antigo, com valores do R2 definidos no painel do Render. Ver [armazenamento-r2.md](armazenamento-r2.md).
 
 ## 2. Scripts do backend
 
@@ -110,7 +110,7 @@ São arquivos de configuração, fora do escopo de uma tarefa de documentação.
 1. `RUN_MIGRATIONS_ON_STARTUP` não está em nenhum `.env.example`.
 2. `04_backend/.env.example` usa `POSTGRES_PORT=5432`; o compose publica 5433 (P-01).
 3. Não há `03_frontend/.env.example`; `NEXT_PUBLIC_API_URL` só aparece no `05_infra/.env.example` e no Render.
-4. `render.yaml` sem `MINIO_*` para o backend (P-03).
+4. Resolvido: o backend de produção usa o Cloudflare R2, com as variáveis `MINIO_*` definidas no painel do Render (DEC-78).
 
 ## 7. Runtime local de produção no PC (DEC-57, T85)
 

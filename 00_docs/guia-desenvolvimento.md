@@ -35,7 +35,9 @@ Sequência completa para levantar o sistema na máquina local e rodar os testes.
 
 Versões usadas na última execução registrada (D01, 2026-10-28): Python 3.12.4, Node v26.7.0, npm 11.19.0, ruff 0.15.1 (`00_docs/_preparo/01_sistema.md` §5.2).
 
-## 2. Subir a infraestrutura (PostgreSQL e MinIO)
+## 2. Subir a infraestrutura (PostgreSQL e storage S3)
+
+> A produção usa Cloudflare R2 (DEC-78). As imagens do MinIO não podem mais ser baixadas: some o override `docker-compose.ci.yml`, que põe um simulador de S3 na mesma porta. Ver [armazenamento-r2.md](armazenamento-r2.md).
 
 ```powershell
 cd 05_infra
