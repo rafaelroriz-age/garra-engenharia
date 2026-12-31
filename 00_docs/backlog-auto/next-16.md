@@ -14,7 +14,7 @@ O frontend passou do Next 15.5.29 para o 16.5.3. Atende os PRs #42 e #38 do Depe
 ## Pontos de atenção
 
 - **Avisos de lint:** a regra nova `react-hooks/set-state-in-effect` acusa 24 pontos já existentes. Ficou como aviso.
-- **React 18:** ainda funciona, mas o Next 16 avisa que o suporte sai no Next 17. O React 19 é a próxima atualização.
+- **React 18:** ainda funciona, mas o Next 16 avisa que o suporte sai no Next 17. O React 19 entrou em seguida ([react-19.md](react-19.md)).
 - **Build no Windows:** o export grava os arquivos de pré-carregamento em pastas (`__next.contratos/__PAGE__.txt`), e o
   navegador pede `__next.contratos.__PAGE__.txt`. Dá 404 no pré-carregamento, mas a navegação funciona. A causa é o Next
   trocar só `/` por ponto. No Linux, onde o CI e o Pages buildam, o separador já é `/`.
@@ -27,4 +27,4 @@ O frontend passou do Next 15.5.29 para o 16.5.3. Atende os PRs #42 e #38 do Depe
   nomes de arquivo iguais aos do Linux, nenhum 404 e nenhum erro de JavaScript.
 - A suíte E2E completa, com backend, roda no CI do PR. O config `modo-leitura` não foi executado.
 
-Para o fechamento de lote: atualizar o S-13 em `revisao-seguranca-owasp.md`, que ainda lista o Next 16 como pendente.
+O S-13 de `revisao-seguranca-owasp.md` já foi atualizado, e o fim do suporte ao React 18 está em `riscos.md` (R-37).
