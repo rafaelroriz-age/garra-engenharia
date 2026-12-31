@@ -4,7 +4,9 @@
 - `POST /inspecoes/{id}/relatorios/{tipo}` — gera PDF e DOCX do tipo (registrado em
   `relatorio_service.EMISSORES`), grava no storage e registra uma nova versão de
   `Relatorio` (visível no Portal do Cliente, BL-33). Tipo não registrado → 422
-  com os tipos disponíveis; tipo diferente do da inspeção → 409.
+  com os tipos disponíveis; tipo diferente do da inspeção → 409; campo obrigatório
+  ausente ou não conformidade sem foto (exceto RFO) → 422; servidor já gerando
+  outro relatório → 503 com `Retry-After`. A resposta traz `avisos` (T197).
 - `GET /inspecoes/{id}/relatorios` — versões emitidas da inspeção.
 - `GET /inspecoes/{id}/relatorios/{relatorio_id}/download/{formato}` — URL
   pré-assinada (pdf|docx).
@@ -59,6 +61,7 @@ def _emitido(relatorio: Relatorio) -> RelatorioEmitidoRead:
         tem_docx=bool(relatorio.docx_key),
         criado_em=relatorio.emitido_em,
         fotos_ia_em_rascunho=list(getattr(relatorio, "fotos_ia_em_rascunho", [])),
+        avisos=list(getattr(relatorio, "avisos", [])),
     )
 
 
