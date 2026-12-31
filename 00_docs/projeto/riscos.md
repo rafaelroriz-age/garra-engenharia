@@ -511,6 +511,7 @@ last_updated: 2026-11-26
 | Campo | Valor |
 |---|---|
 | **Origem** | [next-16.md](../backlog-auto/next-16.md) (2026-12-27) |
+| **Atualização (2026-12-31)** | **Resolvido:** o frontend passou para o React 19.3 ([react-19.md](../backlog-auto/react-19.md)). Os campos abaixo descrevem a situação anterior. |
 | **Descrição** | O frontend usa Next 16.5.3 com React 18. O build avisa: "React 18 support is deprecated in Next.js 16 and will be removed in Next.js 17" ([aviso do Next](https://nextjs.org/docs/messages/react-version)). Hoje tudo funciona, mas a ida para o Next 17 exige antes o React 19. |
 | **Probabilidade / Impacto** | Alta / Baixo (sem efeito enquanto o projeto ficar no Next 16) |
 | **Mitigação** | Atualizar `react`, `react-dom` e os `@types` para a versão 19 em tarefa própria, com a suíte E2E, antes de adotar o Next 17. Sem tarefa aberta. |
