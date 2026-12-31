@@ -33,3 +33,17 @@ def test_regiao_vai_para_o_cliente_boto3():
 
 def test_regiao_padrao_e_us_east_1():
     assert _settings().minio_region == "us-east-1"
+
+
+def _url_assinada(**extra) -> str:
+    with patch.object(S3StorageClient, "_ensure_bucket_exists"):
+        return S3StorageClient(_settings(minio_host="minio", **extra)).generate_presigned_url("fotos/a.jpg")
+
+
+def test_url_assinada_usa_o_endereco_publico_quando_configurado():
+    """No compose a API fala com `minio:9000`, que o navegador não resolve (T196)."""
+    assert _url_assinada(minio_public_endpoint=" http://localhost:9000/ ").startswith("http://localhost:9000/")
+
+
+def test_url_assinada_sem_endereco_publico_usa_o_do_servidor():
+    assert _url_assinada().startswith("http://minio:9000/")

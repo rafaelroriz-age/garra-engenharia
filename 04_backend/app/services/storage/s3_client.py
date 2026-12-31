@@ -43,16 +43,24 @@ class S3StorageClient(StorageClient):
     def __init__(self, settings: Settings | None = None) -> None:
         self._settings = settings or get_settings()
         self._bucket = self._settings.minio_bucket_name
-        self._client = boto3.client(
+        self._client = self._criar_cliente(self._settings.minio_endpoint_url)
+        # O host entra na assinatura SigV4: a URL precisa ser assinada já com o endereço do navegador.
+        publico = self._settings.minio_public_endpoint_url
+        self._client_assinatura = (
+            self._client if publico == self._settings.minio_endpoint_url else self._criar_cliente(publico)
+        )
+        self._ensure_bucket_exists()
+
+    def _criar_cliente(self, endpoint_url: str):
+        return boto3.client(
             "s3",
-            endpoint_url=self._settings.minio_endpoint_url,
+            endpoint_url=endpoint_url,
             aws_access_key_id=self._settings.minio_root_user,
             aws_secret_access_key=self._settings.minio_root_password,
             region_name=self._settings.minio_region,
             # SigV4 + path-style é o que o MinIO espera por padrão.
             config=BotoConfig(signature_version="s3v4", s3={"addressing_style": "path"}),
         )
-        self._ensure_bucket_exists()
 
     def _ensure_bucket_exists(self) -> None:
         """Cria o bucket configurado se ele ainda não existir (idempotente)."""
@@ -135,7 +143,7 @@ class S3StorageClient(StorageClient):
         if expires_in <= 0:
             raise ValueError("expires_in deve ser um número de segundos positivo.")
 
-        return self._client.generate_presigned_url(
+        return self._client_assinatura.generate_presigned_url(
             "get_object",
             Params={"Bucket": self._bucket, "Key": key},
             ExpiresIn=expires_in,
