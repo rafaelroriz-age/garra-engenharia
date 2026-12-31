@@ -58,3 +58,5 @@ Ambiente: PostgreSQL descartável em `localhost:55433`, banco próprio `garra_te
 ## Ajuste após o CI
 
 `tests/test_legenda_ia_aprovacao_concorrente.py` comparava a resposta inteira da foto; a comparação passou a ignorar `url_publica`, que é assinada a cada leitura e não é gravada.
+
+`tests/test_assinatura_storage_key.py` trocava o storage da aplicação ao ser importado e não desfazia; como a leitura de fotos usa a mesma dependência, o objeto falso vazava para outros arquivos. A troca virou fixture restrita ao arquivo.
