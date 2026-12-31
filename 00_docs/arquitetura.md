@@ -57,7 +57,7 @@ Este documento mistura a arquitetura implementada e a arquitetura-alvo. A tabela
 |---|---|---|
 | **Frontend** | Next.js 16 (App Router) como PWA | Funciona como site e app instalável no celular sem loja de app; renderização híbrida; excelente ecossistema de formulários e tabelas. |
 | **Estilo / UI** | Tailwind CSS + shadcn/ui | Componentes acessíveis prontos (formulários, tabelas, modais); produtividade alta para interface de dados. |
-| **Backend** | FastAPI (Python 3.12) | Mesmo ecossistema das bibliotecas de geração de PDF/DOCX (WeasyPrint, docxtpl, Jinja2, Pillow); async nativo; tipagem com Pydantic; documentação OpenAPI automática. |
+| **Backend** | FastAPI (Python 3.15) | Mesmo ecossistema das bibliotecas de geração de PDF/DOCX (WeasyPrint, docxtpl, Jinja2, Pillow); async nativo; tipagem com Pydantic; documentação OpenAPI automática. |
 | **Banco de dados** | PostgreSQL 16 | Modelo relacional forte para as entidades complexas (Ocorrência → Foto → Sistema → Subsistema); suporte a JSONB para campos flexíveis; transações ACID. |
 | **ORM** | SQLAlchemy 2 + Alembic | ORM maduro com suporte async; migrations versionadas. |
 | **Armazenamento de arquivos** | MinIO (auto-hospedado) ou AWS S3 | Fotos de inspeção podem chegar a GB por contrato; separar arquivos binários do banco é mandatório (RNF-07). API S3-compatível permite migrar entre provedores. |
