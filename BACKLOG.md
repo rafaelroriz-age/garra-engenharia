@@ -4317,7 +4317,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. (1)
 ```
 
 ### T208 · Trocar a identificação fixa do template do LTIP por dados do cadastro
-- **Status:** doing
+- **Status:** done
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Backend
 - **Depende:** T197
