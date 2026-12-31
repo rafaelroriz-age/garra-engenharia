@@ -9,11 +9,13 @@ import {
   Highlighter,
   Image as ImageIcon,
   Minus,
+  MousePointer2,
   Pencil,
   Redo2,
   RectangleHorizontal,
   Save,
   SquarePen,
+  Trash2,
   Type,
   Undo2,
   X,
@@ -55,10 +57,10 @@ interface PhotoAnnotationEditorProps {
 
 /**
  * Ferramentas da barra única do editor rápido (AGENTS_CLIENTE §9.1, GT188). O salvamento continua
- * achatando a imagem (DEC-19): camada JSON não destrutiva, espessura em 3 níveis e mover/apagar
- * marcação dependem de decisão da Garra (A-81, A-82) e não existem aqui.
+ * achatando a imagem (DEC-19): só dá para mover ou apagar marcação antes de salvar. Camada JSON não
+ * destrutiva e espessura em 3 níveis dependem de decisão da Garra (A-81, A-82) e não existem aqui.
  */
-type AnnotationTool = "crop" | "pencil" | "line" | "arrow" | "rectangle" | "ellipse" | "highlighter" | "text";
+type AnnotationTool = "select" | "crop" | "pencil" | "line" | "arrow" | "rectangle" | "ellipse" | "highlighter" | "text";
 
 type FabricObjectLike = {
   set: (props: Record<string, unknown>) => void;
@@ -85,7 +87,8 @@ type FabricImageLike = FabricObjectLike;
 type FabricBrushLike = { color: string; width: number };
 
 type FabricCanvasLike = {
-  setDimensions: (dimensions: { width: number; height: number }) => void;
+  setDimensions: (dimensions: { width: number; height: number }, options?: { cssOnly?: boolean }) => void;
+  getElement: () => HTMLCanvasElement;
   renderAll: () => void;
   requestRenderAll: () => void;
   getObjects: () => FabricObjectLike[];
@@ -94,6 +97,7 @@ type FabricCanvasLike = {
   off: (eventName: string, handler: unknown) => void;
   on: (eventName: string, handler: unknown) => void;
   add: (object: FabricObjectLike) => void;
+  insertAt: (index: number, object: FabricObjectLike) => void;
   setActiveObject: (object: FabricObjectLike) => void;
   getActiveObject: () => FabricObjectLike | undefined;
   discardActiveObject: () => void;
@@ -106,6 +110,11 @@ type FabricCanvasLike = {
   isDrawingMode: boolean;
   uniformScaling: boolean;
   defaultCursor: string;
+  hoverCursor: string;
+  /** Clique na marcação em si, e não no retângulo que a envolve: uma seta não cobre o que está perto. */
+  perPixelTargetFind: boolean;
+  /** Folga do clique; só pelo método, que também redimensiona o canvas interno de leitura. */
+  setTargetFindTolerance: (tolerancia: number) => void;
   /** Fabric.js v6+ não cria o pincel sozinho: sem um `PencilBrush` o traço livre não desenha. */
   freeDrawingBrush?: FabricBrushLike;
   toDataURL: (options: { format: string; multiplier: number }) => string;
@@ -134,11 +143,20 @@ type FabricEventLike = {
 
 type Ponto = { x: number; y: number };
 
+type EventoDeModificacao = {
+  target: FabricObjectLike;
+  transform?: { action: string; original: { left: number; top: number } };
+};
+
 /** Área visível do canvas em coordenadas da cena (o recorte só muda a vista, não a foto de fundo). */
 type Vista = { x: number; y: number; largura: number; altura: number };
 
 /** Uma entrada do histórico de desfazer/refazer, sem limite dentro da sessão. */
-type Acao = { tipo: "marca"; objeto: FabricObjectLike } | { tipo: "recorte"; antes: Vista; depois: Vista };
+type Acao =
+  | { tipo: "marca"; objeto: FabricObjectLike }
+  | { tipo: "mover"; objeto: FabricObjectLike; antes: Ponto; depois: Ponto }
+  | { tipo: "apagar"; objeto: FabricObjectLike; indice: number }
+  | { tipo: "recorte"; antes: Vista; depois: Vista };
 
 const TOOL_OPTIONS: Array<{
   value: AnnotationTool;
@@ -147,6 +165,7 @@ const TOOL_OPTIONS: Array<{
   dica?: string;
   icon: ComponentType<{ className?: string }>;
 }> = [
+  { value: "select", label: "Mover ou apagar", atalho: "V", dica: "clique na marcação e arraste; Delete apaga", icon: MousePointer2 },
   { value: "crop", label: "Recorte", atalho: "C", dica: "proporção livre ou travada em 4:3", icon: Crop },
   { value: "pencil", label: "Caneta", atalho: "P", icon: Pencil },
   { value: "line", label: "Linha reta", atalho: "L", dica: "Shift trava em 0°, 45° e 90°", icon: Minus },
@@ -177,6 +196,7 @@ const COLOR_OPTIONS = [
  */
 const ORIGEM_CANTO = { originX: "left", originY: "top" } as const;
 
+/** Medidas em pixels da tela: na foto elas crescem conforme a redução (ver `ajustarATela`). */
 const ESPESSURA = 3;
 const ESPESSURA_MARCA_TEXTO = 18;
 const OPACIDADE_MARCA_TEXTO = 0.4;
@@ -184,6 +204,11 @@ const PROPORCAO_RECORTE = 3 / 4;
 /** Arrastes menores que isso (em px) são cliques: não viram marcação nem recorte. */
 const ARRASTE_MINIMO = 3;
 const RECORTE_MINIMO = 8;
+const TOLERANCIA_DO_CLIQUE = 10;
+const TAMANHO_DA_ALCA = 13;
+/** Respiro (padding e borda) da área da foto e menor altura útil dela. */
+const RESPIRO_DA_AREA = 18;
+const ALTURA_MINIMA_DA_FOTO = 184;
 
 function createImageFileFromBlob(blob: Blob, defaultName: string): File {
   return new File([blob], defaultName, { type: blob.type || "image/png" });
@@ -235,10 +260,37 @@ function vistaAtual(canvas: FabricCanvasLike): Vista {
   return { x: -vpt[4], y: -vpt[5], largura: canvas.width, altura: canvas.height };
 }
 
+function posicionar(objeto: FabricObjectLike, ponto: Ponto) {
+  objeto.set({ left: ponto.x, top: ponto.y });
+  objeto.setCoords();
+}
+
 function aplicarVista(canvas: FabricCanvasLike, vista: Vista) {
   canvas.setDimensions({ width: vista.largura, height: vista.altura });
   canvas.setViewportTransform([1, 0, 0, 1, -vista.x, -vista.y]);
   canvas.requestRenderAll();
+}
+
+/**
+ * Reduz a exibição para a foto inteira caber no diálogo (um print de tela inteira não caberia) e
+ * devolve a escala. Só o CSS muda: a imagem salva mantém a resolução original.
+ */
+function ajustarATela(canvas: FabricCanvasLike): number {
+  const area = canvas.getElement().closest<HTMLElement>("[data-area-da-foto]");
+  const painel = area?.parentElement;
+  if (!area || !painel) {
+    return 1;
+  }
+  const alturaMaxima = Number.parseFloat(getComputedStyle(painel).maxHeight) || window.innerHeight;
+  const demais = painel.offsetHeight - area.offsetHeight;
+  const largura = area.offsetWidth - RESPIRO_DA_AREA;
+  const altura = Math.max(ALTURA_MINIMA_DA_FOTO, alturaMaxima - demais - RESPIRO_DA_AREA);
+  const escala = Math.min(1, largura / canvas.width, altura / canvas.height);
+  if (!(escala > 0)) {
+    return 1;
+  }
+  canvas.setDimensions({ width: canvas.width * escala, height: canvas.height * escala }, { cssOnly: true });
+  return escala;
 }
 
 /** Atalhos não valem com o foco num campo de texto (legenda ou caixa de texto do Fabric em edição). */
@@ -276,6 +328,8 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
   const activeToolRef = useRef<AnnotationTool>("arrow");
   const colorRef = useRef<string>(COLOR_OPTIONS[0].valor);
   const travar43Ref = useRef(false);
+  /** Tela ÷ foto: 1 em tamanho real, 0,5 com a foto exibida pela metade. */
+  const escalaRef = useRef(1);
   const textosRef = useRef(new WeakSet<FabricObjectLike>());
   const recorteRef = useRef<FabricObjectLike | null>(null);
   const textoNovoRef = useRef<FabricTextboxLike | null>(null);
@@ -286,6 +340,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
   const [color, setColor] = useState<string>(COLOR_OPTIONS[0].valor);
   const [travar43, setTravar43] = useState(false);
   const [recortePendente, setRecortePendente] = useState(false);
+  const [marcacaoSelecionada, setMarcacaoSelecionada] = useState(false);
   const [historico, setHistorico] = useState({ desfazer: 0, refazer: 0 });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -328,6 +383,60 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
     }
   }, []);
 
+  /** Modo de desenho, pincel, cursor e quem recebe clique de acordo com a ferramenta e a cor. */
+  const configurarFerramenta = useCallback(() => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) {
+      return;
+    }
+    const ferramenta = activeToolRef.current;
+    const cor = colorRef.current;
+    const desenhoLivre = ferramenta === "pencil" || ferramenta === "highlighter";
+    canvas.isDrawingMode = desenhoLivre;
+    if (canvas.freeDrawingBrush) {
+      canvas.freeDrawingBrush.color = ferramenta === "highlighter" ? hexParaRgba(cor, OPACIDADE_MARCA_TEXTO) : cor;
+      canvas.freeDrawingBrush.width = ferramenta === "highlighter" ? ESPESSURA_MARCA_TEXTO : ESPESSURA;
+      canvas.freeDrawingBrush.width /= escalaRef.current;
+    }
+    canvas.defaultCursor = ferramenta === "select" ? "default" : ferramenta === "text" ? "text" : "crosshair";
+    canvas.hoverCursor = "move";
+    canvas.perPixelTargetFind = ferramenta === "select";
+    const folga = ferramenta === "select" ? Math.round(TOLERANCIA_DO_CLIQUE / escalaRef.current) : 0;
+    canvas.setTargetFindTolerance(folga);
+    canvas.uniformScaling = travar43Ref.current;
+    // Desenhando, as marcações não recebem clique, para dar para desenhar por cima delas; as exceções
+    // são os textos com a ferramenta Texto e o recorte. Com "Mover ou apagar", todas recebem, sem
+    // alças de redimensionar.
+    for (const objeto of canvas.getObjects()) {
+      if (objeto === recorteRef.current) {
+        objeto.set({ cornerSize: TAMANHO_DA_ALCA / escalaRef.current });
+        continue;
+      }
+      const ehTexto = textosRef.current.has(objeto);
+      const interativo = ferramenta === "select" || (ferramenta === "text" && ehTexto);
+      objeto.set({
+        selectable: interativo,
+        evented: interativo,
+        hasControls: ferramenta !== "select",
+        padding: folga, // sem isso, uma linha reta horizontal só aceitaria o clique exato
+        cornerSize: TAMANHO_DA_ALCA / escalaRef.current,
+        borderScaleFactor: 1.5 / escalaRef.current,
+        ...(ehTexto ? { editable: ferramenta === "text" } : {}),
+      });
+    }
+    canvas.requestRenderAll();
+  }, []);
+
+  /** Reencaixa a foto na tela; o traço e as alças acompanham a nova escala. */
+  const reajustar = useCallback(() => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) {
+      return;
+    }
+    escalaRef.current = ajustarATela(canvas);
+    configurarFerramenta();
+  }, [configurarFerramenta]);
+
   /** Recorta a vista para a área marcada (limitada à área visível) e registra no histórico. */
   const aplicarRecorte = useCallback(() => {
     const canvas = fabricCanvasRef.current;
@@ -353,8 +462,9 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
       altura: Math.round(y1 - y0),
     };
     aplicarVista(canvas, depois);
+    reajustar();
     registrarAcao({ tipo: "recorte", antes, depois });
-  }, [descartarRecorte, registrarAcao]);
+  }, [descartarRecorte, reajustar, registrarAcao]);
 
   const encerrarEdicaoDeTexto = useCallback(() => {
     const canvas = fabricCanvasRef.current;
@@ -378,13 +488,17 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
     canvas.discardActiveObject();
     if (acao.tipo === "marca") {
       canvas.remove(acao.objeto);
+    } else if (acao.tipo === "mover") {
+      posicionar(acao.objeto, acao.antes);
+    } else if (acao.tipo === "apagar") {
+      canvas.insertAt(acao.indice, acao.objeto);
     } else {
       aplicarVista(canvas, acao.antes);
     }
     refazerRef.current.push(acao);
-    canvas.requestRenderAll();
+    reajustar();
     atualizarHistorico();
-  }, [atualizarHistorico, descartarRecorte, encerrarEdicaoDeTexto]);
+  }, [atualizarHistorico, descartarRecorte, encerrarEdicaoDeTexto, reajustar]);
 
   const refazer = useCallback(() => {
     const canvas = fabricCanvasRef.current;
@@ -400,13 +514,31 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
     canvas.discardActiveObject();
     if (acao.tipo === "marca") {
       canvas.add(acao.objeto);
+    } else if (acao.tipo === "mover") {
+      posicionar(acao.objeto, acao.depois);
+    } else if (acao.tipo === "apagar") {
+      canvas.remove(acao.objeto);
     } else {
       aplicarVista(canvas, acao.depois);
     }
     desfazerRef.current.push(acao);
-    canvas.requestRenderAll();
+    reajustar();
     atualizarHistorico();
-  }, [atualizarHistorico, descartarRecorte, encerrarEdicaoDeTexto]);
+  }, [atualizarHistorico, descartarRecorte, encerrarEdicaoDeTexto, reajustar]);
+
+  /** Apaga a marcação selecionada; o desfazer a devolve à mesma camada. */
+  const apagarSelecionada = useCallback(() => {
+    const canvas = fabricCanvasRef.current;
+    const objeto = canvas?.getActiveObject();
+    if (!canvas || !objeto || objeto === recorteRef.current || (objeto as FabricTextboxLike).isEditing) {
+      return;
+    }
+    const indice = canvas.getObjects().indexOf(objeto);
+    canvas.discardActiveObject();
+    canvas.remove(objeto);
+    registrarAcao({ tipo: "apagar", objeto, indice });
+    canvas.requestRenderAll();
+  }, [registrarAcao]);
 
   /** Ajusta o retângulo de recorte pendente à trava 4:3 (só alças de canto) ou à proporção livre. */
   const ajustarTravaDoRecorte = useCallback((travar: boolean) => {
@@ -424,34 +556,6 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
       const largura = (retangulo.width ?? 1) * (retangulo.scaleX ?? 1);
       retangulo.set({ width: largura, height: largura * PROPORCAO_RECORTE, scaleX: 1, scaleY: 1 });
       retangulo.setCoords();
-    }
-    canvas.requestRenderAll();
-  }, []);
-
-  /** Modo de desenho, pincel, cursor e quem recebe clique de acordo com a ferramenta e a cor. */
-  const configurarFerramenta = useCallback(() => {
-    const canvas = fabricCanvasRef.current;
-    if (!canvas) {
-      return;
-    }
-    const ferramenta = activeToolRef.current;
-    const cor = colorRef.current;
-    const desenhoLivre = ferramenta === "pencil" || ferramenta === "highlighter";
-    canvas.isDrawingMode = desenhoLivre;
-    if (canvas.freeDrawingBrush) {
-      canvas.freeDrawingBrush.color = ferramenta === "highlighter" ? hexParaRgba(cor, OPACIDADE_MARCA_TEXTO) : cor;
-      canvas.freeDrawingBrush.width = ferramenta === "highlighter" ? ESPESSURA_MARCA_TEXTO : ESPESSURA;
-    }
-    canvas.defaultCursor = ferramenta === "text" ? "text" : "crosshair";
-    canvas.uniformScaling = travar43Ref.current;
-    // Só textos (com a ferramenta Texto) e o retângulo de recorte recebem clique: as demais
-    // marcações não se movem nem se selecionam (mover/apagar marcação depende de decisão, A-81).
-    for (const objeto of canvas.getObjects()) {
-      if (objeto === recorteRef.current) {
-        continue;
-      }
-      const interativo = ferramenta === "text" && textosRef.current.has(objeto);
-      objeto.set({ selectable: interativo, evented: interativo });
     }
     canvas.requestRenderAll();
   }, []);
@@ -499,6 +603,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
         recorteRef.current = null;
         drawingStateRef.current = null;
         setRecortePendente(false);
+        setMarcacaoSelecionada(false);
         atualizarHistorico();
 
         const canvas = new fabricLib.Canvas(canvasElement, {
@@ -535,7 +640,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
         canvas.setDimensions({ width, height });
         image.set({ ...ORIGEM_CANTO, left: 0, top: 0, selectable: false, evented: false });
         canvas.backgroundImage = image;
-        configurarFerramenta();
+        reajustar();
         canvas.renderAll();
         setIsLoading(false);
 
@@ -547,8 +652,12 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
           if (ferramenta === "pencil" || ferramenta === "highlighter") {
             return; // traço livre: o PencilBrush do Fabric cuida do desenho (ver `path:created`)
           }
+          if (ferramenta === "select") {
+            return; // seleção e arraste são do Fabric (ver `object:modified`)
+          }
           const pointer = canvas.getScenePoint(event.e);
           const cor = colorRef.current;
+          const escala = escalaRef.current;
 
           if (ferramenta === "text") {
             if (event.target) {
@@ -558,8 +667,8 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
               ...ORIGEM_CANTO,
               left: pointer.x,
               top: pointer.y,
-              width: 220,
-              fontSize: 24,
+              width: 220 / escala,
+              fontSize: 24 / escala,
               fill: cor,
               strokeWidth: 0,
               backgroundColor: fundoDoTexto(cor),
@@ -596,8 +705,9 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
                 height: 1,
                 fill: "rgba(37,99,235,0.12)",
                 stroke: "#2563eb",
-                strokeWidth: 2,
-                strokeDashArray: [6, 4],
+                strokeWidth: 2 / escala,
+                strokeDashArray: [6 / escala, 4 / escala],
+                cornerSize: TAMANHO_DA_ALCA / escala,
                 strokeUniform: true,
                 lockRotation: true,
                 lockScalingFlip: true,
@@ -618,7 +728,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
                 height: 1,
                 fill: "transparent",
                 stroke: cor,
-                strokeWidth: ESPESSURA,
+                strokeWidth: ESPESSURA / escala,
                 selectable: false,
                 evented: false,
               });
@@ -633,7 +743,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
                 ry: 1,
                 fill: "transparent",
                 stroke: cor,
-                strokeWidth: ESPESSURA,
+                strokeWidth: ESPESSURA / escala,
                 selectable: false,
                 evented: false,
               });
@@ -642,17 +752,17 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
               object = new fabricLib.Line([start.x, start.y, start.x, start.y], {
                 ...ORIGEM_CANTO,
                 stroke: cor,
-                strokeWidth: ESPESSURA,
+                strokeWidth: ESPESSURA / escala,
                 strokeLineCap: "round",
                 selectable: false,
                 evented: false,
               });
               break;
             case "arrow":
-              object = new fabricLib.Path(caminhoDaSeta(start, start, ESPESSURA), {
+              object = new fabricLib.Path(caminhoDaSeta(start, start, ESPESSURA / escala), {
                 stroke: cor,
                 fill: cor,
-                strokeWidth: ESPESSURA,
+                strokeWidth: ESPESSURA / escala,
                 strokeLineCap: "round",
                 strokeLineJoin: "round",
                 selectable: false,
@@ -675,6 +785,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
           const pointer = canvas.getScenePoint(event.e);
           const { object, start } = estado;
           const ferramenta = activeToolRef.current;
+          const escala = escalaRef.current;
           estado.fim = pointer;
           if (ferramenta === "rectangle" || ferramenta === "crop") {
             const largura = pointer.x - start.x;
@@ -705,10 +816,10 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
             // A ponta acompanha a direção: o caminho é refeito a cada movimento.
             const fim = travarAngulo(start, pointer, event.e.shiftKey);
             estado.fim = fim;
-            const seta = new fabricLib.Path(caminhoDaSeta(start, fim, ESPESSURA), {
+            const seta = new fabricLib.Path(caminhoDaSeta(start, fim, ESPESSURA / escala), {
               stroke: colorRef.current,
               fill: colorRef.current,
-              strokeWidth: ESPESSURA,
+              strokeWidth: ESPESSURA / escala,
               strokeLineCap: "round",
               strokeLineJoin: "round",
               selectable: false,
@@ -736,8 +847,8 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
           drawingStateRef.current = null;
           const { object, start, fim } = estado;
           object.setCoords();
-          const arrastou =
-            Math.abs(fim.x - start.x) >= ARRASTE_MINIMO || Math.abs(fim.y - start.y) >= ARRASTE_MINIMO;
+          const arrasteMinimo = ARRASTE_MINIMO / escalaRef.current;
+          const arrastou = Math.abs(fim.x - start.x) >= arrasteMinimo || Math.abs(fim.y - start.y) >= arrasteMinimo;
           if (activeToolRef.current === "crop") {
             if (!arrastou) {
               canvas.remove(object);
@@ -766,12 +877,34 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
             return;
           }
           canvas.remove(target);
-          desfazerRef.current = desfazerRef.current.filter((acao) => acao.tipo !== "marca" || acao.objeto !== target);
-          refazerRef.current = refazerRef.current.filter((acao) => acao.tipo !== "marca" || acao.objeto !== target);
+          const deOutroObjeto = (acao: Acao) => acao.tipo === "recorte" || acao.objeto !== target;
+          desfazerRef.current = desfazerRef.current.filter(deOutroObjeto);
+          refazerRef.current = refazerRef.current.filter(deOutroObjeto);
           atualizarHistorico();
           canvas.requestRenderAll();
         };
 
+        /** Arraste de uma marcação (ou de um texto) entra no histórico; redimensionar não. */
+        const handleObjectModified = ({ target, transform }: EventoDeModificacao) => {
+          if (target === recorteRef.current || transform?.action !== "drag") {
+            return;
+          }
+          const antes = { x: transform.original.left, y: transform.original.top };
+          const depois = { x: target.left ?? 0, y: target.top ?? 0 };
+          if (antes.x !== depois.x || antes.y !== depois.y) {
+            registrarAcao({ tipo: "mover", objeto: target, antes, depois });
+          }
+        };
+
+        const handleSelecao = () => {
+          const ativo = canvas.getActiveObject();
+          setMarcacaoSelecionada(Boolean(ativo) && ativo !== recorteRef.current && activeToolRef.current !== "crop");
+        };
+
+        canvas.on("object:modified", handleObjectModified as unknown);
+        canvas.on("selection:created", handleSelecao as unknown);
+        canvas.on("selection:updated", handleSelecao as unknown);
+        canvas.on("selection:cleared", handleSelecao as unknown);
         canvas.on("mouse:down", handleMouseDown as unknown);
         canvas.on("mouse:move", handleMouseMove as unknown);
         canvas.on("mouse:up", handleMouseUp as unknown);
@@ -779,6 +912,10 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
         canvas.on("text:editing:exited", handleTextEditingExited as unknown);
 
         const cleanup = () => {
+          canvas.off("object:modified", handleObjectModified as unknown);
+          canvas.off("selection:created", handleSelecao as unknown);
+          canvas.off("selection:updated", handleSelecao as unknown);
+          canvas.off("selection:cleared", handleSelecao as unknown);
           canvas.off("mouse:down", handleMouseDown as unknown);
           canvas.off("mouse:move", handleMouseMove as unknown);
           canvas.off("mouse:up", handleMouseUp as unknown);
@@ -820,11 +957,11 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
     ajustarTravaDoRecorte,
     atualizarHistorico,
     canvasElement,
-    configurarFerramenta,
     descartarRecorte,
     fabricLib,
     imageSource,
     isOpen,
+    reajustar,
     registrarAcao,
   ]);
 
@@ -839,6 +976,16 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
     }
     configurarFerramenta();
   }, [activeTool, color, configurarFerramenta, descartarRecorte, encerrarEdicaoDeTexto]);
+
+  // O espaço da foto muda com a janela, com os botões do recorte e com o aviso de erro.
+  useEffect(() => {
+    if (!isOpen || isLoading) {
+      return;
+    }
+    reajustar();
+    window.addEventListener("resize", reajustar);
+    return () => window.removeEventListener("resize", reajustar);
+  }, [activeTool, erroEnvio, isLoading, isOpen, reajustar]);
 
   useEffect(() => {
     travar43Ref.current = travar43;
@@ -914,6 +1061,11 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
         }
         return;
       }
+      if (event.key === "Delete" || event.key === "Backspace") {
+        event.preventDefault();
+        apagarSelecionada();
+        return;
+      }
       const indiceCor = Number.parseInt(event.key, 10);
       if (/^[1-6]$/.test(event.key)) {
         event.preventDefault();
@@ -932,8 +1084,8 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
 
   /**
    * Esc cancela o editor (o próprio Dialog do Radix fecha e chama `onCancel`), exceto quando o foco
-   * está num campo de texto (o Fabric usa o Esc para sair da edição) ou há recorte pendente (Esc
-   * descarta só o recorte).
+   * está num campo de texto (o Fabric usa o Esc para sair da edição), há recorte pendente (Esc
+   * descarta só o recorte) ou há marcação selecionada (Esc só tira a seleção).
    */
   const handleEscapeKeyDown = (event: KeyboardEvent) => {
     if (isSaving || campoDeTextoEmFoco()) {
@@ -943,6 +1095,13 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
     if (recorteRef.current) {
       event.preventDefault();
       descartarRecorte();
+      return;
+    }
+    const canvas = fabricCanvasRef.current;
+    if (canvas?.getActiveObject()) {
+      event.preventDefault();
+      canvas.discardActiveObject();
+      canvas.requestRenderAll();
     }
   };
 
@@ -964,7 +1123,8 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
             </DialogTitle>
             <DialogDescription>
               Escolha a ferramenta na barra (ou pela tecla entre parênteses), a cor de 1 a 6 e marque a foto. Ctrl+Z
-              desfaz, Ctrl+Y refaz, Enter salva e Esc cancela.
+              desfaz, Ctrl+Y refaz, Enter salva e Esc cancela. Para mover ou apagar uma marcação, use a seta do
+              mouse (V).
             </DialogDescription>
           </DialogHeader>
 
@@ -1040,6 +1200,17 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
             >
               <Redo2 className="h-4 w-4" aria-hidden="true" />
             </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={apagarSelecionada}
+              disabled={!marcacaoSelecionada}
+              aria-label="Apagar marcação (Delete)"
+              title="Apagar a marcação selecionada (Delete)"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+            </Button>
 
             {activeTool === "crop" ? (
               <>
@@ -1069,7 +1240,11 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
             ) : null}
           </div>
 
-          <div inert={isSaving} className="relative min-h-[200px] overflow-auto rounded-lg border border-border bg-background/80 p-2">
+          <div
+            data-area-da-foto
+            inert={isSaving}
+            className="relative min-h-[200px] overflow-auto rounded-lg border border-border bg-background/80 p-2"
+          >
             {/* O <canvas> precisa continuar montado mesmo durante o carregamento — o
                 efeito que anexa o Fabric.Canvas depende de `canvasElement` já
                 existir (ver useEffect abaixo). Escondê-lo via `hidden` (sem remover
@@ -1089,7 +1264,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
                 interação ("upper-canvas") apenas na inicialização — se a classe
                 mudasse depois no próprio <canvas>, a upper-canvas ficaria com
                 `hidden` "grudado" para sempre, quebrando os eventos de desenho. */}
-            <div className={isLoading ? "hidden" : undefined}>
+            <div className={isLoading ? "hidden" : "[&>.canvas-container]:mx-auto"}>
               <canvas ref={setCanvasElement} className="mx-auto max-w-full" />
             </div>
             {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}

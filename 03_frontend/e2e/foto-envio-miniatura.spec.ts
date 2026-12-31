@@ -276,7 +276,7 @@ test.describe("Envio pelo editor", () => {
     expect(chamadas(servidor, "DELETE")).toHaveLength(1);
   });
 
-  test("foto maior que a tela: botões e erro à vista, e a marcação cai no ponto certo com a área rolada", async ({ page }) => {
+  test("foto maior que a tela: inteira, com botões e erro à vista, e a marcação cai no ponto certo", async ({ page }) => {
     const servidor = await prepararServidor(page, []);
     servidor.interceptar = (metodo) => (metodo === "POST" ? problema(500, "Storage fora do ar.") : undefined);
     await abrirVisitas(page);
@@ -294,11 +294,12 @@ test.describe("Envio pelo editor", () => {
 
     await editor(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     await editor(page).getByRole("button", { name: "Retângulo" }).click();
-    await superficie.evaluate((el) => el.closest(".overflow-auto")!.scrollTo(500, 400));
+    await expect(superficie).toBeInViewport({ ratio: 1 });
     const caixa = (await superficie.boundingBox())!;
-    await page.mouse.move(caixa.x + 700, caixa.y + 450);
+    const escala = caixa.width / 2000; // a foto é exibida reduzida, e a marca vale na resolução original
+    await page.mouse.move(caixa.x + 700 * escala, caixa.y + 450 * escala);
     await page.mouse.down();
-    await page.mouse.move(caixa.x + 900, caixa.y + 600, { steps: 8 });
+    await page.mouse.move(caixa.x + 900 * escala, caixa.y + 600 * escala, { steps: 8 });
     await page.mouse.up();
     await editor(page).getByRole("button", { name: "Salvar marcação" }).click();
 

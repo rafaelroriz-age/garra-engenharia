@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Clipboard, ImageUp, Loader2, PencilRuler, Sparkles, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ArrowDown, ArrowUp, Clipboard, ImageUp, Loader2, MonitorUp, PencilRuler, Sparkles, Trash2 } from "lucide-react";
 
 import { api, ApiError, uploadImagem } from "@/lib/api-client";
+import { capturarTela, podeCapturarTela } from "@/lib/captura-tela";
 import { LEGENDA_MAX_LENGTH, type Foto, type FotoUploadResult, type OrigemFoto } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -27,6 +28,9 @@ const AVISO_APROVACAO_DESFEITA =
  */
 const instancias = new Set<symbol>();
 let instanciaAtiva: symbol | null = null;
+
+/** O suporte do navegador não muda com a página aberta: nada a assinar. */
+const semAssinatura = () => () => {};
 
 /** Colar texto num campo continua sendo colar texto, mesmo que o conteúdo traga também uma imagem (Word, Excel). */
 function colandoTextoEmCampo(event: ClipboardEvent): boolean {
@@ -79,6 +83,7 @@ function proximaOrdem(fotos: Foto[]): number | undefined {
  * BL-14 para Ocorrências do LTIP, ver RN-03):
  * - "Colar da área de transferência" — captura Lightshot via `navigator.clipboard.read()`
  *   e envia como base64 (`POST /fotos/upload-clipboard`), Opção A da Seção 6.
+ * - "Capturar tela" — print pelo próprio navegador (`lib/captura-tela.ts`), sem programa externo; só no computador.
  * - Ctrl+V em qualquer ponto da tela faz o mesmo, sem pedir permissão ao navegador (evento `paste`).
  * - "Enviar arquivo" — upload manual multipart, com drag-and-drop (`POST /fotos/upload`), Opção B
  *   da Seção 6. Uma imagem abre o editor; várias vão direto, em lote, e são anotadas depois.
@@ -96,6 +101,8 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
   const instanciaRef = useRef(Symbol("foto-upload"));
   const [error, setError] = useState<ApiError | Error | null>(null);
   const [clipboardUnsupported, setClipboardUnsupported] = useState(false);
+  // Falso no HTML gerado no build; o navegador corrige ao assumir a página.
+  const capturaDisponivel = useSyncExternalStore(semAssinatura, podeCapturarTela, () => false);
   const [annotationState, setAnnotationState] = useState<{
     isOpen: boolean;
     source: Blob | File | string | null;
@@ -251,7 +258,7 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
             avisarSeDesfezAprovacao(original, atualizada);
           }
         }
-        // Origem do editor → valor aceito pelo backend. Clipboard = captura Lightshot (integração da Opção A).
+        // Origem do editor → valor aceito pelo backend. "clipboard" = print, colado ou capturado pelo sistema.
         const origemBackend: OrigemFoto = origin === "clipboard" ? "lightshot" : "upload_manual";
         await enviarFoto(file, origemBackend, legenda);
       } finally {
@@ -355,6 +362,22 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
       } else {
         setError(err instanceof Error ? err : new Error("Falha ao colar imagem da área de transferência."));
       }
+    } finally {
+      setIsUploading(false);
+    }
+  }, [openAnnotationEditor]);
+
+  const handleCapturarTela = useCallback(async () => {
+    setError(null);
+    setIsUploading(true);
+    try {
+      const captura = await capturarTela();
+      if (!captura) return; // a pessoa cancelou a escolha
+      const validationError = validateFile(captura);
+      if (validationError) throw new Error(validationError);
+      openAnnotationEditor(captura, "clipboard");
+    } catch (err) {
+      setError(err instanceof Error ? err : new Error("Falha ao capturar a tela."));
     } finally {
       setIsUploading(false);
     }
@@ -504,6 +527,20 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
           )}
           Colar da área de transferência
         </Button>
+        {capturaDisponivel ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void handleCapturarTela()}
+            disabled={isUploading || bloquearEscrita}
+            title="Escolha uma aba, janela ou a tela inteira; o print abre no editor para recortar e marcar"
+            className="gap-1.5"
+          >
+            <MonitorUp className="h-4 w-4" aria-hidden="true" />
+            Capturar tela
+          </Button>
+        ) : null}
         <Button
           type="button"
           variant="outline"
