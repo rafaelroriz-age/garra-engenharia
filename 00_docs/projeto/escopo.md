@@ -43,7 +43,7 @@ last_updated: 2026-09-17
 
 ### Infraestrutura
 - Frontend: Next.js 14 (PWA)
-- Backend: FastAPI (Python 3.12)
+- Backend: FastAPI (Python 3.15)
 - Banco: PostgreSQL 16
 - Armazenamento de arquivos: MinIO (self-hosted) com compatibilidade S3
 - Deploy: Docker Compose local; opção nuvem (Railway/Render) como extensão
