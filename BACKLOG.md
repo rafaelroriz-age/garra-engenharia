@@ -4257,7 +4257,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. Lei
 ```
 
 ### T204 · Visitas: corrigir equipe e medições e não perder texto não salvo
-- **Status:** todo
+- **Status:** doing
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Frontend
 - **Depende:** T196
