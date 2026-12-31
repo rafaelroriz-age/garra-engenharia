@@ -54,3 +54,7 @@ Ambiente: PostgreSQL descartável em `localhost:55433`, banco próprio `garra_te
 
 - `engenharia-mvp.md`, linha do RF-05: a parte de backend está resolvida; falta a T196.
 - Proposta de decisão: `url_publica` é sempre derivada na leitura e nunca gravada; a coluna `fotos.url_publica` fica sem uso e pode sair em migration futura.
+
+## Ajuste após o CI
+
+`tests/test_legenda_ia_aprovacao_concorrente.py` comparava a resposta inteira da foto; a comparação passou a ignorar `url_publica`, que é assinada a cada leitura e não é gravada.
