@@ -283,6 +283,7 @@ Alvo atual do go-live. Enquanto a DEC-60 não for aprovada, vale como proposta; 
 - O job de backend do `ci.yml` aplica `alembic upgrade head` e sobe o MinIO antes do `pytest` (T113; no GitHub Actions o passo do MinIO falhou em 2026-11-25, ver `00_docs/backlog-auto/habilitar-minio.md`).
 - `docker-build-scan` (T114): `trivy-action` fixada por SHA (0.35.0), Trivy v0.69.3; reproduzido localmente com 0 achados. `e2e` reproduzido só em parte. Ambos dependem do job de backend e ainda não rodaram no GitHub Actions: [golive-ci-e2e-trivy.md](../00_docs/backlog-auto/golive-ci-e2e-trivy.md).
 - T121: o `docker-build-scan` também constrói e escaneia `04_backend/Dockerfile.render` (entrada `backend-render`), que agora faz `apt-get upgrade`; local com 0 achados: [dockerfile-render-trivy.md](../00_docs/backlog-auto/dockerfile-render-trivy.md). T122: suíte E2E completa verde localmente.
+- Versão no ar: campo `versao` do `GET /health`; como comparar com a `main` em [health-versao.md](../00_docs/backlog-auto/health-versao.md).
 - Pós-deploy: `API_URL=<raiz do backend> ADMIN_EMAIL=... ADMIN_SENHA=... bash 05_infra/smoke/smoke.sh`.
 - T171/T173 (2026-12-02): os comentários de `.github/workflows/deploy-pages.yml` citam a DEC-60; o fallback de `NEXT_PUBLIC_API_URL` continua apontando para o Render (defina `API_URL_PROD` se o alvo for outro). As imagens do backend ganharam `libharfbuzz-subset0` (R-35); reconstrua a imagem para o deploy refletir isso.
 
