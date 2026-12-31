@@ -111,7 +111,7 @@ async def montar_contexto_ltip(db: AsyncSession, inspecao_id: uuid.UUID) -> dict
 
 
 def anexar_imagem_aerea(contexto: dict[str, Any], storage: StorageClient) -> None:
-    """Baixa a imagem aérea do local (opcional) como data URI JPEG; erro só vira aviso no log."""
+    """Baixa a imagem aérea do local (opcional) como data URI JPEG; erro só vira aviso (`contexto["avisos"]` e log)."""
     chave = contexto.get("imagem_aerea_storage_key")
     if not chave:
         return
@@ -119,5 +119,8 @@ def anexar_imagem_aerea(contexto: dict[str, Any], storage: StorageClient) -> Non
         conteudo = otimizar_imagem(storage.download(chave))
     except Exception as exc:  # opcional: nunca derruba a emissão
         logger.warning("LTIP: imagem aérea '%s' ignorada (%s).", chave, type(exc).__name__)
+        contexto.setdefault("avisos", []).append(
+            "Imagem aérea cadastrada, mas o arquivo não pôde ser lido: o laudo saiu sem essa figura."
+        )
         return
     contexto["imagem_aerea_data_uri"] = "data:image/jpeg;base64," + base64.b64encode(conteudo).decode("ascii")

@@ -139,7 +139,7 @@ async def _criar_cenario():
             classificacao="Anomalia", seq_numero=2, localizacao="Fachada norte", descricao="Placas cerâmicas soltas.",
         )  # fmt: skip
         oc_hall = Ocorrencia(
-            inspecao_id=inspecao.id, sistema_id=revestimentos.id, situacao="Não Conforme",
+            inspecao_id=inspecao.id, sistema_id=revestimentos.id, situacao="Conforme",  # sem foto (RN-08)
             classificacao="Anomalia", seq_numero=3, localizacao="Hall", descricao="Fissura no reboco.",
         )  # fmt: skip
         s.add_all([oc_hidraulica, oc_fachada, oc_hall])
