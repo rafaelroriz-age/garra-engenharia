@@ -4773,6 +4773,14 @@
       "RelatorioEmitidoRead": {
         "description": "Resposta da emissão: não expõe as chaves do storage, só se há arquivo.",
         "properties": {
+          "avisos": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Avisos",
+            "type": "array"
+          },
           "criado_em": {
             "anyOf": [
               {

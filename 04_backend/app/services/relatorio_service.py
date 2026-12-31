@@ -6,8 +6,10 @@ qual módulo de `app.services.report_generator` renderiza o documento. Contrato
 e passo a passo para registrar um tipo novo: 00_docs/backlog-auto/v1-emissao-generica.md.
 
 Fluxo (`emitir_relatorio`): tipo registrado (422) → inspeção existe (404) e é
-do tipo pedido (409) → `montar_contexto` → `validar_contexto` (422) → baixa as
-fotos do storage → renderiza PDF e DOCX (renderizador injetável) → trava a
+do tipo pedido (409) → `montar_contexto` → `validar_contexto` e foto das não
+conformidades (422, RN-08) → encerra a transação de leitura → ocupa uma vaga de
+emissão (503 se não houver, `limite_emissoes`) → baixa as fotos do storage →
+renderiza PDF e DOCX (renderizador injetável) → devolve a vaga → trava a
 inspeção → calcula a próxima versão do tipo → grava os arquivos em chaves
 determinísticas → cria um `Relatorio` novo por emissão (versões anteriores
 preservadas).
@@ -24,7 +26,7 @@ import logging
 import re
 import tempfile
 import uuid
-from collections.abc import Awaitable, Callable, Iterable
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -38,8 +40,20 @@ from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.models import Foto, Inspecao, Relatorio
 from app.schemas.portal import PortalDownloadRead
 from app.services import auditoria_service, portal_service
+from app.services.report_generator.conferencia import (
+    Conferencia,
+    OcorrenciaConferida,
+    avisos_ltip,
+    avisos_rfip,
+    avisos_rfo,
+    avisos_vistoria_cautelar,
+    avisos_vistoria_residencial,
+    carregar_conferencia,
+    numeros,
+)
 from app.services.report_generator.imagem import otimizar_imagem
 from app.services.report_generator.legenda_foto import sinalizar_fotos_ia_em_rascunho
+from app.services.report_generator.limite_emissoes import get_limite_emissoes
 from app.services.report_generator.ltip_contexto import (
     TIPO_LTIP,
     extrair_fotos_ltip,
@@ -90,24 +104,40 @@ PACOTE_PIPELINES = "app.services.report_generator"
 
 
 class ContextoIncompletoError(DomainError):
-    """Contexto sem campos que o template imprime sem fallback (DEC-47). Vira HTTP 422.
+    """Contexto sem campos que o template imprime sem fallback (DEC-47) ou não conformidade
+    sem foto (RN-08). Vira HTTP 422 com todas as pendências de uma vez.
 
-    `type_suffix` = `{tipo}-contexto-incompleto` (ex.: `rfo-contexto-incompleto`).
+    `type_suffix` = `{tipo}-contexto-incompleto` (ex.: `rfo-contexto-incompleto`). Cada ocorrência
+    sem foto vira um item `ocorrencias.{seq_numero}.fotos`, com `ocorrencia_id`.
     """
 
-    def __init__(self, tipo: str, campos_faltantes: list[str]) -> None:
+    def __init__(
+        self, tipo: str, campos_faltantes: list[str], ocorrencias_sem_foto: Sequence[OcorrenciaConferida] = ()
+    ) -> None:
+        pendencias = list(campos_faltantes)
+        if ocorrencias_sem_foto:
+            pendencias.append(f"foto das ocorrências não conformes nº {numeros(ocorrencias_sem_foto)}")
         super().__init__(
-            f"Dados obrigatórios do {tipo} ausentes: " + ", ".join(campos_faltantes) + ".",
+            f"Dados obrigatórios do {tipo} ausentes: " + ", ".join(pendencias) + ".",
             type_suffix=f"{tipo.lower()}-contexto-incompleto",
             title=f"Contexto do {tipo} incompleto",
             status_code=422,
             errors=[
                 {"field": campo, "message": f"Campo obrigatório para emitir o {tipo}."}
                 for campo in campos_faltantes
+            ]
+            + [
+                {
+                    "field": f"ocorrencias.{o.seq_numero}.fotos",
+                    "message": f"Ocorrência nº {o.seq_numero} ({o.sistema}) é não conforme e não tem foto (RN-08).",
+                    "ocorrencia_id": str(o.id),
+                }
+                for o in ocorrencias_sem_foto
             ],
         )
         self.tipo = tipo
         self.campos_faltantes = campos_faltantes
+        self.ocorrencias_sem_foto = list(ocorrencias_sem_foto)
 
 
 class RfoContextoIncompletoError(ContextoIncompletoError):
@@ -221,8 +251,12 @@ class Emissor:
     - `extrair_fotos(contexto)`: `storage_key` das fotos que o template embute.
     - `pipeline`: módulo em `app.services.report_generator` com `gerar_pdf` e `gerar_docx`.
     - `anexar_do_storage(contexto, storage)` (opcional): completa o contexto com arquivos
-      opcionais do storage (ex.: assinatura e capa como data URI). Roda depois da validação;
-      deve tratar os próprios erros (arquivo opcional ausente não derruba a emissão).
+      opcionais do storage (ex.: assinatura e capa como data URI). Roda depois da validação e
+      de `extrair_fotos`; deve tratar os próprios erros (arquivo opcional ausente não derruba a
+      emissão) e pode descrevê-los em `contexto["avisos"]`, que vai para a resposta.
+    - `imprime_ocorrencias`: o template imprime as ocorrências; exige foto em toda não
+      conformidade (RN-08, 422). Falso só no RFO (R-36), que apenas avisa.
+    - `montar_avisos(contexto, conferencia)` (opcional): o que o documento emitido omite.
     """
 
     tipo: str
@@ -231,6 +265,8 @@ class Emissor:
     extrair_fotos: Callable[[dict[str, Any]], set[str]]
     pipeline: str
     anexar_do_storage: Callable[[dict[str, Any], StorageClient], None] | None = None
+    imprime_ocorrencias: bool = True
+    montar_avisos: Callable[[dict[str, Any], Conferencia], list[str]] | None = None
 
     def criar_renderizador(self) -> RenderizadorProtocol:
         return Renderizador(self.pipeline)
@@ -282,6 +318,8 @@ registrar_emissor(
         validar_contexto=validar_contexto_rfo,
         extrair_fotos=extrair_fotos_rfo,
         pipeline="rfo_pipeline",
+        imprime_ocorrencias=False,
+        montar_avisos=avisos_rfo,
     ),
 )
 
@@ -294,6 +332,7 @@ registrar_emissor(
         extrair_fotos=extrair_fotos_ltip,
         pipeline="ltip_pipeline",
         anexar_do_storage=anexar_imagem_aerea_ltip,
+        montar_avisos=avisos_ltip,
     ),
 )
 
@@ -305,6 +344,7 @@ registrar_emissor(
         validar_contexto=validar_contexto_rfip,
         extrair_fotos=extrair_fotos_rfip,
         pipeline="rfip_pipeline",
+        montar_avisos=avisos_rfip,
     ),
 )
 
@@ -316,6 +356,7 @@ registrar_emissor(
         validar_contexto=validar_contexto_vistoria_cautelar,
         extrair_fotos=extrair_fotos_vistoria_cautelar,
         pipeline="vistoria_cautelar_pipeline",
+        montar_avisos=avisos_vistoria_cautelar,
     ),
 )
 
@@ -328,6 +369,7 @@ registrar_emissor(
         extrair_fotos=extrair_fotos_vistoria_residencial,
         pipeline="vistoria_residencial_pipeline",
         anexar_do_storage=anexar_imagens_do_storage,
+        montar_avisos=avisos_vistoria_residencial,
     ),
 )
 
@@ -399,6 +441,20 @@ async def fotos_ia_em_rascunho(db: AsyncSession, chaves: Iterable[str]) -> list[
 # --- emissão ----------------------------------------------------------------------------
 
 
+def _gerar_arquivos(
+    emissor: Emissor,
+    contexto: dict[str, Any],
+    chaves_fotos: set[str],
+    storage: StorageClient,
+    renderizador: RenderizadorProtocol,
+) -> tuple[bytes, bytes]:
+    """Parte pesada da emissão (síncrona, em thread e com vaga ocupada): devolve PDF e DOCX."""
+    if emissor.anexar_do_storage is not None:
+        emissor.anexar_do_storage(contexto, storage)
+    fotos = _baixar_fotos(storage, chaves_fotos)
+    return renderizador.gerar_pdf(contexto, fotos), renderizador.gerar_docx(contexto, fotos)
+
+
 async def emitir_relatorio(
     db: AsyncSession,
     inspecao_id: uuid.UUID,
@@ -416,19 +472,25 @@ async def emitir_relatorio(
     emissor = obter_emissor(tipo)
     await _exigir_inspecao_do_tipo(db, inspecao_id, emissor.tipo)
     contexto = await emissor.montar_contexto(db, inspecao_id)
+    conferencia = await carregar_conferencia(db, inspecao_id)
     faltantes = emissor.validar_contexto(contexto)
-    if faltantes:
+    sem_foto = conferencia.nao_conformes_sem_foto if emissor.imprime_ocorrencias else []
+    if faltantes or sem_foto:
         if emissor.tipo == TIPO_RFO:
             raise RfoContextoIncompletoError(faltantes)
-        raise ContextoIncompletoError(emissor.tipo, faltantes)
+        raise ContextoIncompletoError(emissor.tipo, faltantes, sem_foto)
     renderizador = renderizador or emissor.criar_renderizador()
-    if emissor.anexar_do_storage is not None:
-        await asyncio.to_thread(emissor.anexar_do_storage, contexto, storage)
     chaves_fotos = emissor.extrair_fotos(contexto)
     em_rascunho = await fotos_ia_em_rascunho(db, chaves_fotos)
-    fotos = await asyncio.to_thread(_baixar_fotos, storage, chaves_fotos)
-    pdf = await asyncio.to_thread(renderizador.gerar_pdf, contexto, fotos)
-    docx = await asyncio.to_thread(renderizador.gerar_docx, contexto, fotos)
+
+    # Encerra a transação de leitura (aberta desde a autenticação) e devolve a conexão: a espera
+    # pela vaga e a geração levam dezenas de segundos e não usam o banco.
+    await db.commit()
+    pdf, docx = await get_limite_emissoes().executar(
+        _gerar_arquivos, emissor, contexto, chaves_fotos, storage, renderizador
+    )
+    avisos = emissor.montar_avisos(contexto, conferencia) if emissor.montar_avisos else []
+    avisos += contexto.get("avisos") or []
 
     # FOR NO KEY UPDATE: serializa emissões da mesma inspeção (versão única) sem
     # bloquear inserts de visitas/ocorrências (que só pegam FOR KEY SHARE no pai).
@@ -472,8 +534,9 @@ async def emitir_relatorio(
         await asyncio.to_thread(_apagar_sem_falhar, storage, gravadas)
         raise
     await db.refresh(relatorio)
-    # Atributo transitório (não mapeado): a API o expõe em `RelatorioEmitidoRead`.
+    # Atributos transitórios (não mapeados): a API os expõe em `RelatorioEmitidoRead`.
     relatorio.fotos_ia_em_rascunho = em_rascunho
+    relatorio.avisos = avisos
     return relatorio
 
 

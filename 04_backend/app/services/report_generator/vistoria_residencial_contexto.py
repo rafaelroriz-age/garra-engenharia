@@ -399,13 +399,14 @@ def anexar_imagens_do_storage(contexto: dict[str, Any], storage: StorageClient) 
     """Preenche `assinatura_data_uri` e `capa_fundo_data_uri` a partir do storage.
 
     Opcionais: chave ausente, arquivo inexistente, erro do storage ou formato que
-    não é imagem só registram aviso (`contexto["avisos"]` e log) e o campo fica `None`.
+    não é imagem só registram aviso e o campo fica `None`. O texto de `contexto["avisos"]` vai para
+    a resposta da emissão, sem a chave do storage; a chave e o erro ficam no log.
     A assinatura não é otimizada (PNG com transparência); a capa vira JPEG ≤ 1200 px.
     """
     avisos = contexto.setdefault("avisos", [])
-    for chave_storage, chave_uri, otimizar in (
-        ("assinatura_storage_key", "assinatura_data_uri", False),
-        ("capa_fundo_storage_key", "capa_fundo_data_uri", True),
+    for chave_storage, chave_uri, otimizar, rotulo in (
+        ("assinatura_storage_key", "assinatura_data_uri", False, "Assinatura do responsável técnico"),
+        ("capa_fundo_storage_key", "capa_fundo_data_uri", True, "Imagem da capa"),
     ):
         chave = contexto.get(chave_storage)
         if not chave:
@@ -415,12 +416,12 @@ def anexar_imagens_do_storage(contexto: dict[str, Any], storage: StorageClient) 
         except Exception as exc:  # opcional: nunca derruba a emissão
             mensagem = f"{chave_uri}: não foi possível ler '{chave}' do storage ({type(exc).__name__})."
             logger.warning("Vistoria Residencial %s: %s", contexto.get("inspecao", {}).get("id"), mensagem)
-            avisos.append(mensagem)
+            avisos.append(f"{rotulo}: o arquivo cadastrado não pôde ser lido e ficou fora do laudo.")
             continue
         uri = _data_uri(conteudo, otimizar=otimizar)
         if uri is None:
             mensagem = f"{chave_uri}: '{chave}' não é uma imagem reconhecida (PNG, JPEG, GIF, WebP ou SVG)."
             logger.warning("Vistoria Residencial %s: %s", contexto.get("inspecao", {}).get("id"), mensagem)
-            avisos.append(mensagem)
+            avisos.append(f"{rotulo}: o arquivo cadastrado não é uma imagem reconhecida e ficou fora do laudo.")
             continue
         contexto[chave_uri] = uri
