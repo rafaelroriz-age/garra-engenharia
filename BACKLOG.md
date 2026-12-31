@@ -4122,7 +4122,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: a DEC-70 (00_docs/projeto/deci
 Origem: [00_docs/engenharia-mvp.md](00_docs/engenharia-mvp.md), seção 8.
 
 ### T195 · Devolver as fotos da ocorrência e a URL assinada na leitura
-- **Status:** doing
+- **Status:** done
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Backend
 - **Depende:** —
