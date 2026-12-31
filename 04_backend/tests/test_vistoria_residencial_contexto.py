@@ -127,18 +127,19 @@ def test_validacao_por_campo():
     assert ctx_mod.validar_contexto_vistoria_residencial({}) == ["fiscal.nome", "fiscal.crea", "imovel.unidade"]
 
 
-def test_imagens_do_storage_opcionais_e_erro_vira_aviso():
+def test_imagens_do_storage_opcionais_e_erro_vira_aviso(caplog):
     png = _imagem("PNG")
     storage = FakeStorage({"assinaturas/f.png": png, "docs/capa.txt": b"nao e imagem"})
     contexto = {"assinatura_storage_key": "assinaturas/f.png", "capa_fundo_storage_key": "docs/sumiu.jpg"}
     ctx_mod.anexar_imagens_do_storage(contexto, storage)
     assert contexto["assinatura_data_uri"].startswith("data:image/png;base64,")
     assert "capa_fundo_data_uri" not in contexto
-    assert len(contexto["avisos"]) == 1 and "docs/sumiu.jpg" in contexto["avisos"][0]
+    assert contexto["avisos"] == ["Imagem da capa: o arquivo cadastrado não pôde ser lido e ficou fora do laudo."]
+    assert "docs/sumiu.jpg" in caplog.text  # a chave do storage fica só no log
 
     contexto = {"capa_fundo_storage_key": "docs/capa.txt"}
     ctx_mod.anexar_imagens_do_storage(contexto, storage)
-    assert "capa_fundo_data_uri" not in contexto and "não é uma imagem" in contexto["avisos"][0]
+    assert "capa_fundo_data_uri" not in contexto and "não é uma imagem reconhecida" in contexto["avisos"][0]
 
     class StorageQuebrado(FakeStorage):
         def download(self, key):
@@ -146,7 +147,8 @@ def test_imagens_do_storage_opcionais_e_erro_vira_aviso():
 
     contexto = {"assinatura_storage_key": "a.png"}
     ctx_mod.anexar_imagens_do_storage(contexto, StorageQuebrado())
-    assert "RuntimeError" in contexto["avisos"][0]
+    assert contexto["avisos"][0].startswith("Assinatura do responsável técnico")
+    assert "RuntimeError" in caplog.text
 
 
 # --- integração (PostgreSQL) -------------------------------------------------------
@@ -442,7 +444,9 @@ def test_post_cria_versao_1(api, cenario):
     assert set(fotos_bytes) == {chaves["foto1"], chaves["foto2"], chaves["foto_ia"]}
     assert contexto["assinatura_data_uri"].startswith("data:image/png;base64,")
     assert contexto["capa_fundo_data_uri"] is None
-    assert any(chaves["capa"] in aviso for aviso in contexto["avisos"])
+    assert any(aviso.startswith("Imagem da capa") for aviso in contexto["avisos"])
+    assert contexto["avisos"][0] in corpo["avisos"]
+    assert not any(chave in aviso for chave in chaves.values() for aviso in corpo["avisos"])
 
 
 def test_post_sem_unidade_retorna_422(api, cenario):
