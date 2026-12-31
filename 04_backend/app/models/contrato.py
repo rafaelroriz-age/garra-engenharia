@@ -44,7 +44,7 @@ class Contrato(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     edificacao_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("edificacoes.id"), nullable=False
+        UUID(as_uuid=True), ForeignKey("edificacoes.id"), nullable=False, index=True
     )
     fiscal_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("responsaveis.id"), nullable=False

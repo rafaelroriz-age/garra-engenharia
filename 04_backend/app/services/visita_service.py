@@ -56,13 +56,14 @@ async def criar_visita(
     *,
     criado_por_id: uuid.UUID | None = None,
 ) -> Visita:
+    # Antes de ler o tipo: a troca de tipo do contrato (T199) usa a mesma trava.
+    await visita_repository.bloquear_inspecao(db, inspecao_id)
     inspecao = await inspecao_service.obter_por_id(db, inspecao_id)  # 404 se não existe
     if TipoServico.normalizar(inspecao.tipo) is not TIPO_INSPECAO_COM_VISITAS:
         raise ConflictError(
             f"Visitas só podem ser registradas em inspeção do tipo RFO (esta é '{inspecao.tipo}').",
             type_suffix="visita-exige-inspecao-rfo",
         )
-    await visita_repository.bloquear_inspecao(db, inspecao_id)
     if await visita_repository.existe_visita_na_data(db, inspecao_id, dados.data):
         await db.rollback()
         raise _data_duplicada(dados.data)
