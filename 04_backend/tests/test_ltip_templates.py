@@ -19,7 +19,7 @@ from app.scripts.ltip_layout_extractor import LayoutExtractionError, extrair_lay
 A4_LARGURA = 595.28
 A4_ALTURA = 841.89
 MARGEM_PT = 56.7  # 2 cm
-RODAPE_EMITENTE = ("Eng. Civil - CREA-GO nº 1020613386/D-GO", "contato@garra-engenharia.com.br")
+RODAPE_EMITENTE = ("Eng. Civil - CREA-GO nº 1234567890/D-GO", "fulano@exemplo.invalid / (62) 9 0000-0000")
 
 
 def _fluxo_de_texto(linhas: list[tuple[float, float, str, str, float]]) -> bytes:
@@ -172,8 +172,11 @@ def test_reconhece_hierarquia_de_titulos_numerados(layout: dict) -> None:
     assert {1, 2, 3}.issubset(niveis)
 
 
-def test_rodape_guarda_apenas_a_marca_do_emitente(layout: dict) -> None:
-    assert layout["rodape"]["linhas"] == list(RODAPE_EMITENTE)
+def test_rodape_vira_modelo_sem_guardar_o_texto_medido(layout: dict) -> None:
+    linhas = layout["rodape"]["linhas"]
+    assert len(linhas) == 2
+    assert "{{ fiscal.titulo_profissional }}" in linhas[0] and "{{ fiscal.crea }}" in linhas[0]
+    assert linhas[1] == "{{ fiscal.contato }}"
     assert layout["rodape"]["numeracao_pagina"] is True
 
 
@@ -181,6 +184,7 @@ def test_layout_nao_carrega_dado_do_exemplar_do_cliente(layout: dict) -> None:
     """Regressão de privacidade (OWASP A02): o layout.json é versionado."""
     serializado = json.dumps(layout, ensure_ascii=False)
     assert "laudo_sintetico" not in serializado
+    assert "1234567890" not in serializado and "fulano@" not in serializado and "0000-0000" not in serializado
     assert "arquivo" not in layout["origem"]
     assert len(layout["origem"]["sha256"]) == 64
 
@@ -219,7 +223,8 @@ def test_html_gerado_respeita_as_medidas_e_itera_por_sistema(layout: dict) -> No
     assert "{% for linha in sistema.ocorrencias|batch(" in html
     assert "{% for ocorrencia in linha %}" in html
     assert "OBSERVAÇÕES TÉCNICAS" in html
-    assert RODAPE_EMITENTE[0] in html
+    assert "{{ fiscal.contato }}" in html
+    assert not any(linha in html for linha in RODAPE_EMITENTE)
 
 
 def test_html_gerado_agrupa_fichas_em_linhas_sem_flex(layout: dict) -> None:

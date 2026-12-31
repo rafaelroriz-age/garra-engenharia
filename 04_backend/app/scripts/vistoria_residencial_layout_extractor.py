@@ -84,7 +84,10 @@ RE_ROTULO_RESPONSAVEL = re.compile(r"^RESP\.?\s*T[ÉE]CNICO\s*:?", re.IGNORECASE
 #: Papéis das linhas do rodapé e o placeholder que substitui o texto do exemplar.
 PLACEHOLDER_RODAPE = {
     "nome": "{{ fiscal.nome }}",
-    "registro": "Eng. Civil - CREA nº {{ fiscal.crea }}",
+    "registro": (
+        "{% if fiscal.titulo_profissional %}{{ fiscal.titulo_profissional }} - {% endif %}"
+        "CREA nº {{ fiscal.crea }}"
+    ),
     "contato": "{{ fiscal.email }} / {{ fiscal.telefone }}",
 }
 

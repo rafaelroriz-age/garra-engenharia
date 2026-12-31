@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -72,6 +73,8 @@ IMAGEM_AEREA_HTML = (
 #: Linha do RNP do responsável técnico (omitida quando o cadastro não tem RNP).
 RNP_HTML = '{% if fiscal.rnp and fiscal.rnp != "—" %} — RNP {{ fiscal.rnp }}{% endif %}'
 RNP_DOCX = '{% if fiscal.rnp and fiscal.rnp != "—" %} — RNP {{ fiscal.rnp }}{% endif %}'
+#: Título profissional antes do CREA na conclusão (omitido quando o cadastro não tem).
+TITULO_HTML = "{% if fiscal.titulo_profissional %}{{ fiscal.titulo_profissional }} — {% endif %}"
 
 #: Espaço entre duas fichas lado a lado e entre linhas de fichas (o `gap` do flex anterior).
 VAO_FICHAS_CM = 0.4
@@ -99,7 +102,9 @@ def gerar_html(layout: dict[str, Any]) -> str:
     fonte_h3 = _fonte_do_nivel(layout, 3, tipografia["titulo_pt"])
     por_linha = max(ficha["fichas_por_pagina"], 1)
     largura_ficha = round(100 / por_linha - 2, 2)
-    linhas_rodape = "\\A ".join(rodape["linhas"])
+    # O rodapé fica numa string CSS (`content`), como sempre foi, para não mudar a posição medida.
+    # `css_string` (ltip_pipeline) protege os valores do cadastro e descarta a linha vazia.
+    linhas_rodape = "{% filter css_string %}" + "\n".join(rodape["linhas"]) + "{% endfilter %}"
     secoes_html = "\n".join(
         f'  <section class="capitulo">\n'
         f"    <h1>{titulo}</h1>\n"
@@ -251,7 +256,7 @@ def gerar_html(layout: dict[str, Any]) -> str:
     {{% for paragrafo in conclusao_paragrafos %}}<p>{{{{ paragrafo }}}}</p>{{% endfor %}}
     <p>
       {{{{ fiscal.nome }}}}<br>
-      Eng. Civil — CREA nº {{{{ fiscal.crea }}}}{RNP_HTML}<br>
+      {TITULO_HTML}CREA nº {{{{ fiscal.crea }}}}{RNP_HTML}<br>
       ART nº {{{{ contrato.art_fiscalizacao }}}}
     </p>
   </section>
@@ -286,6 +291,22 @@ def _caracterizacao_docx(documento: Any) -> None:
     documento.add_paragraph("{%p endif %}")
 
 
+def _rodape_docx(linhas: list[str]) -> str:
+    """Rodapé num parágrafo só, com quebra de linha. Da segunda linha em diante, a que
+    é só uma variável (`{{ fiscal.contato }}`) some junto com a quebra quando está vazia.
+    """
+    texto = ""
+    for indice, linha in enumerate(linhas):
+        variavel = re.fullmatch(r"\{\{ ([\w.]+) \}\}", linha)
+        if indice == 0:
+            texto = linha
+        elif variavel:
+            texto += f"{{% if {variavel[1]} %}}\n{linha}{{% endif %}}"
+        else:
+            texto += f"\n{linha}"
+    return texto
+
+
 def gerar_docx(layout: dict[str, Any], destino: Path) -> None:
     """Monta o `.docx` de template com as mesmas seções e tags docxtpl do HTML."""
     from docx import Document
@@ -310,7 +331,7 @@ def gerar_docx(layout: dict[str, Any], destino: Path) -> None:
 
     rodape = secao_pagina.footer.paragraphs[0]
     rodape.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    rodape.text = "\n".join(layout["rodape"]["linhas"])
+    rodape.text = _rodape_docx(layout["rodape"]["linhas"])
     for execucao in rodape.runs:
         execucao.font.size = Pt(tipografia["legenda_pt"])
 
