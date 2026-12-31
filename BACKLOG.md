@@ -4350,7 +4350,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. req
 - **Status:** todo
 - **Origem:** engenharia-mvp.md
 - **Papel:** Analista de Documentação
-- **Depende:** T195, T196, T197, T198, T199, T200, T201, T202, T203, T204, T205, T206, T207, T208, T209
+- **Depende:** T195, T196, T197, T198, T199, T200, T201, T202, T203, T204, T205, T206, T207, T208, T209, T211
 - **Ambiente:** offline
 - **Dificuldade:** alta
 - **Toca:** 00_docs/, 04_backend/README.md, 03_frontend/README.md, 05_infra/README.md, 03_frontend/e2e/ltip.spec.ts, 00_docs/backlog-auto/mvp-t210.md
@@ -4358,5 +4358,20 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. req
 - **Pronto:** arquitetura, dicionário de dados, configuração, escopo, READMEs e índice batem com o código; engenharia-mvp.md com a situação final das lacunas; nenhum dado pessoal ou do cliente acrescentado.
 - **Prompt:**
 ```text
-Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. Confronte com o código e corrija: arquitetura.md (render.yaml inexistente, número de routers, tabelas e migrations, itens "planejados" já feitos, rotas /relatorios/gerar e /job, refresh token inexistente); dicionario-de-dados.md (todas as migrations, tabelas faltantes, GUT, origens de foto, SHA-256); configuracao.md; projeto/escopo.md; projeto/resumo-executivo.md; os três READMEs de pasta; comentário desatualizado em e2e/ltip.spec.ts. Atualize engenharia-mvp.md (seções 4, 5, 7 e 8) com o resultado real de cada tarefa, lendo os Docs em 00_docs/backlog-auto/. Repositório público: não descreva como explorar fragilidade aberta e não acrescente dado pessoal ou do cliente. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t210.md e faça commit com `Refs T210`.
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. Confronte com o código e corrija: arquitetura.md (render.yaml inexistente, número de routers, tabelas e migrations, itens "planejados" já feitos, rotas /relatorios/gerar e /job, refresh token inexistente); dicionario-de-dados.md (todas as migrations, tabelas faltantes, GUT, origens de foto, SHA-256); configuracao.md; projeto/escopo.md; projeto/resumo-executivo.md; os três READMEs de pasta; comentário desatualizado em e2e/ltip.spec.ts. O armazenamento é o Cloudflare R2, não o MinIO (00_docs/armazenamento-r2.md): confira menções restantes nos documentos vigentes, sem reescrever registros datados. Atualize engenharia-mvp.md (seções 4, 5, 7 e 8) com o resultado real de cada tarefa, lendo os Docs em 00_docs/backlog-auto/. Repositório público: não descreva como explorar fragilidade aberta e não acrescente dado pessoal ou do cliente. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t210.md e faça commit com `Refs T210`.
+```
+
+### T211 · Tirar o MinIO do compose local e dos scripts
+- **Status:** todo
+- **Origem:** DEC-78
+- **Papel:** Engenheiro DevOps
+- **Depende:** T209
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** 05_infra/, .github/workflows/ci.yml, 04_backend/app/core/config.py, 04_backend/.env.example, 04_backend/tests/test_config_s3_endpoint.py, 04_backend/tests/test_env_consistencia.py, 00_docs/guia-desenvolvimento.md, 00_docs/armazenamento-r2.md, 00_docs/backlog-auto/mvp-t211.md
+- **Doc:** 00_docs/backlog-auto/mvp-t211.md
+- **Pronto:** `docker-compose.yml` não usa imagens do MinIO e sobe com simulador de S3; o CI não precisa mais do override só para isso; as variáveis aceitam nomes neutros `S3_*` com os nomes `MINIO_*` ainda válidos; testes passam.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/armazenamento-r2.md e DEC-78. A produção usa Cloudflare R2 e as imagens minio/minio e minio/mc não podem mais ser baixadas. (1) No docker-compose.yml, troque os serviços do MinIO pelo simulador que hoje está em docker-compose.ci.yml (imagem fixada) e simplifique ou remova o override, ajustando o ci.yml. Avise no Doc que os dados do volume antigo não são migrados; não apague volume nenhum. (2) docker-compose.prod.yml (VPS, legado): troque o MinIO por variáveis de um S3 externo. (3) Em config.py, aceite nomes neutros S3_* (AliasChoices), mantendo MINIO_* válidos com o mesmo efeito: o painel do Render usa os nomes antigos e não pode quebrar. Teste os dois nomes e a precedência. (4) Atualize backup-db.sh e os documentos do Toca. Não faça build de imagem Docker neste PC; `docker compose config` só se o Docker já estiver no ar. Registre o resultado em 00_docs/backlog-auto/mvp-t211.md e faça commit com `Refs T211`.
 ```
