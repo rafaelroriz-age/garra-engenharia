@@ -17,6 +17,7 @@ from functools import lru_cache
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_optional_user
@@ -81,7 +82,11 @@ async def register(
         role=dados.role or "auditor",
     )
     db.add(usuario)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError as exc:  # mesmo e-mail cadastrado entre a consulta e o commit
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email já cadastrado.") from exc
     await db.refresh(usuario)
     return usuario
 

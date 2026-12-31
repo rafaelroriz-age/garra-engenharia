@@ -30,7 +30,7 @@ class Ocorrencia(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     inspecao_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("inspecoes.id"), nullable=False
+        UUID(as_uuid=True), ForeignKey("inspecoes.id"), nullable=False, index=True
     )
     sistema_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("sistemas_prediais.id"), nullable=False

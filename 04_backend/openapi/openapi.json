@@ -7045,7 +7045,7 @@
     },
     "/api/v1/contratos": {
       "get": {
-        "description": "Lista contratos paginados, com filtro opcional por tipo de serviço, status e edificação.",
+        "description": "Lista contratos paginados, com filtro opcional por tipo de serviço, status, edificação e período de início.",
         "operationId": "listar_contratos_api_v1_contratos_get",
         "parameters": [
           {
@@ -7118,6 +7118,44 @@
                 }
               ],
               "title": "Edificacao Id"
+            }
+          },
+          {
+            "description": "Início do contrato a partir desta data (inclusive).",
+            "in": "query",
+            "name": "data_de",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Início do contrato a partir desta data (inclusive).",
+              "title": "Data De"
+            }
+          },
+          {
+            "description": "Início do contrato até esta data (inclusive).",
+            "in": "query",
+            "name": "data_ate",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Início do contrato até esta data (inclusive).",
+              "title": "Data Ate"
             }
           }
         ],

@@ -1,6 +1,6 @@
 """Endpoints de Contrato (BL-09, RF-02, RF-12, RN-06, RN-09, `00_docs/arquitetura.md` Seção 4).
 
-- `GET /contratos` — lista paginada, filtro por tipo, status e edificação.
+- `GET /contratos` — lista paginada, filtro por tipo, status, edificação e período (RF-09).
 - `POST /contratos` — cria contrato com executoras e NBRs em cascata (cria também a Inspeção 1:1).
 - `GET /contratos/{id}` — detalhe completo (executoras, NBRs, inspeção).
 - `PUT /contratos/{id}` — atualiza contrato substituindo executoras e NBRs.
@@ -10,6 +10,7 @@ Leitura liberada à equipe (`auditor`/`auxiliar`); escrita restrita ao `auditor`
 (RN-18, DEC-27) — contrato é ato administrativo, não dado de campo.
 """
 import uuid
+from datetime import date
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -63,10 +64,12 @@ async def listar_contratos(
     tipo_servico: str | None = Query(None),
     status_contrato: str | None = Query(None, alias="status"),
     edificacao_id: uuid.UUID | None = Query(None),
+    data_de: date | None = Query(None, description="Início do contrato a partir desta data (inclusive)."),
+    data_ate: date | None = Query(None, description="Início do contrato até esta data (inclusive)."),
     db: AsyncSession = Depends(get_db),
     _usuario: Usuario = Depends(require_equipe),
 ) -> PaginatedResponse:
-    """Lista contratos paginados, com filtro opcional por tipo de serviço, status e edificação."""
+    """Lista contratos paginados, com filtro opcional por tipo de serviço, status, edificação e período de início."""
     items, total = await contrato_service.listar(
         db,
         page=page,
@@ -74,6 +77,8 @@ async def listar_contratos(
         tipo_servico=tipo_servico,
         status_contrato=status_contrato,
         edificacao_id=edificacao_id,
+        data_de=data_de,
+        data_ate=data_ate,
     )
     return PaginatedResponse(items=items, total=total, page=page, page_size=page_size)
 
