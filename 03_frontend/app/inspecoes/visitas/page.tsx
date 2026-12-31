@@ -31,8 +31,9 @@ export default function VisitasPage() {
   const [error, setError] = useState<ApiError | Error | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
+  /** `manterTela`: recarrega sem o esqueleto, que desmontaria os cards e o que foi digitado neles. */
+  const load = useCallback(async (manterTela = false) => {
+    if (!manterTela) setIsLoading(true);
     setError(null);
     try {
       const inspecao = await api.get<Inspecao>(`/inspecoes/${params.id}`);
@@ -52,11 +53,11 @@ export default function VisitasPage() {
   async function handleCreate(input: VisitaInput) {
     await api.post<Visita>(`/inspecoes/${params.id}/visitas`, input);
     setIsCreateOpen(false);
-    await load();
+    await load(true);
   }
 
-  function handleUpdateVisita(updated: Visita) {
-    setVisitas((prev) => prev.map((visita) => (visita.id === updated.id ? updated : visita)));
+  function handleUpdateVisita(id: string, mudar: (atual: Visita) => Visita) {
+    setVisitas((prev) => prev.map((visita) => (visita.id === id ? mudar(visita) : visita)));
   }
 
   return (
@@ -97,7 +98,7 @@ export default function VisitasPage() {
       ) : visitas.length > 0 ? (
         <div className="space-y-4">
           {visitas.map((visita) => (
-            <VisitaCard key={visita.id} visita={visita} onUpdate={handleUpdateVisita} />
+            <VisitaCard key={visita.id} visita={visita} onUpdate={(mudar) => handleUpdateVisita(visita.id, mudar)} />
           ))}
         </div>
       ) : (

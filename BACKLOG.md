@@ -4167,7 +4167,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. RN-
 ```
 
 ### T198 · Mostrar os avisos da emissão e as pendências na tela do relatório
-- **Status:** todo
+- **Status:** done
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Frontend
 - **Depende:** T197
@@ -4182,7 +4182,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. A e
 ```
 
 ### T199 · Integridade de ocorrências e contratos, índices e filtro por período
-- **Status:** doing
+- **Status:** done
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Backend
 - **Depende:** T195, T197
@@ -4197,7 +4197,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. (1)
 ```
 
 ### T200 · Abrir o documento técnico da edificação
-- **Status:** todo
+- **Status:** done
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Fullstack
 - **Depende:** T199
@@ -4257,7 +4257,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. Lei
 ```
 
 ### T204 · Visitas: corrigir equipe e medições e não perder texto não salvo
-- **Status:** todo
+- **Status:** done
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Frontend
 - **Depende:** T196
@@ -4317,7 +4317,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. (1)
 ```
 
 ### T208 · Trocar a identificação fixa do template do LTIP por dados do cadastro
-- **Status:** doing
+- **Status:** done
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Backend
 - **Depende:** T197

@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api-client";
 import { ApiErrorAlert } from "@/components/api-error-alert";
+import { useAlteracoesNaoSalvas } from "@/lib/use-alteracoes-nao-salvas";
 
 interface VisitaFormProps {
   initialValue?: Partial<VisitaInput>;
@@ -37,6 +38,12 @@ export function VisitaForm({ initialValue, submitLabel, onSubmit, onCancel }: Vi
     setFieldErrors({});
     setError(null);
   }, [initialValue?.data, initialValue?.servicos_executados, initialValue?.observacoes]);
+
+  const confirmarDescarte = useAlteracoesNaoSalvas(
+    data !== (initialValue?.data ?? "") ||
+      servicosExecutados !== (initialValue?.servicos_executados ?? "") ||
+      observacoes !== (initialValue?.observacoes ?? "")
+  );
 
   function validate(): boolean {
     const errors: Record<string, string> = {};
@@ -113,7 +120,7 @@ export function VisitaForm({ initialValue, submitLabel, onSubmit, onCancel }: Vi
 
       <div className="flex justify-end gap-2 pt-2">
         {onCancel ? (
-          <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
+          <Button type="button" variant="outline" onClick={() => confirmarDescarte() && onCancel()} disabled={isSubmitting}>
             Cancelar
           </Button>
         ) : null}

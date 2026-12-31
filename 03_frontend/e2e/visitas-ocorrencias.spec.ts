@@ -13,6 +13,8 @@ import { apagarRecursos, prepararInspecao } from "./inspecao-helpers";
  */
 test.describe("Visitas (RFO)", () => {
   test("cria visita; rejeita data futura e segunda visita no mesmo dia; edita", async ({ page, request }) => {
+    // "Cancelar" com texto digitado pede confirmação (T204); aqui o descarte é intencional.
+    page.on("dialog", (aviso) => void aviso.accept());
     const { inspecaoId } = await prepararInspecao(page, request, "RFO");
     await expect(page).toHaveURL(new RegExp(`/inspecoes/visitas/\\?id=${inspecaoId}$`));
 
