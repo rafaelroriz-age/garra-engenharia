@@ -13,6 +13,7 @@ inválido, revogado ou expirado e dono inativo dão 401; escopo `leitura` só pa
 token não gerencia tokens).
 """
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends, HTTPException, Request, status
@@ -27,6 +28,7 @@ from app.core.rate_limit import consumir_requisicao
 from app.core.security import decode_access_token
 from app.core.tokens_acesso import eh_token_pessoal, segredo_confere, separar_token
 from app.models import Responsavel, TokenAcesso, Usuario
+from app.services.storage import StorageClient, get_storage_client
 
 # tokenUrl é apenas informativo para a documentação OpenAPI (login usa JSON, não form).
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
@@ -36,6 +38,15 @@ _CREDENTIALS_EXCEPTION = HTTPException(
     detail="Credenciais inválidas ou expiradas.",
     headers={"WWW-Authenticate": "Bearer"},
 )
+
+
+def get_storage_factory() -> Callable[[], StorageClient]:
+    """Adia a criação do cliente de storage para quem talvez não precise dele.
+
+    `Depends(get_storage_client)` abriria o bucket em toda requisição, e a rota falharia com 500
+    com o storage indisponível: no cadastro sem assinatura nova e na leitura de fotos (T195).
+    """
+    return get_storage_client
 
 
 # Com senha provisória, só estas rotas respondem.
