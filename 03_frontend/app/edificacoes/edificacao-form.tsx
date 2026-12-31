@@ -180,7 +180,6 @@ export function EdificacaoForm({ initialValue, submitLabel, onSubmit, onCancel }
         contato_local_nome: contatoNome.trim() || null,
         contato_local_telefone: contatoTelefone.trim() || null,
         orientacoes_acesso: orientacoes.trim() || null,
-        documentos_tecnicos: initialValue?.documentos_tecnicos ?? null,
         tipologia_nbr12721: tipologiaNbr || null,
         objeto_vistoria: objetoVistoria || null,
         unidade_identificacao: unidade.trim() || null,

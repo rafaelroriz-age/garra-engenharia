@@ -193,6 +193,13 @@ class EdificacaoRead(EdificacaoBase):
     created_at: datetime
 
 
+class DocumentoDownloadRead(BaseModel):
+    """URL assinada e temporária de um documento técnico."""
+
+    url: str
+    expira_em_segundos: int
+
+
 class EdificacaoComContratos(EdificacaoRead):
     """Detalhe de Edificação incluindo o histórico de Contratos vinculados (BL-08, RF-01)."""
 
