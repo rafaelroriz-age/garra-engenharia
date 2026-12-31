@@ -64,10 +64,10 @@ class Foto(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     ocorrencia_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("ocorrencias.id"), nullable=True
+        UUID(as_uuid=True), ForeignKey("ocorrencias.id"), nullable=True, index=True
     )
     visita_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("visitas.id"), nullable=True
+        UUID(as_uuid=True), ForeignKey("visitas.id"), nullable=True, index=True
     )
     storage_key: Mapped[str] = mapped_column(String, nullable=False)
     url_publica: Mapped[str] = mapped_column(String, nullable=True)

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models import Inspecao, Ocorrencia, SistemaPredial, Subsistema
+from app.repositories.visita_repository import bloquear_inspecao
 from app.schemas.ocorrencia import OcorrenciaCreate
 
 _DETALHE_OPTIONS = (
@@ -87,6 +88,8 @@ async def create(
     prioridade_ajustada_por_id: uuid.UUID | None = None,
     prioridade_ajustada_em: datetime | None = None,
 ) -> Ocorrencia:
+    # T199: mesma trava das visitas, para que duas criações simultâneas não leiam o mesmo max().
+    await bloquear_inspecao(db, inspecao_id)
     ocorrencia = Ocorrencia(
         inspecao_id=inspecao_id,
         sistema_id=dados.sistema_id,
@@ -142,6 +145,7 @@ async def delete(db: AsyncSession, ocorrencia: Ocorrencia) -> None:
 
 
 async def _proximo_seq_numero(db: AsyncSession, inspecao_id: uuid.UUID) -> int:
+    """Exige a inspeção bloqueada na transação. Não há UNIQUE: bancos antigos podem ter duplicatas."""
     maior_atual = (
         await db.execute(select(func.max(Ocorrencia.seq_numero)).where(Ocorrencia.inspecao_id == inspecao_id))
     ).scalar_one()
