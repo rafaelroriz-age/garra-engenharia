@@ -344,6 +344,93 @@ test.describe("Relatório da inspeção (V1-06)", () => {
   });
 });
 
+test.describe("Retorno da emissão (T198)", () => {
+  const nova = { id: REL_V02, inspecao_id: INSPECAO, tipo: "LTIP", versao: "V02", status: "emitido", tem_pdf: true, tem_docx: true };
+  const problema = (route: Route, status: number, corpo: Record<string, unknown>) =>
+    route.fulfill({ status, contentType: "application/problem+json", body: JSON.stringify({ status, ...corpo }) });
+
+  async function abrir(page: Page) {
+    await autenticar(page, "auditor");
+    const mock = await mockRelatorio(page);
+    await page.goto(`/inspecoes/relatorio/?id=${INSPECAO}`);
+    await expect(page.getByRole("button", { name: "Baixar PDF da versão V01" })).toBeVisible();
+    return mock;
+  }
+
+  const emitir = (page: Page) => page.getByRole("button", { name: "Emitir nova versão" });
+
+  test("(10) mostra os avisos e o clique duplo envia uma emissão só", async ({ page }) => {
+    const mock = await abrir(page);
+    let liberar: () => void = () => {};
+    const liberada = new Promise<void>((resolve) => (liberar = resolve));
+    await mock.aoEmitir(async (route) => {
+      await liberada;
+      await json(route, { ...nova, avisos: ["Imagem aérea não cadastrada.", "Sistema Elétrico sem registro."] }, 201);
+    });
+
+    await emitir(page).dblclick();
+    await expect(page.getByRole("button", { name: "Emitindo..." })).toBeDisabled();
+    liberar();
+
+    const avisos = page.getByRole("list", { name: "Avisos da emissão" });
+    await expect(avisos.getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByRole("alert").filter({ hasText: "Versão V02 emitida com avisos" })).toBeVisible();
+    expect(mock.chamadas.post).toHaveLength(1);
+  });
+
+  test("(11) 422 separa campos e ocorrências sem foto, com link para as ocorrências", async ({ page }) => {
+    const mock = await abrir(page);
+    await mock.aoEmitir((route) =>
+      problema(route, 422, {
+        title: "Contexto do LTIP incompleto",
+        errors: [
+          { field: "responsavel.crea", message: "Campo obrigatório para emitir o LTIP." },
+          {
+            field: "ocorrencias.4.fotos",
+            message: "Ocorrência nº 4 (Estrutura) é não conforme e não tem foto (RN-08).",
+            ocorrencia_id: "99999999-9999-4999-8999-999999999999",
+          },
+        ],
+      })
+    );
+
+    await emitir(page).click();
+
+    await expect(page.getByRole("list", { name: "Campos faltantes" }).getByRole("listitem")).toHaveCount(1);
+    await expect(
+      page.getByRole("list", { name: "Ocorrências sem foto" }).getByRole("link", { name: /Ocorrência nº 4/ })
+    ).toHaveAttribute("href", new RegExp(`/inspecoes/ocorrencias/?\\?id=${INSPECAO}$`));
+  });
+
+  test("(12) 503 de emissão em andamento mostra o detalhe do servidor", async ({ page }) => {
+    const mock = await abrir(page);
+    await mock.aoEmitir((route) =>
+      problema(route, 503, { title: "Emissão em andamento", detail: "Tente de novo em 30 segundos." })
+    );
+
+    await emitir(page).click();
+
+    await expect(page.getByText("Tente de novo em 30 segundos.")).toBeVisible();
+    await expect(emitir(page)).toBeEnabled();
+  });
+
+  test("(13) queda de conexão orienta a conferir as versões e recarrega a lista", async ({ page }) => {
+    const mock = await abrir(page);
+    await mock.aoEmitir(async (route) => {
+      mock.setVersoes([v02, v01]); // o servidor gravou, mas a resposta se perdeu
+      await route.abort("connectionreset");
+    });
+
+    await emitir(page).click();
+
+    await expect(page.getByText("Confira a lista de versões abaixo antes de emitir de novo.", { exact: false })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Baixar PDF da versão V02" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Atualizar lista" })).toBeEnabled();
+    await expect(emitir(page)).toBeEnabled();
+    expect(mock.chamadas.post).toHaveLength(1);
+  });
+});
+
 test.describe("Responsáveis: dados de assinatura (V1-06)", () => {
   test("(9) cadastra responsável com título, qualificações e imagem da assinatura", async ({ page }) => {
     await autenticar(page, "auditor");

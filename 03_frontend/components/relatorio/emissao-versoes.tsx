@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, Download, FileText, Loader2, Send } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { AlertTriangle, CheckCircle2, Download, FileText, Loader2, RefreshCw, Send, WifiOff } from "lucide-react";
 
 import { ApiErrorAlert } from "@/components/api-error-alert";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -10,13 +11,19 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ApiError, relatorios as relatoriosApi } from "@/lib/api-client";
+import { ApiError, ModoLeituraError, relatorios as relatoriosApi } from "@/lib/api-client";
 import type { FormatoRelatorio, RelatorioVersao } from "@/lib/types";
 import { humanizeStatus } from "@/lib/utils";
 import { TEXTO_INDISPONIVEL, useModoLeitura } from "@/lib/modo-leitura";
 
 const emitidaEm = (versao: RelatorioVersao) =>
   versao.emitido_em ? new Date(versao.emitido_em).toLocaleDateString("pt-BR") : "—";
+
+/** Gateway ou túnel sem resposta da API: o servidor pode ter concluído a emissão. */
+const STATUS_SEM_RESPOSTA = [0, 502, 504, 520, 522, 524, 530];
+
+const respostaPerdida = (err: unknown) =>
+  err instanceof ModoLeituraError || (err instanceof ApiError && STATUS_SEM_RESPOSTA.includes(err.status));
 
 interface EmissaoVersoesProps {
   inspecaoId: string;
@@ -43,6 +50,10 @@ export function EmissaoVersoes({ inspecaoId, tipo, podeEmitir, textosNaoSalvos }
   const [erroEmissao, setErroEmissao] = useState<ApiError | Error | null>(null);
   const [emitida, setEmitida] = useState<string | null>(null);
   const [fotosRascunho, setFotosRascunho] = useState(0);
+  const [avisos, setAvisos] = useState<string[]>([]);
+  const [conexaoPerdida, setConexaoPerdida] = useState(false);
+  // Trava síncrona: o `disabled` do botão só vale depois da próxima renderização.
+  const emissaoEmCurso = useRef(false);
   const [baixando, setBaixando] = useState<string | null>(null);
   const [erroDownload, setErroDownload] = useState<ApiError | Error | null>(null);
   const { bloquearEscrita } = useModoLeitura();
@@ -59,23 +70,37 @@ export function EmissaoVersoes({ inspecaoId, tipo, podeEmitir, textosNaoSalvos }
     }
   }, [inspecaoId]);
 
+  // Recarrega também ao entrar e sair do modo leitura (a lista do snapshot pode estar atrasada).
   useEffect(() => {
     void carregar();
-  }, [carregar]);
+  }, [carregar, bloquearEscrita]);
 
   async function emitir() {
+    if (emissaoEmCurso.current) return;
+    emissaoEmCurso.current = true;
     setEmitindo(true);
     setErroEmissao(null);
     setEmitida(null);
     setFotosRascunho(0);
+    setAvisos([]);
+    setConexaoPerdida(false);
     try {
       const nova = await relatoriosApi.emitir(inspecaoId, tipo);
       setEmitida(nova.versao);
       setFotosRascunho(nova.fotos_ia_em_rascunho?.length ?? 0);
+      setAvisos(nova.avisos ?? []);
       await carregar();
     } catch (err) {
-      setErroEmissao(err instanceof Error ? err : new Error("Falha ao emitir o relatório."));
+      if (respostaPerdida(err)) {
+        setConexaoPerdida(true);
+        // No modo leitura a lista vem do snapshot (pode pedir senha): não prende o botão nela.
+        if (err instanceof ModoLeituraError) void carregar();
+        else await carregar();
+      } else {
+        setErroEmissao(err instanceof Error ? err : new Error("Falha ao emitir o relatório."));
+      }
     } finally {
+      emissaoEmCurso.current = false;
       setEmitindo(false);
     }
   }
@@ -93,9 +118,12 @@ export function EmissaoVersoes({ inspecaoId, tipo, podeEmitir, textosNaoSalvos }
     }
   }
 
-  // 422 da emissão: campos obrigatórios ausentes (`{tipo}-contexto-incompleto`) ou tipo não emitível.
-  const faltantes =
+  // 422 da emissão: campos obrigatórios e fotos pendentes (`{tipo}-contexto-incompleto`) ou tipo
+  // não emitível.
+  const pendencias =
     erroEmissao instanceof ApiError && erroEmissao.status === 422 ? erroEmissao.errors : [];
+  const faltantes = pendencias.filter((item) => !item.ocorrencia_id);
+  const semFoto = pendencias.filter((item) => item.ocorrencia_id);
 
   return (
     <Card>
@@ -111,10 +139,10 @@ export function EmissaoVersoes({ inspecaoId, tipo, podeEmitir, textosNaoSalvos }
           <div className="space-y-2">
             <Button type="button" onClick={() => void emitir()} disabled={emitindo || bloquearEscrita} aria-busy={emitindo}>
               {emitindo ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
-              {emitindo ? "Emitindo..." : "Emitir nova versão"}
+              {emitindo ? (conexaoPerdida ? "Atualizando a lista..." : "Emitindo...") : "Emitir nova versão"}
             </Button>
             <div role="status" aria-live="polite" className="text-sm">
-              {emitindo ? (
+              {emitindo && !conexaoPerdida ? (
                 <p className="text-muted-foreground">
                   Gerando PDF e DOCX. Isso pode levar algumas dezenas de segundos; não feche a página.
                 </p>
@@ -122,6 +150,7 @@ export function EmissaoVersoes({ inspecaoId, tipo, podeEmitir, textosNaoSalvos }
                 <p className="inline-flex items-center gap-1">
                   <CheckCircle2 className="h-4 w-4 text-green-600" aria-hidden="true" />
                   Versão {emitida} emitida.
+                  {avisos.length > 0 ? " Confira os avisos abaixo." : null}
                 </p>
               ) : textosNaoSalvos ? (
                 <p className="text-muted-foreground">
@@ -130,6 +159,48 @@ export function EmissaoVersoes({ inspecaoId, tipo, podeEmitir, textosNaoSalvos }
               ) : null}
             </div>
           </div>
+        ) : null}
+
+        {avisos.length > 0 ? (
+          <Alert variant="warning">
+            <AlertTriangle aria-hidden="true" />
+            <AlertTitle>Versão {emitida} emitida com avisos</AlertTitle>
+            <AlertDescription>
+              <p>Confira antes de enviar o documento. Estes avisos não ficam salvos.</p>
+              <ul className="mt-1 list-inside list-disc break-words" aria-label="Avisos da emissão">
+                {avisos.map((aviso) => (
+                  <li key={aviso}>{aviso}</li>
+                ))}
+              </ul>
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        {conexaoPerdida ? (
+          <Alert variant="warning">
+            <WifiOff aria-hidden="true" />
+            <AlertTitle>Sem resposta do servidor</AlertTitle>
+            <AlertDescription>
+              <p>
+                A versão pode ter sido gerada mesmo assim. Confira a lista de versões abaixo antes de
+                emitir de novo.
+              </p>
+              {bloquearEscrita || erroLista ? (
+                <p>A lista pode estar desatualizada; confira de novo quando a conexão voltar.</p>
+              ) : null}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="mt-2"
+                disabled={carregando}
+                onClick={() => void carregar()}
+              >
+                <RefreshCw aria-hidden="true" />
+                Atualizar lista
+              </Button>
+            </AlertDescription>
+          </Alert>
         ) : null}
 
         {fotosRascunho > 0 ? (
@@ -143,19 +214,35 @@ export function EmissaoVersoes({ inspecaoId, tipo, podeEmitir, textosNaoSalvos }
           </Alert>
         ) : null}
 
-        {faltantes.length > 0 && erroEmissao instanceof ApiError ? (
+        {pendencias.length > 0 && erroEmissao instanceof ApiError ? (
           <Alert variant="destructive">
             <AlertTriangle aria-hidden="true" />
             <AlertTitle>{erroEmissao.title}</AlertTitle>
             <AlertDescription>
-              <p>Não foi possível emitir. Complete os dados abaixo e tente de novo:</p>
-              <ul className="mt-1 list-inside list-disc break-words" aria-label="Campos faltantes">
-                {faltantes.map((campo) => (
-                  <li key={campo.field}>
-                    <code className="font-mono text-xs">{campo.field}</code>: {campo.message}
-                  </li>
-                ))}
-              </ul>
+              <p>Não foi possível emitir. Resolva as pendências abaixo e tente de novo:</p>
+              {faltantes.length > 0 ? (
+                <ul className="mt-1 list-inside list-disc break-words" aria-label="Campos faltantes">
+                  {faltantes.map((campo) => (
+                    <li key={campo.field}>
+                      <code className="font-mono text-xs">{campo.field}</code>: {campo.message}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {semFoto.length > 0 ? (
+                <ul className="mt-1 list-inside list-disc break-words" aria-label="Ocorrências sem foto">
+                  {semFoto.map((item) => (
+                    <li key={item.field}>
+                      <Link
+                        href={`/inspecoes/ocorrencias?id=${inspecaoId}`}
+                        className="font-medium underline underline-offset-4"
+                      >
+                        {item.message}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </AlertDescription>
           </Alert>
         ) : (
