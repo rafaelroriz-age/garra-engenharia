@@ -44,6 +44,11 @@ def _ler_http(foto_id, usuario_id):
     return resposta.json()
 
 
+def _gravado(corpo: dict) -> dict:
+    """Só o que está no banco: `url_publica` é assinada a cada leitura (T195)."""
+    return {campo: valor for campo, valor in corpo.items() if campo != "url_publica"}
+
+
 def _versao(corpo: dict) -> dict:
     return {"legenda": corpo["legenda"], "legenda_ia_gerada_em": corpo["legenda_ia_gerada_em"]}
 
@@ -94,7 +99,7 @@ def test_sugestao_regerada_depois_da_leitura_retorna_409_e_nao_grava(usuarios, p
     _assert_409(_aprovar(foto_id, usuarios["auditor"], _versao(vista)))
 
     atual = _ler_http(foto_id, usuarios["auditor"])
-    assert atual == regerada  # nada gravado
+    assert _gravado(atual) == _gravado(regerada)  # nada gravado
     assert atual["status_validacao_ia"] == "rascunho" and atual["aprovado_por_id"] is None
 
 
@@ -105,7 +110,7 @@ def test_legenda_editada_depois_da_leitura_retorna_409_e_nao_grava(usuarios, pro
 
     _assert_409(_aprovar(foto_id, usuarios["auditor"], _versao(vista)))
 
-    assert _ler_http(foto_id, usuarios["auditor"]) == editada
+    assert _gravado(_ler_http(foto_id, usuarios["auditor"])) == _gravado(editada)
 
 
 def test_aprovacao_concorrente_pelo_outro_auditor_com_outro_texto_retorna_409(

@@ -3563,6 +3563,14 @@
             ],
             "title": "Descricao"
           },
+          "fotos": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FotoRead"
+            },
+            "title": "Fotos",
+            "type": "array"
+          },
           "grau_risco": {
             "anyOf": [
               {

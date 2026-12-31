@@ -65,4 +65,5 @@ class Ocorrencia(Base):
     inspecao: Mapped["Inspecao"] = relationship(back_populates="ocorrencias")
     sistema: Mapped["SistemaPredial"] = relationship(back_populates="ocorrencias")
     subsistema: Mapped["Subsistema | None"] = relationship(back_populates="ocorrencias")
-    fotos: Mapped[list["Foto"]] = relationship(back_populates="ocorrencia")
+    # Mesma ordem dos relatórios (`ordem` nula por último, desempate por id).
+    fotos: Mapped[list["Foto"]] = relationship(back_populates="ocorrencia", order_by="Foto.ordem, Foto.id")

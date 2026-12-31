@@ -10,6 +10,7 @@ Leitura liberada à equipe (`auditor`/`auxiliar`); escrita restrita ao `auditor`
 (RN-18, DEC-27) — nenhuma rota aceita apenas "estar autenticado", para que um
 usuário do Portal do Cliente não alcance dados internos (OWASP A01).
 """
+import asyncio
 import re
 import unicodedata
 import uuid
@@ -131,7 +132,9 @@ async def enviar_documento_tecnico(
 
     nome = _nome_seguro(arquivo.filename)
     storage_key = f"edificacoes/{edificacao_id}/documentos/{uuid.uuid4()}-{nome}"
-    storage.upload(storage_key, conteudo, content_type=arquivo.content_type or "application/octet-stream")
+    await asyncio.to_thread(
+        storage.upload, storage_key, conteudo, content_type=arquivo.content_type or "application/octet-stream"
+    )
 
     # Trava e relê a linha: dois envios simultâneos não podem sobrescrever a lista um do outro.
     await db.refresh(edificacao, with_for_update=True)

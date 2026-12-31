@@ -12,7 +12,7 @@ from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.api.v1.responsaveis import get_storage_factory
+from app.api.deps import get_storage_factory
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.errors import DomainError
@@ -83,9 +83,14 @@ def _override_storage_factory():
 
 
 app.dependency_overrides[get_db] = _override_get_db
-app.dependency_overrides[get_storage_factory] = _override_storage_factory
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def _storage_falso_so_neste_arquivo(monkeypatch):
+    """A leitura de fotos usa a mesma dependência (T195): a troca não pode vazar para outros arquivos."""
+    monkeypatch.setitem(app.dependency_overrides, get_storage_factory, _override_storage_factory)
 
 
 async def _criar_auditor() -> uuid.UUID:
