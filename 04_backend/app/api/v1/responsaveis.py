@@ -19,6 +19,7 @@ gap de integração encontrado ao implementar os testes E2E (BL-21).
 Leitura liberada à equipe (`auditor`/`auxiliar`); criação restrita ao `auditor`
 (RN-18, DEC-27) — responsável técnico/legal é dado contratual, não de campo.
 """
+import asyncio
 import uuid
 from collections.abc import Callable
 
@@ -27,13 +28,12 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import require_auditor, require_equipe
+from app.api.deps import get_storage_factory, require_auditor, require_equipe
 from app.core.database import get_db
 from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.models import Responsavel, Usuario
 from app.schemas import ResponsavelCreate, ResponsavelRead, ResponsavelUpdate
 from app.services.foto_service import validar_assinatura_storage_key
-from app.services.storage import get_storage_client
 from app.services.storage.base import StorageClient
 
 router = APIRouter(prefix="/api/v1/responsaveis", tags=["responsaveis"])
@@ -71,13 +71,9 @@ async def _validar_vinculo_usuario(
         raise ConflictError(f"O usuário {usuario_id} já está vinculado a outro Responsável.")
 
 
-def get_storage_factory() -> Callable[[], StorageClient]:
-    """Adia a criação do cliente de storage: só uma chave de assinatura nova precisa dele.
-
-    `Depends(get_storage_client)` abriria o bucket em todo POST/PUT, e o cadastro falharia
-    com 500 quando o storage estivesse indisponível, mesmo sem assinatura.
-    """
-    return get_storage_client
+async def _validar_assinatura(storage_key: str, abrir_storage: Callable[[], StorageClient]) -> None:
+    """Abre o storage e consulta o objeto fora do event loop (chamadas síncronas do boto3)."""
+    await asyncio.to_thread(lambda: validar_assinatura_storage_key(storage_key, abrir_storage()))
 
 
 @router.post("", response_model=ResponsavelRead, status_code=status.HTTP_201_CREATED)
@@ -97,7 +93,7 @@ async def criar_responsavel(
     if dados.usuario_id is not None:
         await _validar_vinculo_usuario(db, dados.usuario_id, responsavel_id=None)
     if dados.assinatura_storage_key is not None:
-        validar_assinatura_storage_key(dados.assinatura_storage_key, abrir_storage())
+        await _validar_assinatura(dados.assinatura_storage_key, abrir_storage)
     responsavel = Responsavel(**dados.model_dump())
     db.add(responsavel)
     try:
@@ -142,7 +138,7 @@ async def atualizar_responsavel(
 
     nova_assinatura = alteracoes.get("assinatura_storage_key")
     if nova_assinatura is not None and nova_assinatura != responsavel.assinatura_storage_key:
-        validar_assinatura_storage_key(nova_assinatura, abrir_storage())
+        await _validar_assinatura(nova_assinatura, abrir_storage)
 
     for campo, valor in alteracoes.items():
         setattr(responsavel, campo, valor)

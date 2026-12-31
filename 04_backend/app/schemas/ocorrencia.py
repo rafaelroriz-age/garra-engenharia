@@ -11,6 +11,7 @@ from typing import Annotated, Any
 from pydantic import BaseModel, BeforeValidator, ConfigDict, computed_field
 from pydantic_core import PydanticCustomError
 
+from app.schemas.foto import FotoRead
 from app.services.gut import calcular_pontuacao_gut
 
 
@@ -67,6 +68,8 @@ class OcorrenciaRead(OcorrenciaBase):
     prioridade_sugerida: int | None = None
     prioridade_ajustada_por_id: uuid.UUID | None = None
     prioridade_ajustada_em: datetime | None = None
+    # `url_publica` de cada foto é assinada na leitura (`foto_service.assinar_urls`), nunca gravada.
+    fotos: list[FotoRead] = []
 
     @computed_field  # somente leitura: a entrada não aceita `pontuacao_gut`
     @property

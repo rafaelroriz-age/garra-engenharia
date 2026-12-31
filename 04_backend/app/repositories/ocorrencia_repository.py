@@ -21,6 +21,17 @@ async def get_by_id(db: AsyncSession, ocorrencia_id: uuid.UUID) -> Ocorrencia | 
     return result.scalar_one_or_none()
 
 
+async def _recarregar_com_detalhes(db: AsyncSession, ocorrencia_id: uuid.UUID) -> Ocorrencia:
+    """Relê após o commit com as relações carregadas: `OcorrenciaRead.fotos` não pode usar lazy load."""
+    result = await db.execute(
+        select(Ocorrencia)
+        .options(*_DETALHE_OPTIONS)
+        .where(Ocorrencia.id == ocorrencia_id)
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one()
+
+
 async def inspecao_existe(db: AsyncSession, inspecao_id: uuid.UUID) -> bool:
     return await db.get(Inspecao, inspecao_id) is not None
 
@@ -99,8 +110,7 @@ async def create(
     )
     db.add(ocorrencia)
     await db.commit()
-    await db.refresh(ocorrencia)
-    return ocorrencia
+    return await _recarregar_com_detalhes(db, ocorrencia.id)
 
 
 async def update(
@@ -123,8 +133,7 @@ async def update(
     ocorrencia.prioridade_ajustada_por_id = prioridade_ajustada_por_id
     ocorrencia.prioridade_ajustada_em = prioridade_ajustada_em
     await db.commit()
-    await db.refresh(ocorrencia)
-    return ocorrencia
+    return await _recarregar_com_detalhes(db, ocorrencia.id)
 
 
 async def delete(db: AsyncSession, ocorrencia: Ocorrencia) -> None:
