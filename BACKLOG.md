@@ -4197,7 +4197,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. (1)
 ```
 
 ### T200 · Abrir o documento técnico da edificação
-- **Status:** todo
+- **Status:** doing
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Fullstack
 - **Depende:** T199
