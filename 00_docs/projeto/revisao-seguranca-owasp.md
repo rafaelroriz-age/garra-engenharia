@@ -35,7 +35,7 @@ Revisão de código do backend (`04_backend`) e do frontend (`03_frontend`) cont
 | S-10 | A08 — Data Integrity Failures | Upload de imagem maliciosa disfarçada de foto | — | ✅ Conforme (magic bytes + recodificação Pillow, BL-11) |
 | S-11 | A10 — SSRF | Endpoint que busque URL fornecida pelo cliente | — | ✅ Conforme (nenhum endpoint aceita URL externa) |
 | S-12 | A01 — Broken Access Control | Endpoints de auditor não filtram por proprietário (qualquer auditor vê todos os contratos) e não havia perfil próprio para auxiliares de campo | **Baixa** | 🔄 Em tratamento — lacuna #2 respondida em 2026-09-10; perfil `auxiliar` definido em DEC-27 e endereçado por BL-42 |
-| S-13 | A06 — Vulnerable Components | Bumps major de dependência pendentes (React 19, ESLint 10, Node 25; o Next 16 entrou em 2026-12-27) | **Baixa** | ⚠️ Pendente (decisão consciente, DEC-22) |
+| S-13 | A06 — Vulnerable Components | Bumps major de dependência pendentes (ESLint 10, Node 25; o Next 16 e o React 19 entraram em dez/2026) | **Baixa** | ⚠️ Pendente (decisão consciente, DEC-22) |
 | S-14 | A07 — Auth Failures | Sem refresh token nem revogação de token emitido | **Baixa** | ⚠️ Aceito para a v1.0 |
 | S-15 | A01 — Broken Access Control | Endpoints internos (`/edificacoes`, `/contratos`, `/responsaveis`, `/inspecoes`, `/visitas`, `/ocorrencias`, `/fotos`, `/dashboard`) exigiam apenas `get_current_user` — um usuário `cliente` do Portal, com token válido, conseguia ler e escrever dados internos de qualquer contratante | **Alta** | ✅ Corrigido (2026-09-10, BL-42) |
 
@@ -79,7 +79,7 @@ Correção: `app/api/deps.py` passou a expor `require_auditor` e `require_equipe
 ## Riscos residuais aceitos
 
 - **S-12 — Isolamento entre auditores:** hoje qualquer usuário `auditor` autenticado enxerga todos os contratos/edificações. **Atualizado em 2026-09-10:** a lacuna #2 foi respondida — há auxiliares de campo, mas todos da mesma empresa, sob o mesmo responsável técnico. Não é preciso segregar dados entre membros da equipe; o que faltava era impedir que o auxiliar operasse com credencial `auditor` (emitindo relatório e cadastrando usuários). Isso passa a ser endereçado pelo perfil `auxiliar` de DEC-27/ADR-14 (BL-42), com autoria gravada em `criado_por_id`. O filtro por proprietário na camada de repositório permanece desnecessário para o porte atual.
-- **S-13 — Dependências major:** bumps não testados (React 19, ESLint 10, Node 25) permanecem fechados por decisão consciente (DEC-22). O scan Trivy + `pip-audit`/`npm audit` do `ci.yml` continua bloqueando severidade HIGH/CRITICAL. O Next 16 entrou em 2026-12-27; o React 19 passa a ser necessário antes do Next 17 (R-37).
+- **S-13 — Dependências major:** bumps não testados (ESLint 10, Node 25) permanecem fechados por decisão consciente (DEC-22). O scan Trivy + `pip-audit`/`npm audit` do `ci.yml` continua bloqueando severidade HIGH/CRITICAL. O Next 16 entrou em 2026-12-27 e o React 19 em 2026-12-31.
 - **S-14 — Ciclo de vida do token:** o access token JWT expira em 60 minutos e não há refresh token nem lista de revogação. Um token vazado é válido até expirar. Aceito para a v1.0; revisitar se o Portal do Cliente passar a ter uso amplo.
 - **Provedor de LLM (RF-15, R-10):** o envio de fotos/descrições a um provedor externo (A02) continua bloqueado por B-04 até a definição de provedor e política de retenção.
 
