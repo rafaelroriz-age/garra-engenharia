@@ -8,6 +8,7 @@ import { useIdParam } from "@/lib/use-id-param";
 import { useModoLeitura } from "@/lib/modo-leitura";
 import { normalizePaginated } from "@/lib/types";
 import type {
+  Foto,
   Localizacao,
   Ocorrencia,
   Paginated,
@@ -138,6 +139,10 @@ export default function OcorrenciasPage() {
   function handleSaved() {
     void carregarOcorrencias();
     void carregarTodasOcorrencias();
+  }
+
+  function handleFotosChange(ocorrenciaId: string, fotos: Foto[]) {
+    setOcorrencias((lista) => lista.map((item) => (item.id === ocorrenciaId ? { ...item, fotos } : item)));
   }
 
   async function handleExcluir(ocorrencia: Ocorrencia) {
@@ -316,6 +321,7 @@ export default function OcorrenciasPage() {
         tiposFalha={tiposFalha}
         localizacoes={localizacoes}
         onSaved={handleSaved}
+        onFotosChange={handleFotosChange}
       />
     </div>
   );
