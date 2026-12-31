@@ -98,7 +98,7 @@ Arquivos em `.github/workflows/`. Todos os workflows devem falhar rápido (lint/
 
 Gatilhos: `pull_request` para `main`; `push` em `main_front`, `main_back` e `main` (`ci.yml`, bloco `on:`). Execuções antigas da mesma branch são canceladas (`concurrency`). Jobs, como estão no arquivo:
 
-1. **`backend`** (`04_backend`, Python 3.12, serviço `postgres:16-alpine` do Actions na porta 5432, `ENVIRONMENT=test`):
+1. **`backend`** (`04_backend`, Python 3.15, serviço `postgres:16-alpine` do Actions na porta 5432, `ENVIRONMENT=test`):
    - `pip install -r requirements.txt` e `pip install ruff` (o `ruff` não está em `requirements.txt`);
    - `ruff check .` com `continue-on-error: true` — **não bloqueia** o merge (comentário no arquivo: "Lint ainda não é bloqueante");
    - `pytest --maxfail=1`. O job não roda `alembic upgrade head` antes; se os testes que dependem de tabela passam assim no Actions: **não determinado** (logs não consultados).

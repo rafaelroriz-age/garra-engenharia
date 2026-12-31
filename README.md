@@ -35,7 +35,7 @@ Não se criam pastas novas na raiz (DEC-09).
 
 ## Início rápido
 
-Requer Docker, Python 3.12 e Node 20. A sequência completa e os problemas conhecidos estão no [guia de desenvolvimento](00_docs/guia-desenvolvimento.md).
+Requer Docker, Python 3.15 e Node 20. A sequência completa e os problemas conhecidos estão no [guia de desenvolvimento](00_docs/guia-desenvolvimento.md).
 
 ```powershell
 cd 05_infra

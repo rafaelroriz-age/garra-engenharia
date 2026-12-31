@@ -107,7 +107,7 @@ Versões e licenças do `package-lock.json`.
 
 | Imagem | Onde | Versão/tag | Licença | Finalidade | Custo | Risco |
 |---|---|---|---|---|---|---|
-| `python` | `04_backend/Dockerfile`, `04_backend/Dockerfile.render` | `3.12-slim` | não determinado | Base do backend | não determinado | — |
+| `python` | `04_backend/Dockerfile`, `04_backend/Dockerfile.render` | `3.15-slim` | não determinado | Base do backend | não determinado | — |
 | `node` | `03_frontend/Dockerfile` | `24-alpine` | não determinado | Base do frontend | não determinado | — |
 | `postgres` | `05_infra/docker-compose.yml`, `docker-compose.prod.yml` | `16-alpine` | não determinado | Banco PostgreSQL 16 | não determinado | — |
 | `minio/minio` | idem | `latest` | não determinado | Storage S3-compatível (ADR-02) | não determinado | Tag `latest` não fixa a versão; MinIO no CI e nas imagens é ação humana pendente (`00_docs/backlog-auto/habilitar-minio.md`) |
