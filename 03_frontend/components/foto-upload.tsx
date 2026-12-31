@@ -1,14 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Clipboard, GripVertical, ImageUp, Loader2, PencilRuler, Sparkles, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Clipboard, ImageUp, Loader2, PencilRuler, Sparkles, Trash2 } from "lucide-react";
 
-import { api, ApiError } from "@/lib/api-client";
+import { api, ApiError, uploadImagem } from "@/lib/api-client";
 import { LEGENDA_MAX_LENGTH, type Foto, type FotoUploadResult, type OrigemFoto } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { LegendaContador } from "@/components/legenda-contador";
 import { ApiErrorAlert } from "@/components/api-error-alert";
+import { FotoMiniatura } from "@/components/foto-miniatura";
 import { PhotoAnnotationEditor } from "@/components/photo-annotation-editor";
 import { LegendaIAPainel } from "@/components/legenda-ia-painel";
 import { useUsuarioAtual } from "@/lib/use-usuario-atual";
@@ -53,6 +55,25 @@ function validateFile(file: File): string | null {
   return null;
 }
 
+/** Mesma ordem da API e dos relatórios: `ordem`, nula por último, depois `id`. */
+function ordenarFotos(fotos: Foto[]): Foto[] {
+  const posicao = (foto: Foto) => foto.ordem ?? Number.MAX_SAFE_INTEGER;
+  return [...fotos].sort((a, b) => posicao(a) - posicao(b) || (a.id < b.id ? -1 : 1));
+}
+
+/**
+ * Posição da próxima foto, no fim da lista. Com fotos antigas sem `ordem`, fica sem valor: um número
+ * a poria antes delas (nulas vêm por último).
+ */
+function proximaOrdem(fotos: Foto[]): number | undefined {
+  let proxima = 0;
+  for (const { ordem } of fotos) {
+    if (ordem == null) return undefined;
+    proxima = Math.max(proxima, ordem + 1);
+  }
+  return proxima;
+}
+
 /**
  * Componente reutilizável de upload de fotos (BL-11, RF-05; reaproveitado pela
  * BL-14 para Ocorrências do LTIP, ver RN-03):
@@ -94,6 +115,11 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
   const [comprimentoLegenda, setComprimentoLegenda] = useState<Record<string, number>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
   const fotosRef = useRef(fotos);
+  const onChangeRef = useRef(onChange);
+  const abrindoAnotacaoRef = useRef(false);
+  const [reordenando, setReordenando] = useState(false);
+  const [fotoARemover, setFotoARemover] = useState<Foto | null>(null);
+  const [removendo, setRemovendo] = useState(false);
   // Legenda por IA (BL-35, RF-15): só a equipe (auditor/auxiliar) gera e aprova, como no backend
   // (`require_equipe`). Enquanto o perfil carrega, o painel fica oculto (ver `useUsuarioAtual`).
   const { isAuditor, isAuxiliar } = useUsuarioAtual();
@@ -110,24 +136,91 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
 
   useEffect(() => {
     fotosRef.current = fotos;
-  }, [fotos]);
+    onChangeRef.current = onChange;
+  }, [fotos, onChange]);
+
+  /**
+   * Única saída para o componente pai. Usa o `onChange` mais recente: uma resposta demorada não pode
+   * devolver ao pai o registro como estava quando a requisição começou.
+   */
+  const aplicarFotos = useCallback((proximas: Foto[]) => {
+    fotosRef.current = proximas;
+    onChangeRef.current(proximas);
+  }, []);
+
+  /** Troca a foto pela resposta da API, menos a `ordem`, que pode estar em gravação (`moveFoto`). */
+  const substituirFoto = useCallback(
+    (atualizada: Foto) => {
+      aplicarFotos(
+        fotosRef.current.map((item) => (item.id === atualizada.id ? { ...atualizada, ordem: item.ordem } : item))
+      );
+    },
+    [aplicarFotos]
+  );
+
+  /** Só a URL muda na lista: trocar a foto inteira apagaria uma legenda em digitação. */
+  const renovarUrl = useCallback(
+    async (fotoId: string): Promise<string | null> => {
+      try {
+        const { url_publica: url } = await api.get<Foto>(`/fotos/${fotoId}`);
+        if (!url) return null;
+        aplicarFotos(fotosRef.current.map((item) => (item.id === fotoId ? { ...item, url_publica: url } : item)));
+        return url;
+      } catch {
+        return null; // a miniatura mostra o aviso
+      }
+    },
+    [aplicarFotos]
+  );
 
   const targetId = ocorrenciaId ?? visitaId;
-  const linkEndpoint = ocorrenciaId ? `/ocorrencias/${ocorrenciaId}/fotos` : `/visitas/${visitaId}/fotos`;
+  const registroEndpoint = ocorrenciaId ? `/ocorrencias/${ocorrenciaId}` : `/visitas/${visitaId}`;
 
   const linkFoto = useCallback(
-    async (upload: FotoUploadResult, origem: OrigemFoto, legenda = "") => {
-      const foto = await api.post<Foto>(linkEndpoint, {
+    (upload: FotoUploadResult, origem: OrigemFoto, legenda: string) =>
+      api.post<Foto>(`${registroEndpoint}/fotos`, {
         storage_key: upload.storage_key,
         url_publica: upload.url,
         legenda,
         origem,
-      });
-      const nextFotos = [...fotosRef.current, foto];
-      fotosRef.current = nextFotos;
-      onChange(nextFotos);
+        ordem: proximaOrdem(fotosRef.current),
+      }),
+    [registroEndpoint]
+  );
+
+  /**
+   * Descarta o arquivo de um vínculo que falhou (`DELETE /fotos/upload`), para não deixar sobra no
+   * storage. O 409 indica que o vínculo foi gravado e só a resposta se perdeu: devolve essa foto, para
+   * uma nova tentativa não duplicá-la. Falha no descarte não esconde o erro original de quem chama.
+   */
+  const descartarUpload = useCallback(
+    async (storageKey: string): Promise<Foto | undefined> => {
+      try {
+        await api.delete("/fotos/upload", { body: { storage_key: storageKey } });
+      } catch (err) {
+        if (!(err instanceof ApiError) || err.status !== 409) return undefined;
+        const registro = await api.get<{ fotos?: Foto[] }>(registroEndpoint).catch(() => null);
+        return registro?.fotos?.find((item) => item.storage_key === storageKey);
+      }
+      return undefined;
     },
-    [onChange, linkEndpoint]
+    [registroEndpoint]
+  );
+
+  const enviarFoto = useCallback(
+    async (file: File, origem: OrigemFoto, legenda = "") => {
+      const upload = await uploadImagem(file);
+      let foto: Foto;
+      try {
+        foto = await linkFoto(upload, origem, legenda);
+      } catch (err) {
+        const gravada = await descartarUpload(upload.storage_key);
+        if (!gravada) throw err;
+        foto = gravada;
+      }
+      aplicarFotos([...fotosRef.current, foto]);
+    },
+    [linkFoto, descartarUpload, aplicarFotos]
   );
 
   /** `PUT` da legenda feito fora do painel de IA (campo do card ou anotação), sinalizado a ele. */
@@ -143,6 +236,7 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
     }
   }, []);
 
+  /** Lança o erro em vez de mostrá-lo aqui: o editor continua aberto com a marcação e o exibe. */
   const uploadAnnotatedFile = useCallback(
     async (file: File, origin: "upload" | "clipboard", fotoId?: string | null, legenda?: string) => {
       setError(null);
@@ -153,36 +247,38 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
           const original = fotosRef.current.find((item) => item.id === fotoId);
           if (original && legenda !== (original.legenda ?? "").trim()) {
             const atualizada = await gravarLegenda(fotoId, legenda);
-            const proximas = fotosRef.current.map((item) => (item.id === fotoId ? atualizada : item));
-            fotosRef.current = proximas;
-            onChange(proximas);
+            substituirFoto(atualizada);
             avisarSeDesfezAprovacao(original, atualizada);
           }
         }
-        const formData = new FormData();
-        formData.append("arquivo", file);
-        const upload = await api.post<FotoUploadResult>("/fotos/upload", formData, { raw: true });
         // Origem do editor → valor aceito pelo backend. Clipboard = captura Lightshot (integração da Opção A).
         const origemBackend: OrigemFoto = origin === "clipboard" ? "lightshot" : "upload_manual";
-        await linkFoto(upload, origemBackend, legenda ?? "");
-      } catch (err) {
-        setError(err instanceof Error ? err : new Error("Falha ao enviar arquivo."));
+        await enviarFoto(file, origemBackend, legenda);
       } finally {
         setIsUploading(false);
       }
     },
-    [linkFoto, onChange, avisarSeDesfezAprovacao, gravarLegenda]
+    [enviarFoto, substituirFoto, avisarSeDesfezAprovacao, gravarLegenda]
   );
 
   const openAnnotationEditor = useCallback((source: Blob | File, origin: "upload" | "clipboard") => {
     setAnnotationState({ isOpen: true, source, origin, fotoId: null });
   }, []);
 
-  const abrirAnotacaoDeFoto = useCallback((foto: Foto) => {
-    if (!foto.url_publica) return;
-    setAvisoLegenda(null);
-    setAnnotationState({ isOpen: true, source: foto.url_publica, origin: "upload", fotoId: foto.id });
-  }, []);
+  const abrirAnotacaoDeFoto = useCallback(
+    async (foto: Foto) => {
+      if (abrindoAnotacaoRef.current) return;
+      abrindoAnotacaoRef.current = true;
+      setAvisoLegenda(null);
+      // A miniatura já carregada não avisa que a URL venceu; o editor baixa a imagem de novo.
+      const source = (await renovarUrl(foto.id)) ?? foto.url_publica ?? null;
+      abrindoAnotacaoRef.current = false;
+      setAnnotationState((atual) =>
+        atual.isOpen || !source ? atual : { isOpen: true, source, origin: "upload", fotoId: foto.id }
+      );
+    },
+    [renovarUrl]
+  );
 
   const uploadFiles = useCallback(
     async (files: FileList | File[]) => {
@@ -210,10 +306,7 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
             continue;
           }
           try {
-            const formData = new FormData();
-            formData.append("arquivo", file);
-            const upload = await api.post<FotoUploadResult>("/fotos/upload", formData, { raw: true });
-            await linkFoto(upload, "upload_manual");
+            await enviarFoto(file, "upload_manual");
           } catch (err) {
             falhas.push(`${file.name}: ${err instanceof Error ? err.message : "falha ao enviar."}`);
           }
@@ -226,7 +319,7 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
         setError(new Error(`${falhas.length} de ${fileArray.length} fotos não foram enviadas. ${falhas.join(" ")}`));
       }
     },
-    [openAnnotationEditor, linkFoto]
+    [openAnnotationEditor, enviarFoto]
   );
 
   const handleClipboardPaste = useCallback(async () => {
@@ -267,7 +360,8 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
     }
   }, [openAnnotationEditor]);
 
-  const podeColar = Boolean(targetId) && !annotationState.isOpen && !isUploading && !bloquearEscrita;
+  const podeColar =
+    Boolean(targetId) && !annotationState.isOpen && !fotoARemover && !isUploading && !bloquearEscrita;
 
   useEffect(() => {
     const instancia = instanciaRef.current;
@@ -319,57 +413,63 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
       try {
         // Chamado no `blur`: o botão do painel já está desabilitado quando o clique chega.
         const updated = await gravarLegenda(foto.id, legenda);
-        const nextFotos = fotosRef.current.map((item) => (item.id === foto.id ? updated : item));
-        fotosRef.current = nextFotos;
-        onChange(nextFotos);
+        substituirFoto(updated);
         avisarSeDesfezAprovacao(foto, updated);
       } catch (err) {
         setError(err instanceof Error ? err : new Error("Falha ao atualizar legenda."));
       }
     },
-    [onChange, avisarSeDesfezAprovacao, gravarLegenda]
-  );
-
-  const substituirFoto = useCallback(
-    (updated: Foto) => {
-      const nextFotos = fotosRef.current.map((item) => (item.id === updated.id ? updated : item));
-      fotosRef.current = nextFotos;
-      onChange(nextFotos);
-    },
-    [onChange]
+    [substituirFoto, avisarSeDesfezAprovacao, gravarLegenda]
   );
 
   const removeFoto = useCallback(
     async (foto: Foto) => {
+      setError(null);
+      setRemovendo(true);
       try {
         await api.delete(`/fotos/${foto.id}`);
-        const nextFotos = fotosRef.current.filter((item) => item.id !== foto.id);
-        fotosRef.current = nextFotos;
-        onChange(nextFotos);
+        aplicarFotos(fotosRef.current.filter((item) => item.id !== foto.id));
       } catch (err) {
         setError(err instanceof Error ? err : new Error("Falha ao remover foto."));
+      } finally {
+        setRemovendo(false);
+        setFotoARemover(null);
       }
     },
-    [onChange]
+    [aplicarFotos]
   );
 
   const moveFoto = useCallback(
-    async (index: number, direction: -1 | 1) => {
+    async (fotoId: string, direction: -1 | 1) => {
+      const reordered = ordenarFotos(fotosRef.current);
+      const index = reordered.findIndex((item) => item.id === fotoId);
       const targetIndex = index + direction;
-      if (targetIndex < 0 || targetIndex >= fotosRef.current.length) return;
-      const reordered = [...fotosRef.current];
+      if (index < 0 || targetIndex < 0 || targetIndex >= reordered.length) return;
       [reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]];
-      fotosRef.current = reordered;
-      onChange(reordered);
-      try {
-        await Promise.all(
-          reordered.map((foto, ordem) => api.put<Foto>(`/fotos/${foto.id}`, { ordem }))
+      const mudaram = reordered
+        .map((foto, ordem) => ({ id: foto.id, ordem, anterior: foto.ordem }))
+        .filter((item) => item.ordem !== item.anterior);
+
+      setError(null);
+      setReordenando(true);
+      aplicarFotos(reordered.map((foto, ordem) => ({ ...foto, ordem })));
+      const resultados = await Promise.allSettled(
+        mudaram.map(({ id, ordem }) => api.put<Foto>(`/fotos/${id}`, { ordem }))
+      );
+      // O que o servidor recusou volta à ordem anterior: a tela mostra só o que está gravado.
+      const recusadas = new Map(
+        mudaram.filter((_, i) => resultados[i].status === "rejected").map((item) => [item.id, item.anterior])
+      );
+      if (recusadas.size > 0) {
+        aplicarFotos(
+          fotosRef.current.map((foto) => (recusadas.has(foto.id) ? { ...foto, ordem: recusadas.get(foto.id) } : foto))
         );
-      } catch (err) {
-        setError(err instanceof Error ? err : new Error("Falha ao reordenar fotos."));
+        const motivo: unknown = resultados.find((item) => item.status === "rejected")?.reason;
+        setError(motivo instanceof Error ? motivo : new Error("Falha ao reordenar fotos."));
       }
+      setReordenando(false);
     },
-    [onChange]
+    [aplicarFotos]
   );
 
   const annotationFoto = annotationState.fotoId
@@ -473,15 +573,40 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
               }
             : undefined
         }
-        onSave={(file, legenda) => {
+        onSave={async (file, legenda) => {
           const { origin, fotoId } = annotationState;
+          await uploadAnnotatedFile(file, origin ?? "upload", fotoId, legenda);
           setAnnotationState({ isOpen: false, source: null, origin: null, fotoId: null });
-          void uploadAnnotatedFile(file, origin ?? "upload", fotoId, legenda);
         }}
         onCancel={() => {
           setAnnotationState({ isOpen: false, source: null, origin: null, fotoId: null });
         }}
       />
+
+      <Dialog open={fotoARemover !== null} onOpenChange={(open) => !open && !removendo && setFotoARemover(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remover foto?</DialogTitle>
+            <DialogDescription>
+              {fotoARemover?.legenda ? `A foto «${fotoARemover.legenda}»` : "A foto"} será apagada. Esta ação não pode ser
+              desfeita.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setFotoARemover(null)} disabled={removendo}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => fotoARemover && void removeFoto(fotoARemover)}
+              disabled={removendo}
+            >
+              {removendo ? "Removendo..." : "Confirmar remoção"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {avisoLegenda ? (
         <p role="status" className="rounded-md border border-dashed p-2 text-xs text-muted-foreground">
@@ -491,135 +616,139 @@ export function FotoUpload({ visitaId, ocorrenciaId, fotos, onChange }: FotoUplo
 
       {fotos.length > 0 ? (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-          {fotos
-            .slice()
-            .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))
-            .map((foto, index) => {
-              // Modo leitura já desabilita tudo: os textos sobre editar/remover não se aplicam.
-              const aprovadaEditavel = foto.status_validacao_ia === "aprovada" && !bloquearEscrita;
-              // Usabilidade apenas: o backend recusa com 403 (SEG-IA-06).
-              const remocaoSoAuditor = aprovadaEditavel && isAuxiliar;
-              const avisoEdicaoId = `legenda-${foto.id}-aviso-edicao`;
-              const avisoRemocaoId = `foto-${foto.id}-aviso-remocao`;
-              return (
-                <li key={foto.id} className="space-y-1.5 rounded-md border p-2">
-                  {bloquearEscrita ? (
-                    // Modo leitura (DEC-57): o snapshot não traz os bytes das fotos.
-                    <div className="flex h-24 w-full items-center justify-center rounded bg-muted px-2 text-center text-xs text-muted-foreground">
-                      {TEXTO_INDISPONIVEL}
-                    </div>
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={foto.url_publica ?? undefined}
-                      alt={foto.legenda || "Foto vinculada à visita"}
-                      className="h-24 w-full rounded object-cover"
-                    />
-                  )}
-                  <label className="sr-only" htmlFor={`legenda-${foto.id}`}>
-                    Legenda da foto
-                  </label>
-                  <Input
-                    key={`legenda-${foto.id}-${foto.legenda ?? ""}`}
-                    id={`legenda-${foto.id}`}
-                    defaultValue={foto.legenda ?? ""}
-                    placeholder="Legenda técnica"
-                    className="h-7 text-xs"
-                    maxLength={LEGENDA_MAX_LENGTH}
-                    disabled={bloquearEscrita}
-                    aria-describedby={`legenda-${foto.id}-contador${aprovadaEditavel ? ` ${avisoEdicaoId}` : ""}`}
-                    onChange={(event) => {
-                      const { value } = event.target;
-                      setComprimentoLegenda((atual) => ({ ...atual, [foto.id]: value.length }));
-                    }}
-                    onBlur={(event) => {
-                      if (event.target.value !== (foto.legenda ?? "")) {
-                        void updateLegenda(foto, event.target.value);
-                      }
-                    }}
-                  />
-                  <LegendaContador
-                    id={`legenda-${foto.id}-contador`}
-                    atual={comprimentoLegenda[foto.id] ?? (foto.legenda ?? "").length}
-                    maximo={LEGENDA_MAX_LENGTH}
-                    className="block text-right text-[11px]"
-                  />
-                  {aprovadaEditavel ? (
-                    <p id={avisoEdicaoId} className="text-[11px] text-muted-foreground">
-                      Editar a legenda desfaz a aprovação.
-                    </p>
-                  ) : null}
-                  {podeUsarLegendaIA && foto.status_validacao_ia ? (
-                    <p className="text-[11px] text-muted-foreground">
-                      {foto.status_validacao_ia === "aprovada"
-                        ? "Legenda IA: aprovada"
-                        : "Legenda IA: pendente de aprovação"}
-                    </p>
-                  ) : null}
-                  <div className="flex items-center justify-between">
-                    <div className="flex gap-0.5">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6"
-                        onClick={() => void moveFoto(index, -1)}
-                        disabled={index === 0 || bloquearEscrita}
-                        aria-label="Mover foto para cima na ordem"
-                      >
-                        <GripVertical className="h-3.5 w-3.5 rotate-90" aria-hidden="true" />
-                      </Button>
-                    </div>
-                    {foto.url_publica ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6"
-                        onClick={() => abrirAnotacaoDeFoto(foto)}
-                        disabled={bloquearEscrita}
-                        aria-label="Anotar foto"
-                        title="Anotar foto"
-                      >
-                        <PencilRuler className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Button>
-                    ) : null}
-                    {podeUsarLegendaIA ? (
-                      <Button
-                        type="button"
-                        variant={fotoLegendaIAId === foto.id ? "secondary" : "ghost"}
-                        size="icon"
-                        className="h-6 w-6"
-                        onClick={() => setFotoLegendaIAId((atual) => (atual === foto.id ? null : foto.id))}
-                        disabled={bloquearEscrita}
-                        aria-label="Legenda com IA"
-                        aria-pressed={fotoLegendaIAId === foto.id}
-                        title="Legenda com IA"
-                      >
-                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Button>
-                    ) : null}
+          {ordenarFotos(fotos).map((foto, index) => {
+            // Modo leitura já desabilita tudo: os textos sobre editar/remover não se aplicam.
+            const aprovadaEditavel = foto.status_validacao_ia === "aprovada" && !bloquearEscrita;
+            // Usabilidade apenas: o backend recusa com 403 (SEG-IA-06).
+            const remocaoSoAuditor = aprovadaEditavel && isAuxiliar;
+            const avisoEdicaoId = `legenda-${foto.id}-aviso-edicao`;
+            const avisoRemocaoId = `foto-${foto.id}-aviso-remocao`;
+            return (
+              <li key={foto.id} className="space-y-1.5 rounded-md border p-2">
+                {bloquearEscrita ? (
+                  // Modo leitura (DEC-57): o snapshot não traz os bytes das fotos.
+                  <div className="flex h-24 w-full items-center justify-center rounded bg-muted px-2 text-center text-xs text-muted-foreground">
+                    {TEXTO_INDISPONIVEL}
+                  </div>
+                ) : (
+                  <FotoMiniatura foto={foto} onRenovarUrl={renovarUrl} />
+                )}
+                <label className="sr-only" htmlFor={`legenda-${foto.id}`}>
+                  Legenda da foto
+                </label>
+                <Input
+                  key={`legenda-${foto.id}-${foto.legenda ?? ""}`}
+                  id={`legenda-${foto.id}`}
+                  defaultValue={foto.legenda ?? ""}
+                  placeholder="Legenda técnica"
+                  className="h-7 text-xs"
+                  maxLength={LEGENDA_MAX_LENGTH}
+                  disabled={bloquearEscrita}
+                  aria-describedby={`legenda-${foto.id}-contador${aprovadaEditavel ? ` ${avisoEdicaoId}` : ""}`}
+                  onChange={(event) => {
+                    const { value } = event.target;
+                    setComprimentoLegenda((atual) => ({ ...atual, [foto.id]: value.length }));
+                  }}
+                  onBlur={(event) => {
+                    if (event.target.value !== (foto.legenda ?? "")) {
+                      void updateLegenda(foto, event.target.value);
+                    }
+                  }}
+                />
+                <LegendaContador
+                  id={`legenda-${foto.id}-contador`}
+                  atual={comprimentoLegenda[foto.id] ?? (foto.legenda ?? "").length}
+                  maximo={LEGENDA_MAX_LENGTH}
+                  className="block text-right text-[11px]"
+                />
+                {aprovadaEditavel ? (
+                  <p id={avisoEdicaoId} className="text-[11px] text-muted-foreground">
+                    Editar a legenda desfaz a aprovação.
+                  </p>
+                ) : null}
+                {podeUsarLegendaIA && foto.status_validacao_ia ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    {foto.status_validacao_ia === "aprovada"
+                      ? "Legenda IA: aprovada"
+                      : "Legenda IA: pendente de aprovação"}
+                  </p>
+                ) : null}
+                {/* Alvo de toque de 40 px em qualquer tela; no card estreito os botões quebram de linha. */}
+                <div className="flex flex-wrap items-center">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-10 w-10"
+                    onClick={() => void moveFoto(foto.id, -1)}
+                    disabled={index === 0 || reordenando || bloquearEscrita}
+                    aria-label="Mover foto para cima na ordem"
+                    title="Mover para cima"
+                  >
+                    <ArrowUp aria-hidden="true" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-10 w-10"
+                    onClick={() => void moveFoto(foto.id, 1)}
+                    disabled={index === fotos.length - 1 || reordenando || bloquearEscrita}
+                    aria-label="Mover foto para baixo na ordem"
+                    title="Mover para baixo"
+                  >
+                    <ArrowDown aria-hidden="true" />
+                  </Button>
+                  {foto.url_publica ? (
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="h-6 w-6 text-destructive hover:text-destructive"
-                      onClick={() => void removeFoto(foto)}
-                      disabled={bloquearEscrita || remocaoSoAuditor}
-                      aria-label="Remover foto"
-                      aria-describedby={remocaoSoAuditor ? avisoRemocaoId : undefined}
+                      className="h-10 w-10"
+                      onClick={() => void abrirAnotacaoDeFoto(foto)}
+                      disabled={bloquearEscrita}
+                      aria-label="Anotar foto"
+                      title="Anotar foto"
                     >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <PencilRuler aria-hidden="true" />
                     </Button>
-                  </div>
-                  {remocaoSoAuditor ? (
-                    <p id={avisoRemocaoId} className="text-[11px] text-muted-foreground">
-                      Só o auditor remove foto com legenda aprovada.
-                    </p>
                   ) : null}
-                </li>
-              );
-            })}
+                  {podeUsarLegendaIA ? (
+                    <Button
+                      type="button"
+                      variant={fotoLegendaIAId === foto.id ? "secondary" : "ghost"}
+                      size="icon"
+                      className="h-10 w-10"
+                      onClick={() => setFotoLegendaIAId((atual) => (atual === foto.id ? null : foto.id))}
+                      disabled={bloquearEscrita}
+                      aria-label="Legenda com IA"
+                      aria-pressed={fotoLegendaIAId === foto.id}
+                      title="Legenda com IA"
+                    >
+                      <Sparkles aria-hidden="true" />
+                    </Button>
+                  ) : null}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-10 w-10 text-destructive hover:text-destructive"
+                    onClick={() => setFotoARemover(foto)}
+                    disabled={bloquearEscrita || remocaoSoAuditor}
+                    aria-label="Remover foto"
+                    aria-describedby={remocaoSoAuditor ? avisoRemocaoId : undefined}
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                </div>
+                {remocaoSoAuditor ? (
+                  <p id={avisoRemocaoId} className="text-[11px] text-muted-foreground">
+                    Só o auditor remove foto com legenda aprovada.
+                  </p>
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="text-xs text-muted-foreground">Nenhuma foto vinculada ainda.</p>

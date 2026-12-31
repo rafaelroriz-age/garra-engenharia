@@ -197,6 +197,8 @@ test.describe("Card de foto com legenda aprovada (T34)", () => {
     await abrirCard(page);
     await expect(page.getByText(DICA_REMOCAO)).toHaveCount(0);
     await page.getByRole("button", { name: "Remover foto" }).click();
+    expect(removida).toBe(false); // a remoção pede confirmação (T196)
+    await page.getByRole("button", { name: "Confirmar remoção" }).click();
 
     await expect(page.getByText("Nenhuma foto vinculada ainda.")).toBeVisible();
     expect(removida).toBe(true);

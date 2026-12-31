@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { LegendaContador } from "@/components/legenda-contador";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -43,8 +44,11 @@ export interface LegendaContextoEditor {
 interface PhotoAnnotationEditorProps {
   isOpen: boolean;
   imageSource: Blob | File | string | null;
-  /** `legenda` só é informada quando há `legendaContexto` (foto existente). */
-  onSave: (file: File, legenda?: string) => void;
+  /**
+   * Envia a foto; `legenda` só é informada quando há `legendaContexto` (foto existente). Quem chama
+   * fecha o editor no sucesso; se a promessa falhar, ele fica aberto, com a marcação, para nova tentativa.
+   */
+  onSave: (file: File, legenda?: string) => Promise<void>;
   onCancel: () => void;
   legendaContexto?: LegendaContextoEditor;
 }
@@ -286,6 +290,9 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [erroEnvio, setErroEnvio] = useState<string | null>(null);
+  // Sem a imagem carregada, salvar enviaria um quadro em branco.
+  const podeSalvar = !isSaving && !isLoading && !error;
 
   useEffect(() => {
     activeToolRef.current = activeTool;
@@ -486,6 +493,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
       try {
         setIsLoading(true);
         setError(null);
+        setErroEnvio(null);
         desfazerRef.current = [];
         refazerRef.current = [];
         recorteRef.current = null;
@@ -839,11 +847,12 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
 
   const handleSave = async () => {
     const canvas = fabricCanvasRef.current;
-    if (!canvas || isSaving) {
+    if (!canvas || !podeSalvar) {
       return;
     }
 
     setIsSaving(true);
+    setErroEnvio(null);
     try {
       // Recorte marcado e ainda não aplicado vale ao salvar: a imagem achatada é a área visível.
       aplicarRecorte();
@@ -854,9 +863,9 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
       const response = await fetch(dataUrl);
       const blob = await response.blob();
       const annotatedFile = createImageFileFromBlob(blob, "foto-anotada.png");
-      onSave(annotatedFile, legendaContexto ? legendaTexto.trim() : undefined);
+      await onSave(annotatedFile, legendaContexto ? legendaTexto.trim() : undefined);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Falha ao salvar a imagem anotada.");
+      setErroEnvio(err instanceof Error ? err.message : "Falha ao enviar a foto.");
     } finally {
       setIsSaving(false);
     }
@@ -872,7 +881,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
       if (event.defaultPrevented || event.isComposing || campoDeTextoEmFoco()) {
         return;
       }
-      if (isLoading || !fabricCanvasRef.current) {
+      if (isLoading || isSaving || !fabricCanvasRef.current) {
         return;
       }
       const tecla = event.key.toLowerCase();
@@ -927,7 +936,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
    * descarta só o recorte).
    */
   const handleEscapeKeyDown = (event: KeyboardEvent) => {
-    if (campoDeTextoEmFoco()) {
+    if (isSaving || campoDeTextoEmFoco()) {
       event.preventDefault();
       return;
     }
@@ -944,9 +953,10 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
   const separador = <span aria-hidden="true" className="mx-1 h-8 w-px bg-border" />;
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onCancel()}>
-      <DialogContent className="max-w-6xl overflow-hidden p-0 sm:rounded-xl" onEscapeKeyDown={handleEscapeKeyDown}>
-        <div className="flex flex-col gap-4 p-4 sm:p-6">
+    <Dialog open={isOpen} onOpenChange={(open) => !open && !isSaving && onCancel()}>
+      <DialogContent className="max-w-6xl p-0 sm:rounded-xl sm:p-0" onEscapeKeyDown={handleEscapeKeyDown}>
+        {/* Foto maior que a tela: só a área do canvas encolhe e rola; os botões e o erro de envio ficam à vista. */}
+        <div className="flex max-h-[calc(90vh-4px)] min-w-0 flex-col gap-4 p-4 sm:p-6">
           <DialogHeader className="text-left">
             <DialogTitle className="flex items-center gap-2 text-lg">
               <SquarePen className="h-5 w-5" aria-hidden="true" />
@@ -961,6 +971,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
           <div
             role="toolbar"
             aria-label="Ferramentas de marcação"
+            inert={isSaving}
             className="flex flex-wrap items-center gap-1.5 rounded-md border border-border bg-muted/40 p-2"
           >
             {TOOL_OPTIONS.map((tool) => {
@@ -1058,7 +1069,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
             ) : null}
           </div>
 
-          <div className="relative overflow-auto rounded-lg border border-border bg-background/80 p-2">
+          <div inert={isSaving} className="relative min-h-[200px] overflow-auto rounded-lg border border-border bg-background/80 p-2">
             {/* O <canvas> precisa continuar montado mesmo durante o carregamento — o
                 efeito que anexa o Fabric.Canvas depende de `canvasElement` já
                 existir (ver useEffect abaixo). Escondê-lo via `hidden` (sem remover
@@ -1099,6 +1110,7 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
                 value={legendaTexto}
                 onChange={(event) => setLegendaTexto(event.target.value)}
                 maxLength={LEGENDA_MAX_LENGTH}
+                disabled={isSaving}
                 aria-describedby="anotacao-legenda-contador"
                 className="min-h-[60px] text-sm"
               />
@@ -1124,14 +1136,24 @@ export function PhotoAnnotationEditor({ isOpen, imageSource, onSave, onCancel, l
             </section>
           ) : null}
 
+          {erroEnvio ? (
+            <Alert variant="destructive" role="alert">
+              <AlertTitle>A foto não foi enviada</AlertTitle>
+              <AlertDescription>
+                <p>{erroEnvio}</p>
+                <p>Sua marcação continua aqui. Tente novamente quando puder.</p>
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
           <DialogFooter className="flex-col-reverse sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" onClick={onCancel} title="Cancelar (Esc)">
+            <Button type="button" variant="outline" onClick={onCancel} disabled={isSaving} title="Cancelar (Esc)">
               <X className="mr-2 h-4 w-4" aria-hidden="true" />
               Cancelar
             </Button>
-            <Button type="button" onClick={() => void handleSave()} disabled={isSaving} title="Salvar (Enter)">
+            <Button type="button" onClick={() => void handleSave()} disabled={!podeSalvar} title="Salvar (Enter)">
               <Save className="mr-2 h-4 w-4" aria-hidden="true" />
-              {isSaving ? "Salvando..." : "Salvar marcação"}
+              {isSaving ? "Enviando..." : erroEnvio ? "Tentar novamente" : "Salvar marcação"}
             </Button>
           </DialogFooter>
         </div>

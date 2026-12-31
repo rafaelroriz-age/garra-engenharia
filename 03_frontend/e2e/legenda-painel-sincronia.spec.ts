@@ -221,6 +221,7 @@ test.describe("Painel de IA acompanha a edição feita no card (R-30)", () => {
 
   test("anotação: não aprova com o PUT em andamento e depois mostra a legenda nova", async ({ page }) => {
     // O upload da cópia anotada fica no 404 padrão: só interessa o PUT da legenda na foto original.
+    // O editor fica aberto até o envio terminar (T196), então a falha aparece nele e o teste cancela.
     await prepararPagina(page, fotoRascunho, 1500);
     const campo = await abrirPainel(page);
 
@@ -229,9 +230,12 @@ test.describe("Painel de IA acompanha a edição feita no card (R-30)", () => {
     await expect(dialog.locator("canvas").first()).toBeVisible({ timeout: 15_000 });
     await dialog.getByRole("textbox", { name: "Legenda da foto" }).fill(DO_CARD);
     await dialog.getByRole("button", { name: "Salvar marcação" }).click();
-    await expect(dialog).toBeHidden();
+    await expect(dialog.getByRole("button", { name: "Enviando..." })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Aprovar legenda", includeHidden: true })).toBeDisabled();
 
-    await expect(page.getByRole("button", { name: "Aprovar legenda" })).toBeDisabled();
+    await expect(dialog.getByRole("alert")).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+    await expect(dialog).toBeHidden();
     await expect(campo).toHaveValue(DO_CARD);
     await expect(page.getByRole("button", { name: "Aprovar legenda" })).toBeEnabled();
   });

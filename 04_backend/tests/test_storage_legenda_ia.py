@@ -41,7 +41,7 @@ class _FakeS3:
 def _client(fake: _FakeS3) -> S3StorageClient:
     cli = S3StorageClient.__new__(S3StorageClient)  # evita boto3/bucket real
     cli._bucket = "bkt"
-    cli._client = fake
+    cli._client = cli._client_assinatura = fake
     return cli
 
 
