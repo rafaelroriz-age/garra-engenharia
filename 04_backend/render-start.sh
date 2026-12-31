@@ -5,7 +5,7 @@
 # usuário sem privilégios `appuser` não consegue gravar nele (verificado com volume Docker:
 # GET /health -> "storage": "unavailable"). Este script roda como root só para criar o
 # diretório do storage local e passá-lo para `appuser`; em seguida troca de usuário com
-# `setpriv` (util-linux, já presente na python:3.12-slim) e executa o uvicorn.
+# `setpriv` (util-linux, já presente na python:3.15-slim) e executa o uvicorn.
 set -eu
 
 if [ "$(id -u)" = "0" ]; then
