@@ -4182,7 +4182,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. A e
 ```
 
 ### T199 · Integridade de ocorrências e contratos, índices e filtro por período
-- **Status:** doing
+- **Status:** done
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Backend
 - **Depende:** T195, T197
