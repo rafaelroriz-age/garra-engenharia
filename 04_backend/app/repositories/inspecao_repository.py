@@ -1,11 +1,11 @@
 """Repository de `Inspecao` (BL-10, RF-03)."""
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models import Inspecao, Visita
+from app.models import Inspecao, Ocorrencia, Relatorio, Visita
 
 
 async def get_by_id(db: AsyncSession, inspecao_id: uuid.UUID) -> Inspecao | None:
@@ -23,3 +23,12 @@ async def get_by_id(db: AsyncSession, inspecao_id: uuid.UUID) -> Inspecao | None
     if inspecao is not None:
         inspecao.visitas.sort(key=lambda visita: visita.seq_numero)
     return inspecao
+
+
+async def registros_existentes(db: AsyncSession, inspecao_id: uuid.UUID) -> list[str]:
+    """Quais registros a inspeção já tem: `visitas`, `ocorrências` e/ou `relatórios`."""
+    modelos = {"visitas": Visita, "ocorrências": Ocorrencia, "relatórios": Relatorio}
+    linha = (
+        await db.execute(select(*(exists().where(m.inspecao_id == inspecao_id) for m in modelos.values())))
+    ).one()
+    return [nome for nome, existe in zip(modelos, linha, strict=True) if existe]

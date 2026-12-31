@@ -6,6 +6,7 @@ Concentra a criação/atualização em cascata de `ContratoExecutor` e
 Work, Seção 9.11).
 """
 import uuid
+from datetime import date
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -33,8 +34,13 @@ async def list_paginated(
     tipo_servico: str | None = None,
     status_contrato: str | None = None,
     edificacao_id: uuid.UUID | None = None,
+    data_de: date | None = None,
+    data_ate: date | None = None,
 ) -> tuple[list[Contrato], int]:
-    """Lista contratos paginados, com filtro opcional por tipo, status e edificação."""
+    """Lista contratos paginados, com filtro opcional por tipo, status, edificação e período.
+
+    O período (inclusivo) é sobre `data_inicio`; com ele, contrato sem data de início fica de fora.
+    """
     base_stmt = select(Contrato)
     count_stmt = select(func.count()).select_from(Contrato)
 
@@ -47,6 +53,12 @@ async def list_paginated(
     if edificacao_id:
         base_stmt = base_stmt.where(Contrato.edificacao_id == edificacao_id)
         count_stmt = count_stmt.where(Contrato.edificacao_id == edificacao_id)
+    if data_de:
+        base_stmt = base_stmt.where(Contrato.data_inicio >= data_de)
+        count_stmt = count_stmt.where(Contrato.data_inicio >= data_de)
+    if data_ate:
+        base_stmt = base_stmt.where(Contrato.data_inicio <= data_ate)
+        count_stmt = count_stmt.where(Contrato.data_inicio <= data_ate)
 
     total = (await db.execute(count_stmt)).scalar_one()
     result = await db.execute(

@@ -115,8 +115,9 @@ async def obter_dashboard(
                     "somatorio": 0.0,
                 }
             item_gravidade = gravidade_por_subsistema[subsistema_id]
-            item_gravidade["total"] += 1
-            item_gravidade["somatorio"] += float(ocorrencia.gut_gravidade or 0.0)
+            if ocorrencia.gut_gravidade is not None:
+                item_gravidade["total"] += 1
+                item_gravidade["somatorio"] += float(ocorrencia.gut_gravidade)
 
     return DashboardEdificacaoRead(
         edificacao_id=edificacao.id,
@@ -146,6 +147,7 @@ async def obter_dashboard(
                 subsistema_id=dados["subsistema_id"],
                 subsistema_nome=dados["subsistema_nome"],
                 sistema_nome=dados["sistema_nome"],
+                # 0.0 = nenhuma ocorrência com nota (a escala começa em 1); o contrato exige número.
                 media_gravidade=(
                     float(dados["somatorio"]) / float(dados["total"])
                     if int(dados["total"]) > 0
