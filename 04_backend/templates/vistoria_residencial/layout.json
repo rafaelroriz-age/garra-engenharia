@@ -118,7 +118,7 @@
     ],
     "linhas": [
       "{{ fiscal.nome }}",
-      "Eng. Civil - CREA nº {{ fiscal.crea }}",
+      "{% if fiscal.titulo_profissional %}{{ fiscal.titulo_profissional }} - {% endif %}CREA nº {{ fiscal.crea }}",
       "{{ fiscal.email }} / {{ fiscal.telefone }}"
     ],
     "familia": "Times New Roman",

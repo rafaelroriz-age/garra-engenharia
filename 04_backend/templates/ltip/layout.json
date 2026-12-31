@@ -71,8 +71,8 @@
   },
   "rodape": {
     "linhas": [
-      "Eng. Civil - CREA-GO nº 1020613386/D-GO",
-      "roniel.engcivil@gmail.com / (62) 9 8250-9779"
+      "{% if fiscal.titulo_profissional %}{{ fiscal.titulo_profissional }} - {% endif %}CREA nº {{ fiscal.crea }}",
+      "{{ fiscal.contato }}"
     ],
     "numeracao_pagina": true,
     "topo_pt": 788.0
