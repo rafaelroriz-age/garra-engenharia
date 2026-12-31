@@ -4167,7 +4167,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. RN-
 ```
 
 ### T198 · Mostrar os avisos da emissão e as pendências na tela do relatório
-- **Status:** doing
+- **Status:** done
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Frontend
 - **Depende:** T197
