@@ -4,9 +4,12 @@ Listar, criar (com senha provisória), editar, desativar, reativar e gerar nova 
 Usuário não é apagado: desativar corta o acesso e preserva a autoria dos registros.
 """
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, status
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_auditor
@@ -49,6 +52,20 @@ async def _buscar(db: AsyncSession, usuario_id: uuid.UUID) -> Usuario:
     return usuario
 
 
+@asynccontextmanager
+async def _unicidade_em_409(db: AsyncSession) -> AsyncIterator[None]:
+    """Corrida que passou pelas consultas prévias e esbarrou no UNIQUE: 409 em vez de 500."""
+    try:
+        yield
+    except IntegrityError as exc:
+        await db.rollback()
+        if "uq_responsaveis_usuario_id" in str(exc.orig):
+            raise ConflictError("Este usuário já está vinculado a outro responsável.") from exc
+        if "usuarios_email" in str(exc.orig):  # ix_usuarios_email e uq_usuarios_email_lower
+            raise ConflictError("Email já cadastrado.") from exc
+        raise
+
+
 def _recusar_a_propria(usuario: Usuario, auditor: Usuario, o_que: str) -> None:
     if usuario.id == auditor.id:
         raise DomainError(f"Você não pode {o_que} a própria conta.", type_suffix="propria-conta")
@@ -73,7 +90,9 @@ async def _vincular(db: AsyncSession, usuario: Usuario, responsavel_id: uuid.UUI
     if responsavel_id is not None:
         if usuario.role != "cliente":
             raise DomainError("Só o perfil cliente é vinculado a um responsável.", type_suffix="vinculo-invalido")
-        novo = await db.get(Responsavel, responsavel_id)
+        # Trava e relê: sem isso, dois vínculos simultâneos ao mesmo responsável passariam na
+        # checagem abaixo e o último sobrescreveria o primeiro sem erro.
+        novo = await db.get(Responsavel, responsavel_id, with_for_update=True, populate_existing=True)
         if novo is None:
             raise DomainError("Responsável não encontrado.", type_suffix="vinculo-invalido")
         if novo.usuario_id is not None:
@@ -115,11 +134,12 @@ async def criar(
         ativo=True,
         trocar_senha=True,
     )
-    db.add(usuario)
-    await db.flush()
-    await _vincular(db, usuario, dados.responsavel_id)
-    auditoria_service.registrar(db, acao="criar", objeto=usuario, usuario_id=auditor.id)
-    await db.commit()
+    async with _unicidade_em_409(db):
+        db.add(usuario)
+        await db.flush()
+        await _vincular(db, usuario, dados.responsavel_id)
+        auditoria_service.registrar(db, acao="criar", objeto=usuario, usuario_id=auditor.id)
+        await db.commit()
     await db.refresh(usuario)
     return UsuarioProvisorio(**(await _ler(db, usuario)).model_dump(), senha_provisoria=senha)
 
@@ -144,12 +164,14 @@ async def atualizar(
     if dados.email is not None and dados.email.lower() != usuario.email.lower():
         if await conta_service.buscar_por_email(db, dados.email) is not None:
             raise ConflictError("Email já cadastrado.")
-        usuario.email = dados.email.lower()
-        await conta_service.invalidar_links(db, usuario)  # o link foi para o endereço antigo
-    if "responsavel_id" in dados.model_fields_set:
-        await _vincular(db, usuario, dados.responsavel_id)
-    auditoria_service.registrar(db, acao="alterar", objeto=usuario, antes=antes, usuario_id=auditor.id)
-    await db.commit()
+        async with _unicidade_em_409(db):
+            usuario.email = dados.email.lower()
+            await conta_service.invalidar_links(db, usuario)  # o link foi para o endereço antigo
+    async with _unicidade_em_409(db):
+        if "responsavel_id" in dados.model_fields_set:
+            await _vincular(db, usuario, dados.responsavel_id)
+        auditoria_service.registrar(db, acao="alterar", objeto=usuario, antes=antes, usuario_id=auditor.id)
+        await db.commit()
     await db.refresh(usuario)
     return await _ler(db, usuario)
 
