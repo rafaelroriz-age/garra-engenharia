@@ -4137,7 +4137,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. Hoj
 ```
 
 ### T196 · Fotos na tela: miniatura, edição que não se perde, ordem e remoção segura
-- **Status:** todo
+- **Status:** doing
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Frontend
 - **Depende:** T195
@@ -4152,7 +4152,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. A A
 ```
 
 ### T197 · Validar fotos e avisar omissões na emissão, com limite de simultâneas
-- **Status:** todo
+- **Status:** doing
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Backend
 - **Depende:** T195
