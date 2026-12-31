@@ -4152,7 +4152,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. A A
 ```
 
 ### T197 · Validar fotos e avisar omissões na emissão, com limite de simultâneas
-- **Status:** doing
+- **Status:** done
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Backend
 - **Depende:** T195
