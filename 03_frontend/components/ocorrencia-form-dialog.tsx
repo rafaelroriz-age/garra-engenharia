@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { api, ApiError } from "@/lib/api-client";
 import type {
+  Foto,
   Localizacao,
   Ocorrencia,
   OcorrenciaInput,
@@ -45,6 +46,8 @@ interface OcorrenciaFormDialogProps {
   tiposFalha: TipoFalha[];
   localizacoes: Localizacao[];
   onSaved: (ocorrencia: Ocorrencia) => void;
+  /** Fotos são gravadas na hora, fora do «Salvar»: a lista precisa delas para reabrir a ocorrência. */
+  onFotosChange: (ocorrenciaId: string, fotos: Foto[]) => void;
 }
 
 const FORM_VAZIO: OcorrenciaInput = {
@@ -83,6 +86,7 @@ export function OcorrenciaFormDialog({
   tiposFalha,
   localizacoes,
   onSaved,
+  onFotosChange,
 }: OcorrenciaFormDialogProps) {
   const [form, setForm] = useState<OcorrenciaInput>({ ...FORM_VAZIO, inspecao_id: inspecaoId });
   const [savedOcorrencia, setSavedOcorrencia] = useState<Ocorrencia | null>(ocorrencia);
@@ -357,7 +361,12 @@ export function OcorrenciaFormDialog({
             <FotoUpload
               ocorrenciaId={savedOcorrencia?.id}
               fotos={savedOcorrencia?.fotos ?? []}
-              onChange={(fotos) => setSavedOcorrencia((prev) => (prev ? { ...prev, fotos } : prev))}
+              onChange={(fotos) => {
+                if (!savedOcorrencia) return;
+                const { id } = savedOcorrencia;
+                setSavedOcorrencia((prev) => (prev?.id === id ? { ...prev, fotos } : prev));
+                onFotosChange(id, fotos);
+              }}
             />
           </div>
 
