@@ -13,6 +13,8 @@
 Ver `app/api/deps.py` (`get_current_user`) para proteção de rotas e
 `app/core/security.py` para hashing/JWT.
 """
+from functools import lru_cache
+
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -43,6 +45,11 @@ router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
 def _sessao(usuario: Usuario) -> Token:
     return Token(access_token=create_access_token(subject=str(usuario.id), versao=usuario.versao_sessao))
+
+
+@lru_cache(maxsize=1)
+def _hash_inexistente() -> str:
+    return hash_password("conta-inexistente")
 
 
 def _client_ip(request: Request) -> str:
@@ -94,7 +101,9 @@ async def login(dados: LoginRequest, request: Request, db: AsyncSession = Depend
 
     usuario = await conta_service.buscar_por_email(db, dados.email)
 
-    if usuario is None or not usuario.ativo or not verify_password(dados.senha, usuario.senha_hash):
+    # Mesmo custo de bcrypt com ou sem conta: o tempo de resposta não revela se o e-mail existe.
+    senha_ok = verify_password(dados.senha, usuario.senha_hash if usuario else _hash_inexistente())
+    if usuario is None or not usuario.ativo or not senha_ok:
         rate_limit.registrar_falha(ip, dados.email)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

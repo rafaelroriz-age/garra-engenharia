@@ -12,11 +12,12 @@ import time
 import uuid
 from datetime import UTC, datetime
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.errors import ConflictError, DomainError, NotFoundError
-from app.models import Foto, Ocorrencia, Usuario, Visita
+from app.models import Foto, Ocorrencia, Responsavel, Usuario, Visita
 from app.repositories import foto_repository
 from app.services import auditoria_service, image_processing, prompt_ia_service
 from app.services.legenda_ia import LegendaIAClient, montar_contexto, recuperacao, telemetria
@@ -61,6 +62,19 @@ def validar_assinatura_storage_key(storage_key: str, storage: StorageClient) -> 
         )
 
 
+async def _recusar_chave_de_assinatura(db: AsyncSession, storage_key: str) -> None:
+    """A assinatura usa o mesmo formato de chave, mas não é `Foto`: descartá-la, ou vinculá-la como
+    foto e depois remover a foto, apagaria a imagem do responsável."""
+    em_uso = await db.scalar(
+        select(Responsavel.id).where(Responsavel.assinatura_storage_key == storage_key).limit(1)
+    )
+    if em_uso is not None:
+        raise ConflictError(
+            "A imagem está em uso como assinatura de um responsável.",
+            type_suffix="storage-key-ja-vinculada",
+        )
+
+
 async def _validar_chave_para_vinculo(db: AsyncSession, storage_key: str, storage: StorageClient) -> None:
     """Chave no padrão do servidor, existente no bucket e ainda não vinculada (DEC-39 A)."""
     _validar_storage_key(storage_key)
@@ -74,6 +88,7 @@ async def _validar_chave_para_vinculo(db: AsyncSession, storage_key: str, storag
         raise ConflictError(
             "Esta foto já está vinculada a outro registro.", type_suffix="storage-key-ja-vinculada"
         )
+    await _recusar_chave_de_assinatura(db, storage_key)
 
 
 def _validar_tamanho(conteudo: bytes) -> None:
@@ -379,4 +394,5 @@ async def descartar_upload(db: AsyncSession, storage_key: str, storage: StorageC
             "A foto já está vinculada; remova-a por DELETE /fotos/{id}.",
             type_suffix="storage-key-ja-vinculada",
         )
+    await _recusar_chave_de_assinatura(db, storage_key)
     storage.delete(storage_key)

@@ -10,7 +10,10 @@ Leitura liberada à equipe (`auditor`/`auxiliar`); escrita restrita ao `auditor`
 (RN-18, DEC-27) — nenhuma rota aceita apenas "estar autenticado", para que um
 usuário do Portal do Cliente não alcance dados internos (OWASP A01).
 """
+import re
+import unicodedata
 import uuid
+from pathlib import PurePosixPath
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -33,6 +36,18 @@ from app.services.storage.base import StorageClient
 router = APIRouter(prefix="/api/v1/edificacoes", tags=["edificacoes"])
 
 _MAX_DOCUMENTO_SIZE_BYTES = 25 * 1024 * 1024
+_EXTENSOES_DOCUMENTO = frozenset(
+    {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".doc", ".docx", ".xls", ".xlsx", ".dwg", ".dxf"}
+)
+
+
+def _nome_seguro(nome: str | None) -> str:
+    """Nome de arquivo sem diretórios nem caracteres de controle, para compor a chave do storage."""
+    base = re.split(r"[/\\]", unicodedata.normalize("NFC", nome or ""))[-1]
+    base = re.sub(r"[^\w.\- ()]", "_", base).strip(" .")
+    base = re.sub(r"\.{2,}", ".", base)
+    return base[-120:].lstrip(" .") or "documento"
+
 
 
 @router.get("", response_model=PaginatedResponse[EdificacaoRead])
@@ -94,7 +109,13 @@ async def enviar_documento_tecnico(
     """Envia um documento técnico (projeto, ART) e o anexa a `documentos_tecnicos` (DEC-16)."""
     edificacao = await edificacao_service.obter_por_id(db, edificacao_id)
 
-    conteudo = await arquivo.read()
+    if PurePosixPath(_nome_seguro(arquivo.filename)).suffix.lower() not in _EXTENSOES_DOCUMENTO:
+        raise DomainError(
+            "Tipo de arquivo não aceito. Envie PDF, imagem, documento do Office, DWG ou DXF.",
+            type_suffix="documento-tipo-invalido",
+            title="Documento técnico inválido",
+        )
+    conteudo = await arquivo.read(_MAX_DOCUMENTO_SIZE_BYTES + 1)
     if not conteudo:
         raise DomainError(
             "O arquivo enviado está vazio.",
@@ -108,13 +129,16 @@ async def enviar_documento_tecnico(
             title="Documento técnico inválido",
         )
 
-    storage_key = f"edificacoes/{edificacao_id}/documentos/{uuid.uuid4()}-{arquivo.filename}"
+    nome = _nome_seguro(arquivo.filename)
+    storage_key = f"edificacoes/{edificacao_id}/documentos/{uuid.uuid4()}-{nome}"
     storage.upload(storage_key, conteudo, content_type=arquivo.content_type or "application/octet-stream")
 
+    # Trava e relê a linha: dois envios simultâneos não podem sobrescrever a lista um do outro.
+    await db.refresh(edificacao, with_for_update=True)
     antes = auditoria_service.snapshot(edificacao)  # GT181
     documentos_atuais = edificacao.documentos_tecnicos or {}
     lista_documentos = list(documentos_atuais.get("itens", []))
-    lista_documentos.append({"nome": arquivo.filename, "tipo": tipo, "storage_key": storage_key})
+    lista_documentos.append({"nome": nome, "tipo": tipo, "storage_key": storage_key})
 
     edificacao.documentos_tecnicos = {"itens": lista_documentos}
     auditoria_service.registrar(db, acao="alterar", objeto=edificacao, antes=antes, usuario_id=usuario.id)

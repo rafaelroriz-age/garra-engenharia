@@ -36,6 +36,9 @@ COPY . .
 RUN useradd --create-home --shell /usr/sbin/nologin appuser \
     && chown -R appuser:appuser /app
 
+# Padrão seguro: sem a variável no painel, a API sobe com as travas de produção (config.py).
+ENV ENVIRONMENT=production
+
 EXPOSE 8000
 
 # Sem `USER appuser` aqui (T110): o disco persistente do Render é montado com dono root
