@@ -583,6 +583,8 @@ export interface RelatorioEmitido {
   criado_em?: string | null;
   /** Ids das fotos com legenda IA ainda em rascunho (BL-38); alerta, não bloqueio. Ausente em respostas antigas. */
   fotos_ia_em_rascunho?: UUID[];
+  /** O que o documento emitido omite ou não encontrou (T197); não bloqueia. Só vem nesta resposta. */
+  avisos?: string[];
 }
 
 export type FormatoRelatorio = "pdf" | "docx";

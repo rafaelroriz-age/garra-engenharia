@@ -68,6 +68,8 @@ export const AVISO_SESSAO_STORAGE_KEY = "garra:sessao-expirada";
 export interface ProblemFieldError {
   field: string;
   message: string;
+  /** Presente nas pendências de foto da emissão (T197): a ocorrência sem foto. */
+  ocorrencia_id?: string;
 }
 
 /** Corpo de erro `application/problem+json` retornado pela API. */
@@ -341,7 +343,9 @@ export function isLegendaIADesatualizada(err: unknown): err is ApiError {
  *
  * - `listar`: auditor e auxiliar; mais recente primeiro.
  * - `emitir`: só auditor. Pode levar dezenas de segundos (PDF + DOCX). 422 traz em
- *   `errors[]` os campos faltantes (`{tipo}-contexto-incompleto`) ou o tipo não emitível.
+ *   `errors[]` os campos faltantes (`{tipo}-contexto-incompleto`) ou o tipo não emitível;
+ *   itens com `ocorrencia_id` são ocorrências não conformes sem foto. 201 traz `avisos[]` e
+ *   503 (`emissao-em-andamento`) indica outra emissão em curso (T197).
  * - `download`: devolve URL pré-assinada de curta duração (mesmo formato do portal).
  */
 export const relatorios = {
