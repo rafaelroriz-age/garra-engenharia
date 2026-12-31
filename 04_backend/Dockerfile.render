@@ -29,7 +29,11 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends \
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# O pip sai da imagem depois de usado: ele declara um setuptools 70.3.0 embutido (CVE-2025-47273),
+# que o Trivy barra, e nada em execução precisa dele. Para mudar dependências, edite o
+# requirements.txt e reconstrua a imagem.
+RUN pip install --no-cache-dir -r requirements.txt \
+    && pip uninstall -y --root-user-action=ignore pip
 
 COPY . .
 
