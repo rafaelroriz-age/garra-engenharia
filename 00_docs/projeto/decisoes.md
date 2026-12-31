@@ -32,7 +32,7 @@ last_updated: 2026-11-26
 | Campo | Valor |
 |---|---|
 | **Data** | 2026-07-08 |
-| **Status** | Aprovada |
+| **Status** | **Substituída pela DEC-78 (Cloudflare R2)** |
 | **Contexto** | Relatórios acumulam 500+ fotos por contrato. Armazenar blobs no PostgreSQL degradaria performance e backup (RNF-07). |
 | **Alternativas** | Sistema de arquivos local (sem URL pública, difícil backup), AWS S3 (custo recorrente), Cloudflare R2 (opção intermediária) |
 | **Decisão** | MinIO self-hosted via Docker para desenvolvimento/produção inicial. Código usa SDK `boto3` (S3-compatível) para portabilidade. |
@@ -1013,3 +1013,14 @@ last_updated: 2026-11-26
 | **Decisão proposta** | (P1) `usuarios.versao_sessao` vai no JWT (claim `ver`): trocar a senha, desativar ou redefinir derruba as sessões; token antigo sem a claim vale como 0. (P2) Usuário criado ou redefinido pelo auditor recebe senha provisória e só acessa `/auth/me` e `/auth/trocar-senha` até trocar. (P3) Recuperação por link de uso único (30 min, só o SHA-256 no banco, token no fragmento da URL, resposta igual para e-mail existente ou não). Recuperação e redefinição pelo auditor revogam os tokens de acesso pessoais. (P4) E-mail é comparado sem diferenciar maiúsculas, com índice único em `lower(email)`. (P5) Envio desligado por padrão (`EMAIL_PROVEDOR`); o provedor de produção fica a definir. (P6) Homologação local em `05_infra/docker-compose.homolog.yml`. |
 | **Consequências** | A migration `a1d4f7c2e9b5` para se houver e-mails que só diferem em maiúsculas. Produção não envia e-mail até escolher o provedor (o Render gratuito bloqueia SMTP). O limite de tentativas continua em memória. |
 | **Pendências** | Backup do banco de produção no Render e conferência do plano do Postgres; limite de tentativas atrás do proxy; registro de logins; 2FA; página de privacidade (LGPD). |
+
+## DEC-78 — Armazenamento de arquivos no Cloudflare R2 (substitui a DEC-02)
+
+| Campo | Valor |
+|---|---|
+| **Data** | 2026-12-31 (em uso desde dezembro de 2026) |
+| **Status** | Aprovada pelo dono |
+| **Contexto** | A produção roda no Render, sem disco persistente, e o MinIO precisaria de servidor próprio. As imagens do MinIO também saíram do Docker Hub. |
+| **Decisão** | Fotos, assinaturas, documentos e relatórios ficam no Cloudflare R2, pela API S3 que o código já usava. O MinIO deixa de ser usado. |
+| **Consequências** | As variáveis `MINIO_*` mantêm o nome, com valores do R2. CI e ambiente local usam simulador de S3 ou disco. A cópia de segurança do bucket ainda precisa ser definida. |
+| **Referência** | [armazenamento-r2.md](../armazenamento-r2.md) |

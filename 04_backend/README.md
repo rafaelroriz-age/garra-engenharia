@@ -9,7 +9,7 @@ Aplicação **FastAPI (Python 3.15)** responsável pela API, regras de negócio,
 - **Autenticação e autorização**: login JWT, proteção de rotas, RBAC básico para auditor/cliente e fluxo de portal escopado por responsável/contrato.
 - **Domínio principal**: endpoints para edificações, contratos, inspeções, visitas, ocorrências, fotos e documentos técnicos.
 - **Dados mestre**: gabarito de sistemas prediais, subsistemas, tipos de anomalia/falha e localizações carregado via seed idempotente.
-- **Storage**: upload/download/delete e URLs pré-assinadas para MinIO/S3.
+- **Storage**: upload/download/delete e URLs pré-assinadas no Cloudflare R2 (API S3, [armazenamento-r2.md](../00_docs/armazenamento-r2.md)).
 - **Segurança e operação**: tratamento global de erros, rate limit, middleware de segurança e preparação para deploy/produção.
 - **Pendências**: geração final do relatório usando os templates Word originais e a integração completa da feature de legendas assistidas por IA.
 
@@ -276,9 +276,9 @@ async def rota(usuario_atual: Usuario = Depends(get_current_user)):
 ```
 
 > **Nota de compatibilidade**: `bcrypt` está fixado em `<4.1` no `requirements.txt` — versões mais novas removeram o atributo `__about__` usado pelo `passlib` 1.7.4 para detectar o backend, quebrando o hashing com `ValueError` espúrio.
-Storage service MinIO/S3 (BL-07)
+Storage service S3, Cloudflare R2 em produção (BL-07)
 
-Adapter Pattern (`00_docs/arquitetura.md` Seção 9.9): `StorageClient` (interface, `app/services/storage/base.py`) + `S3StorageClient` (implementação `boto3`, `app/services/storage/s3_client.py`), compatível com MinIO (dev) e AWS S3 (produção) sem alterar os serviços consumidores.
+Adapter Pattern (`00_docs/arquitetura.md` Seção 9.9): `StorageClient` (interface, `app/services/storage/base.py`) + `S3StorageClient` (implementação `boto3`, `app/services/storage/s3_client.py`), compatível com o Cloudflare R2 (produção) e com simuladores de S3 (dev e CI) sem alterar os serviços consumidores.
 
 | Método | Descrição |
 |---|---|

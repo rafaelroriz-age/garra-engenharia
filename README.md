@@ -27,7 +27,7 @@ O problema que ele resolve é a produção manual desses documentos a partir de 
 | `02_prototipos/` | protótipos HTML estáticos das telas |
 | `03_frontend/` | Next.js 16 (App Router, PWA) — [README](03_frontend/README.md) |
 | `04_backend/` | FastAPI, SQLAlchemy 2 async, Alembic, WeasyPrint, docxtpl — [README](04_backend/README.md) |
-| `05_infra/` | Docker Compose (PostgreSQL, MinIO, backend, frontend), Nginx, backup — [README](05_infra/README.md) |
+| `05_infra/` | Docker Compose (PostgreSQL, storage S3 local, backend, frontend), Nginx, backup — [README](05_infra/README.md) |
 | `.github/` | CI/CD (`workflows/`), template de PR, instruções de agentes e prompts |
 | `backlog-auto/`, `BACKLOG.md`, `backlog.toml` | backlog executável por sessões automáticas ([manual](00_docs/backlog-auto/BACKLOG-MANUAL.md)) |
 
@@ -40,7 +40,7 @@ Requer Docker, Python 3.15 e Node 20. A sequência completa e os problemas conhe
 ```powershell
 cd 05_infra
 Copy-Item .env.example .env          # troque as senhas
-docker compose up -d postgres minio createbuckets
+docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d postgres minio createbuckets  # simulador de S3; a produção usa Cloudflare R2
 
 cd ..\04_backend
 python -m venv .venv; .venv\Scripts\Activate.ps1

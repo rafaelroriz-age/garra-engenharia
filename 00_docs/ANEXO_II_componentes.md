@@ -50,7 +50,7 @@ python -c "import json;p=json.load(open('package-lock.json'))['packages'];print(
 | cryptography | `>=42.0,<51.0` → 49.0.0 | Apache-2.0 OR BSD-3-Clause | Cifra do snapshot de leitura, PBKDF2 + AES-256-GCM (DEC-57/T81) | gratuito | — |
 | passlib[bcrypt] | `>=1.7.4,<2.0` → 1.7.4 | BSD | Hash de senha | gratuito | `requirements.txt` registra incompatibilidade com bcrypt ≥ 4.1 |
 | bcrypt | `>=4.0,<4.1` → 4.0.1 | Apache-2.0 | Algoritmo de hash de senha | gratuito | Versão fixada por incompatibilidade com o passlib (ver acima) |
-| boto3 | `>=1.43.56,<2.0` → 1.44.0 | Apache-2.0 | Cliente S3/MinIO do storage (ADR-02) | gratuito (biblioteca; storage S3 externo, se usado, é cobrado à parte) | — |
+| boto3 | `>=1.43.56,<2.0` → 1.44.0 | Apache-2.0 | Cliente S3 do storage, Cloudflare R2 (DEC-78) | gratuito (biblioteca; o Cloudflare R2 é contratado à parte) | — |
 | weasyprint | `>=69.0` → 70.0 | BSD (classificador do pacote) | PDF a partir de HTML (ADR-13) | gratuito | Sem limite superior de versão no `requirements.txt` |
 | docxtpl | `>=0.17,<1.0` → 0.20.2 | LGPL-2.1-only | DOCX a partir de template | gratuito | Licença copyleft (LGPL); o efeito dela sobre a distribuição não foi analisado |
 | docxcompose | `>=1.4,<3.0` → 2.2.0 | MIT | Exigida por `docxtpl.new_subdoc()` (listas de fotos por visita, BL-22) | gratuito | Não é dependência declarada do docxtpl; instalada explicitamente |
@@ -110,7 +110,7 @@ Versões e licenças do `package-lock.json`.
 | `python` | `04_backend/Dockerfile`, `04_backend/Dockerfile.render` | `3.15-slim` | não determinado | Base do backend | não determinado | — |
 | `node` | `03_frontend/Dockerfile` | `24-alpine` | não determinado | Base do frontend | não determinado | — |
 | `postgres` | `05_infra/docker-compose.yml`, `docker-compose.prod.yml` | `16-alpine` | não determinado | Banco PostgreSQL 16 | não determinado | — |
-| `minio/minio` | idem | `latest` | não determinado | Storage S3-compatível (ADR-02) | não determinado | Tag `latest` não fixa a versão; MinIO no CI e nas imagens é ação humana pendente (`00_docs/backlog-auto/habilitar-minio.md`) |
+| `minio/minio` | idem | `latest` | não determinado | Só no compose local; sem uso em produção (DEC-78) | não determinado | Tag `latest` não fixa a versão; MinIO no CI e nas imagens é ação humana pendente (`00_docs/backlog-auto/habilitar-minio.md`) |
 | `minio/mc` | idem | `latest` | não determinado | Cliente de linha de comando do MinIO | não determinado | Tag `latest` não fixa a versão |
 | `nginx` | `05_infra/docker-compose.prod.yml` | `1.27-alpine` | não determinado | Proxy reverso da VPS | não determinado | — |
 | `certbot/certbot` | `05_infra/docker-compose.prod.yml` | `latest` | não determinado | Certificados TLS | não determinado | Tag `latest` não fixa a versão |
@@ -128,5 +128,6 @@ Fonte: `00_docs/projeto/decisoes.md`. Várias dessas decisões constam como "Pro
 | Neon | DEC-58 (proposta) | PostgreSQL gerenciado | não determinado | DEC-58: plano gratuito que escala a zero e não expira | Cold start de ~1–2 s após 5 min ocioso; o plano gratuito não substitui backup; dumps com dados pessoais ficam em pasta sincronizada pelo OneDrive |
 | DeepSeek Platform API | DEC-49 (proposta) | Legenda das fotos por IA (modelo padrão `deepseek-flash`) | não determinado | Não registrado nas decisões | Provedor fora do Brasil (R-10, R-21); a regex de anonimização não detecta nome de pessoa em texto livre; política de retenção do provedor não definida |
 | Cloudflare Tunnel (`cloudflared`) | DEC-57 P2 | Expor a API do PC do dono por URL aleatória | não determinado | DEC-57 declara custo zero no conjunto | URL muda a cada boot; portal do cliente só funciona com o PC ligado |
+| Cloudflare R2 | DEC-78 | Fotos, documentos e relatórios de produção | não determinado | Conta do dono; cobrança conforme o plano da Cloudflare | Cópia de segurança do bucket a definir |
 
 Custo da DeepSeek e termos de uso de cada serviço não constam nas decisões lidas e não foram inventados.
