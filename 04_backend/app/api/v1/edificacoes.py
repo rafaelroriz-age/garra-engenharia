@@ -5,6 +5,7 @@
 - `GET /edificacoes/{id}` — detalhe com histórico de contratos vinculados.
 - `PUT /edificacoes/{id}` — atualiza edificação.
 - `POST /edificacoes/{id}/documentos` — upload de documento técnico (DEC-16, RF-01).
+- `GET /edificacoes/{id}/documentos/{indice}/download` — URL assinada do documento (equipe).
 
 Leitura liberada à equipe (`auditor`/`auxiliar`); escrita restrita ao `auditor`
 (RN-18, DEC-27) — nenhuma rota aceita apenas "estar autenticado", para que um
@@ -16,15 +17,16 @@ import unicodedata
 import uuid
 from pathlib import PurePosixPath
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Path, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_auditor, require_equipe
 from app.core.database import get_db
-from app.core.errors import DomainError
+from app.core.errors import DomainError, NotFoundError
 from app.models import Edificacao, Usuario
 from app.schemas.common import PaginatedResponse
 from app.schemas.edificacao import (
+    DocumentoDownloadRead,
     EdificacaoComContratos,
     EdificacaoCreate,
     EdificacaoRead,
@@ -33,6 +35,7 @@ from app.schemas.edificacao import (
 from app.services import auditoria_service, edificacao_service
 from app.services.storage import get_storage_client
 from app.services.storage.base import StorageClient
+from app.services.storage.s3_client import DEFAULT_PRESIGNED_URL_EXPIRES_IN_SECONDS
 
 router = APIRouter(prefix="/api/v1/edificacoes", tags=["edificacoes"])
 
@@ -148,3 +151,33 @@ async def enviar_documento_tecnico(
     await db.commit()
     await db.refresh(edificacao)
     return edificacao
+
+
+@router.get("/{edificacao_id}/documentos/{indice}/download", response_model=DocumentoDownloadRead)
+async def baixar_documento_tecnico(
+    edificacao_id: uuid.UUID,
+    indice: int = Path(ge=0),
+    db: AsyncSession = Depends(get_db),
+    storage: StorageClient = Depends(get_storage_client),
+    _usuario: Usuario = Depends(require_equipe),
+) -> DocumentoDownloadRead:
+    """URL assinada de um documento de `documentos_tecnicos`, identificado pela posição na lista.
+
+    O cliente nunca informa a chave do storage. Como o `PUT` aceita a lista como JSON livre, só é
+    assinada chave sob o prefixo de documentos desta edificação.
+    """
+    edificacao = await edificacao_service.obter_por_id(db, edificacao_id)
+    itens = (edificacao.documentos_tecnicos or {}).get("itens")
+    item = itens[indice] if isinstance(itens, list) and indice < len(itens) else None
+    chave = item.get("storage_key") if isinstance(item, dict) else None
+
+    prefixo = f"edificacoes/{edificacao_id}/documentos/"
+    arquivo = chave.removeprefix(prefixo) if isinstance(chave, str) and chave.startswith(prefixo) else ""
+    valida = arquivo not in ("", ".", "..") and "/" not in arquivo and "\\" not in arquivo
+    if not valida or not await asyncio.to_thread(storage.exists, chave):
+        raise NotFoundError("Documento técnico não encontrado.", type_suffix="documento-nao-encontrado")
+
+    url = await asyncio.to_thread(
+        storage.generate_presigned_url, chave, expires_in=DEFAULT_PRESIGNED_URL_EXPIRES_IN_SECONDS
+    )
+    return DocumentoDownloadRead(url=url, expira_em_segundos=DEFAULT_PRESIGNED_URL_EXPIRES_IN_SECONDS)

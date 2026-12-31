@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useIdParam } from "@/lib/use-id-param";
 import Link from "next/link";
-import { ArrowLeft, FileUp, Paperclip, Pencil } from "lucide-react";
+import { ArrowLeft, ExternalLink, FileUp, Paperclip, Pencil } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,7 @@ export default function EdificacaoDetailPage() {
   const [tipoDocumento, setTipoDocumento] = useState("");
   const [isUploadingDocumento, setIsUploadingDocumento] = useState(false);
   const [documentoError, setDocumentoError] = useState<ApiError | Error | null>(null);
+  const [abrindoDocumento, setAbrindoDocumento] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { isAuditor } = useUsuarioAtual();
   const { bloquearEscrita } = useModoLeitura();
@@ -79,13 +80,29 @@ export default function EdificacaoDetailPage() {
       const formData = new FormData();
       formData.append("arquivo", file);
       formData.append("tipo", tipoDocumento.trim());
-      await api.post<EdificacaoDetail>(`/edificacoes/${params.id}/documentos`, formData, { raw: true });
+      const atualizada = await api.post<EdificacaoDetail>(`/edificacoes/${params.id}/documentos`, formData, {
+        raw: true,
+      });
       setTipoDocumento("");
-      await load();
+      // Só a lista muda: `load()` mostraria o esqueleto e desmontaria o formulário em edição.
+      setEdificacao((atual) => atual && { ...atual, documentos_tecnicos: atualizada.documentos_tecnicos });
     } catch (err) {
       setDocumentoError(err instanceof Error ? err : new Error("Falha ao enviar documento técnico."));
     } finally {
       setIsUploadingDocumento(false);
+    }
+  }
+
+  async function handleAbrirDocumento(indice: number) {
+    setDocumentoError(null);
+    setAbrindoDocumento(indice);
+    try {
+      const { url } = await api.get<{ url: string }>(`/edificacoes/${params.id}/documentos/${indice}/download`);
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      setDocumentoError(err instanceof Error ? err : new Error("Falha ao abrir o documento técnico."));
+    } finally {
+      setAbrindoDocumento(null);
     }
   }
 
@@ -257,6 +274,18 @@ export default function EdificacaoDetailPage() {
                   <Paperclip className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   <span className="font-medium">{documento.nome}</span>
                   <Badge variant="outline">{documento.tipo}</Badge>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="ml-auto gap-1.5"
+                    disabled={abrindoDocumento !== null || bloquearEscrita}
+                    onClick={() => void handleAbrirDocumento(index)}
+                    aria-label={`Abrir ${documento.nome}`}
+                  >
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    Abrir
+                  </Button>
                 </li>
               ))}
             </ul>
