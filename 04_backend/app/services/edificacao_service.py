@@ -66,7 +66,10 @@ async def atualizar(
     return await edificacao_repository.update(db, edificacao, dados)
 
 
-async def obter_dashboard(db: AsyncSession, edificacao_id: uuid.UUID) -> DashboardEdificacaoRead:
+async def obter_dashboard(
+    db: AsyncSession, edificacao_id: uuid.UUID, *, contratante_id: uuid.UUID | None = None
+) -> DashboardEdificacaoRead:
+    """Indicadores da edificação; `contratante_id` restringe aos contratos dele (portal, RN-14)."""
     edificacao = await obter_por_id(db, edificacao_id)
 
     stmt = (
@@ -76,6 +79,8 @@ async def obter_dashboard(db: AsyncSession, edificacao_id: uuid.UUID) -> Dashboa
         .where(Contrato.edificacao_id == edificacao_id)
         .options(selectinload(Ocorrencia.sistema), selectinload(Ocorrencia.subsistema))
     )
+    if contratante_id is not None:
+        stmt = stmt.where(Contrato.contratante_id == contratante_id)
     result = await db.execute(stmt)
     ocorrencias = list(result.scalars().all())
 

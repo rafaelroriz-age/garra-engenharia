@@ -65,7 +65,8 @@ async def obter_dashboard(
     db: AsyncSession, responsavel_id: uuid.UUID, edificacao_id: uuid.UUID
 ) -> DashboardEdificacaoRead:
     await _assert_edificacao_no_escopo(db, responsavel_id, edificacao_id)
-    return await edificacao_service.obter_dashboard(db, edificacao_id)
+    # RN-14: na mesma edificação pode haver contratos de outros contratantes; só os dele entram.
+    return await edificacao_service.obter_dashboard(db, edificacao_id, contratante_id=responsavel_id)
 
 
 async def obter_acompanhamento(
