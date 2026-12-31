@@ -8,6 +8,8 @@ Sem aninhamento `src/`. Todo artefato de infraestrutura vive em `05_infra/` — 
 
 ## Status atual (BL-01 — Fundação Técnica)
 
+> **Armazenamento em produção: Cloudflare R2** (DEC-78). O MinIO citado abaixo vale só para o compose e suas imagens não podem mais ser baixadas do Docker Hub: use o override `docker-compose.ci.yml`. Ver [armazenamento-r2.md](../00_docs/armazenamento-r2.md).
+
 Implementado: `docker-compose.yml` com `postgres` (PostgreSQL 16) e `minio` (armazenamento S3-compatível), ambos com healthcheck e volume persistente, mais um job `createbuckets` que cria o bucket inicial. Serviços `backend`, `frontend`, `redis` e `celery-worker` ainda **não** estão neste arquivo — entram nos scaffolds BL-02/BL-03 (prompts 15/16) e na etapa de processamento assíncrono (DEC-10).
 
 ## Pré-requisitos

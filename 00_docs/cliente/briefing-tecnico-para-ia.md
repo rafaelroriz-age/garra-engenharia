@@ -87,7 +87,7 @@ Em resumo: **é a criação de um produto de software completo e funcional**, n�
 | Backend | FastAPI (Python 3.15) | Mesmo ecossistema das bibliotecas de geração de PDF/DOCX; API assíncrona; documentação automática. |
 | Banco de dados | PostgreSQL 16 | Modelo relacional robusto para as entidades do domínio (edificação, contrato, ocorrência, foto). |
 | ORM | SQLAlchemy 2 + Alembic | Migrations de banco versionadas. |
-| Armazenamento de arquivos | MinIO (self-hosted, compatível S3) | Fotos e relatórios gerados não sobrecarregam o banco de dados relacional. |
+| Armazenamento de arquivos | Cloudflare R2 (API S3) | Fotos e relatórios gerados não sobrecarregam o banco de dados relacional. |
 | Geração de PDF | WeasyPrint + Jinja2 (HTML → PDF) | Controle fino de layout para atingir fidelidade visual ao modelo atual. |
 | Geração de DOCX | docxtpl (python-docx + Jinja2) | Usa o próprio arquivo .docx do cliente como template, preservando a formatação original. |
 | Autenticação | JWT + bcrypt | Simples e seguro para uso individual/pequena equipe. |
@@ -96,7 +96,7 @@ Em resumo: **é a criação de um produto de software completo e funcional**, n�
 | Fila/cache (**previsto, ainda não implantado**) | Redis 7 + Celery | Previsto para que a geração de relatórios grandes (até 200 páginas) rode em segundo plano, sem travar a API. |
 
 **Fluxo arquitetural resumido (hoje):**
-Next.js (navegador/PWA) → FastAPI (API REST) → PostgreSQL (dados) + MinIO (arquivos/fotos). Os modelos de relatório do RFO e do LTIP já são gerados a partir dos originais do cliente, mas a geração do PDF/DOCX ainda não está disponível na interface.
+Next.js (navegador/PWA) → FastAPI (API REST) → PostgreSQL (dados) + Cloudflare R2 (arquivos/fotos). Os modelos de relatório do RFO e do LTIP já são gerados a partir dos originais do cliente, mas a geração do PDF/DOCX ainda não está disponível na interface.
 
 **Fluxo previsto:** … → fila Redis/Celery → gerador de PDF/DOCX → arquivo final disponível para download.
 
