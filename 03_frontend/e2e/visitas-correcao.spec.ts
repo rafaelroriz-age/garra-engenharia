@@ -246,7 +246,10 @@ test("voltar do navegador com texto não salvo: recusar fica na tela, aceitar sa
   );
   // Contrato → inspeção por link interno: o "voltar" é tratado pelo roteador do Next, sem recarregar.
   await page.goto(`/inspecoes/relatorio/?id=${INSPECAO}`);
-  await page.getByRole("link", { name: "Voltar ao contrato" }).click();
+  const voltar = page.getByRole("link", { name: "Voltar ao contrato" });
+  // Até a inspeção carregar, o link aponta para a lista de contratos.
+  await expect(voltar).toHaveAttribute("href", /\/contratos\/detalhe/);
+  await voltar.click();
   await expect(page).toHaveURL(/\/contratos\/detalhe\//);
   await page.getByRole("button", { name: "Editar", exact: true }).click();
   const numero = page.getByLabel("Número do contrato");

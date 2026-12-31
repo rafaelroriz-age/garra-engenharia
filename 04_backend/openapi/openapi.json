@@ -1310,6 +1310,25 @@
         "title": "DashboardGravidadePorSubsistema",
         "type": "object"
       },
+      "DocumentoDownloadRead": {
+        "description": "URL assinada e temporária de um documento técnico.",
+        "properties": {
+          "expira_em_segundos": {
+            "title": "Expira Em Segundos",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expira_em_segundos"
+        ],
+        "title": "DocumentoDownloadRead",
+        "type": "object"
+      },
       "EdificacaoComContratos": {
         "description": "Detalhe de Edificação incluindo o histórico de Contratos vinculados (BL-08, RF-01).",
         "properties": {
@@ -7738,6 +7757,65 @@
           }
         ],
         "summary": "Enviar Documento Tecnico",
+        "tags": [
+          "edificacoes"
+        ]
+      }
+    },
+    "/api/v1/edificacoes/{edificacao_id}/documentos/{indice}/download": {
+      "get": {
+        "description": "URL assinada de um documento de `documentos_tecnicos`, identificado pela posição na lista.\n\nO cliente nunca informa a chave do storage. Como o `PUT` aceita a lista como JSON livre, só é\nassinada chave sob o prefixo de documentos desta edificação.",
+        "operationId": "baixar_documento_tecnico_api_v1_edificacoes__edificacao_id__documentos__indice__download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "edificacao_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Edificacao Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "indice",
+            "required": true,
+            "schema": {
+              "minimum": 0,
+              "title": "Indice",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentoDownloadRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Baixar Documento Tecnico",
         "tags": [
           "edificacoes"
         ]
