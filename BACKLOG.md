@@ -4122,7 +4122,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: a DEC-70 (00_docs/projeto/deci
 Origem: [00_docs/engenharia-mvp.md](00_docs/engenharia-mvp.md), seção 8.
 
 ### T195 · Devolver as fotos da ocorrência e a URL assinada na leitura
-- **Status:** todo
+- **Status:** done
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Backend
 - **Depende:** —
@@ -4137,7 +4137,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. Hoj
 ```
 
 ### T196 · Fotos na tela: miniatura, edição que não se perde, ordem e remoção segura
-- **Status:** todo
+- **Status:** done
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Frontend
 - **Depende:** T195
@@ -4152,7 +4152,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. A A
 ```
 
 ### T197 · Validar fotos e avisar omissões na emissão, com limite de simultâneas
-- **Status:** todo
+- **Status:** done
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Backend
 - **Depende:** T195
@@ -4182,7 +4182,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. A e
 ```
 
 ### T199 · Integridade de ocorrências e contratos, índices e filtro por período
-- **Status:** todo
+- **Status:** doing
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Backend
 - **Depende:** T195, T197
@@ -4238,7 +4238,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. Sig
 - **Pronto:** `/health/ready` devolve 503 sem banco e informa a versão do commit; logs trazem request_id; a versão anterior sobe quando o banco está numa revisão mais nova; runbook atualizado; testes novos passam.
 - **Prompt:**
 ```text
-Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. (1) Mantenha /health sempre 200 (vida) e crie /health/ready: 503 se o banco falhar, com tempo limite curto, e o commit publicado (`RENDER_GIT_COMMIT`, se existir), sem expor detalhe interno. (2) Inclua request_id em todas as linhas de log da requisição, sem dado pessoal. (3) Em app/core/migrations.py, se a revisão do banco for desconhecida do código (rollback de versão), registre aviso alto e suba sem migrar, em vez de derrubar a API; migration que falha continua impedindo a subida. Teste os dois casos. (4) Torne configurável no render-start.sh a confiança em cabeçalhos de proxy, com padrão que mantém o comportamento atual, e documente. (5) Tempo limite de conexão e leitura no cliente S3. (6) Corrija o runbook e o smoke. No Doc, liste o que precisa ser configurado no painel por uma pessoa. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t202.md e faça commit com `Refs T202`.
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. (1) Mantenha /health sempre 200 (vida) e reaproveite a versão publicada que outra tarefa está pondo no /health (procure o doc mais recente sobre isso em 00_docs/backlog-auto/); crie /health/ready: 503 se o banco falhar, com tempo limite curto, e o commit publicado (`RENDER_GIT_COMMIT`, se existir), sem expor detalhe interno. (2) Inclua request_id em todas as linhas de log da requisição, sem dado pessoal. (3) Em app/core/migrations.py, se a revisão do banco for desconhecida do código (rollback de versão), registre aviso alto e suba sem migrar, em vez de derrubar a API; migration que falha continua impedindo a subida. Teste os dois casos. (4) Torne configurável no render-start.sh a confiança em cabeçalhos de proxy, com padrão que mantém o comportamento atual, e documente. (5) Tempo limite de conexão e leitura no cliente S3. (6) Corrija o runbook e o smoke. No Doc, liste o que precisa ser configurado no painel por uma pessoa. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t202.md e faça commit com `Refs T202`.
 ```
 
 ### T203 · CI: tornar bloqueante e completo o que já existe
@@ -4317,7 +4317,7 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. (1)
 ```
 
 ### T208 · Trocar a identificação fixa do template do LTIP por dados do cadastro
-- **Status:** todo
+- **Status:** doing
 - **Origem:** engenharia-mvp.md
 - **Papel:** Engenheiro Backend
 - **Depende:** T197
@@ -4340,17 +4340,17 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. tem
 - **Dificuldade:** media
 - **Toca:** 04_backend/requirements.txt, 04_backend/requirements.lock, 04_backend/Dockerfile, 04_backend/Dockerfile.render, 04_backend/README.md, .github/workflows/ci.yml, .github/dependabot.yml, 04_backend/tests/test_dockerfiles_estatico.py, 00_docs/backlog-auto/mvp-t209.md
 - **Doc:** 00_docs/backlog-auto/mvp-t209.md
-- **Pronto:** CI e imagens instalam do mesmo arquivo travado, gerado para Linux e Python 3.12 com hashes; o README explica como atualizar; os testes estáticos passam.
+- **Pronto:** CI e imagens instalam do mesmo arquivo travado, gerado para Linux e a versão de Python do Dockerfile, com hashes; o README explica como atualizar; os testes estáticos passam.
 - **Prompt:**
 ```text
-Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. requirements.txt usa faixas e a imagem de produção pode sair com versões não testadas. Gere requirements.lock com `uv pip compile` para linux e Python 3.12, com hashes, e use-o no CI, em Dockerfile e em Dockerfile.render. Mantenha requirements.txt como fonte das faixas. Confira se o Dependabot continua útil e explique no README como regenerar. Não suba versão além do que as faixas atuais resolvem. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t209.md e faça commit com `Refs T209`.
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. requirements.txt usa faixas e a imagem de produção pode sair com versões não testadas. Gere requirements.lock com `uv pip compile` para linux e a versão de Python do 04_backend/Dockerfile (3.15 desde o #59), com hashes. A imagem final não tem pip (veja 00_docs/backlog-auto/python-3-15.md), e use-o no CI, em Dockerfile e em Dockerfile.render. Mantenha requirements.txt como fonte das faixas. Confira se o Dependabot continua útil e explique no README como regenerar. Não suba versão além do que as faixas atuais resolvem. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t209.md e faça commit com `Refs T209`.
 ```
 
 ### T210 · Atualizar os documentos que contradizem o código
 - **Status:** todo
 - **Origem:** engenharia-mvp.md
 - **Papel:** Analista de Documentação
-- **Depende:** T195, T196, T197, T198, T199, T200, T201, T202, T203, T204, T205, T206, T207, T208, T209
+- **Depende:** T195, T196, T197, T198, T199, T200, T201, T202, T203, T204, T205, T206, T207, T208, T209, T211
 - **Ambiente:** offline
 - **Dificuldade:** alta
 - **Toca:** 00_docs/, 04_backend/README.md, 03_frontend/README.md, 05_infra/README.md, 03_frontend/e2e/ltip.spec.ts, 00_docs/backlog-auto/mvp-t210.md
@@ -4358,5 +4358,20 @@ Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. req
 - **Pronto:** arquitetura, dicionário de dados, configuração, escopo, READMEs e índice batem com o código; engenharia-mvp.md com a situação final das lacunas; nenhum dado pessoal ou do cliente acrescentado.
 - **Prompt:**
 ```text
-Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. Confronte com o código e corrija: arquitetura.md (render.yaml inexistente, número de routers, tabelas e migrations, itens "planejados" já feitos, rotas /relatorios/gerar e /job, refresh token inexistente); dicionario-de-dados.md (todas as migrations, tabelas faltantes, GUT, origens de foto, SHA-256); configuracao.md; projeto/escopo.md; projeto/resumo-executivo.md; os três READMEs de pasta; comentário desatualizado em e2e/ltip.spec.ts. Atualize engenharia-mvp.md (seções 4, 5, 7 e 8) com o resultado real de cada tarefa, lendo os Docs em 00_docs/backlog-auto/. Repositório público: não descreva como explorar fragilidade aberta e não acrescente dado pessoal ou do cliente. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t210.md e faça commit com `Refs T210`.
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/engenharia-mvp.md. Confronte com o código e corrija: arquitetura.md (render.yaml inexistente, número de routers, tabelas e migrations, itens "planejados" já feitos, rotas /relatorios/gerar e /job, refresh token inexistente); dicionario-de-dados.md (todas as migrations, tabelas faltantes, GUT, origens de foto, SHA-256); configuracao.md; projeto/escopo.md; projeto/resumo-executivo.md; os três READMEs de pasta; comentário desatualizado em e2e/ltip.spec.ts. O armazenamento é o Cloudflare R2, não o MinIO (00_docs/armazenamento-r2.md): confira menções restantes nos documentos vigentes, sem reescrever registros datados. Atualize engenharia-mvp.md (seções 4, 5, 7 e 8) com o resultado real de cada tarefa, lendo os Docs em 00_docs/backlog-auto/. Repositório público: não descreva como explorar fragilidade aberta e não acrescente dado pessoal ou do cliente. Confira no código cada afirmação deste texto antes de mudar; se algo já estiver resolvido, registre e siga. O PC tem pouca memória e disco: rode só os testes dos arquivos tocados, um processo por vez, e não crie node_modules nem venv novos se puder reutilizar os existentes; se o banco ou o Docker não estiverem no ar, registre que não rodou, porque a suíte completa roda no CI. Dados só fictícios. Registre o resultado em 00_docs/backlog-auto/mvp-t210.md e faça commit com `Refs T210`.
+```
+
+### T211 · Tirar o MinIO do compose local e dos scripts
+- **Status:** todo
+- **Origem:** DEC-78
+- **Papel:** Engenheiro DevOps
+- **Depende:** T209
+- **Ambiente:** offline
+- **Dificuldade:** media
+- **Toca:** 05_infra/, .github/workflows/ci.yml, 04_backend/app/core/config.py, 04_backend/.env.example, 04_backend/tests/test_config_s3_endpoint.py, 04_backend/tests/test_env_consistencia.py, 00_docs/guia-desenvolvimento.md, 00_docs/armazenamento-r2.md, 00_docs/backlog-auto/mvp-t211.md
+- **Doc:** 00_docs/backlog-auto/mvp-t211.md
+- **Pronto:** `docker-compose.yml` não usa imagens do MinIO e sobe com simulador de S3; o CI não precisa mais do override só para isso; as variáveis aceitam nomes neutros `S3_*` com os nomes `MINIO_*` ainda válidos; testes passam.
+- **Prompt:**
+```text
+Siga a "Regra de pronto" do BACKLOG.md. Contexto: 00_docs/armazenamento-r2.md e DEC-78. A produção usa Cloudflare R2 e as imagens minio/minio e minio/mc não podem mais ser baixadas. (1) No docker-compose.yml, troque os serviços do MinIO pelo simulador que hoje está em docker-compose.ci.yml (imagem fixada) e simplifique ou remova o override, ajustando o ci.yml. Avise no Doc que os dados do volume antigo não são migrados; não apague volume nenhum. (2) docker-compose.prod.yml (VPS, legado): troque o MinIO por variáveis de um S3 externo. (3) Em config.py, aceite nomes neutros S3_* (AliasChoices), mantendo MINIO_* válidos com o mesmo efeito: o painel do Render usa os nomes antigos e não pode quebrar. Teste os dois nomes e a precedência. (4) Atualize backup-db.sh e os documentos do Toca. Não faça build de imagem Docker neste PC; `docker compose config` só se o Docker já estiver no ar. Registre o resultado em 00_docs/backlog-auto/mvp-t211.md e faça commit com `Refs T211`.
 ```

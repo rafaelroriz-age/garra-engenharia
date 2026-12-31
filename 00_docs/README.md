@@ -31,6 +31,7 @@ Sistema web (PWA) da Garra Engenharia para automatizar a produção de relatóri
 | [engenharia-mvp.md](engenharia-mvp.md) | vivo | Engenharia do MVP: processos, diagramas, padrões, RNFs, rastreabilidade, limite, testes e lacunas |
 | [arquitetura.md](arquitetura.md) | vivo | Estado da implementação (§0), stack, diagramas, ER, contratos de API, geração de relatório, estrutura de pastas, ADR-01 a ADR-16, system design |
 | [dicionario-de-dados.md](dicionario-de-dados.md) | vivo | As 18 tabelas, coluna a coluna, e as 6 migrations Alembic |
+| [armazenamento-r2.md](armazenamento-r2.md) | vivo | Armazenamento de arquivos no Cloudflare R2: variáveis, ambiente local e conferências |
 | [configuracao.md](configuracao.md) | vivo | Variáveis de ambiente do backend, frontend, compose, E2E e Render |
 
 ## Desenvolvimento e operação

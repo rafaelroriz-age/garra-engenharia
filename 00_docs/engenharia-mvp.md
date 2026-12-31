@@ -59,7 +59,7 @@ flowchart LR
   C([Cliente contratante]) -->|portal, só leitura| S
   I([Assistente de IA externo]) -->|MCP com token pessoal| S
   S[Sistema Garra: inspeções, laudos e portal]
-  S --> R[(Armazenamento S3)]
+  S --> R[(Cloudflare R2)]
   S -.->|opcional| L[Provedor de IA para legendas]
   S -.->|desligado por padrão| E[Servidor de e-mail]
   S --> G[Google Maps]
@@ -127,7 +127,7 @@ flowchart TB
   API --> DB
   AUDIT --> DB
   REL --> DB
-  STO --> OBJ[(R2, MinIO ou disco)]
+  STO --> OBJ[(Cloudflare R2; simulador ou disco em teste)]
   IA --> LLM[API DeepSeek]
   MAIL --> SMTP[Servidor SMTP]
 ```
@@ -556,7 +556,7 @@ flowchart TB
     API[Contêiner FastAPI, usuário appuser]
     PG[(PostgreSQL)]
   end
-  S3[(Storage S3: R2)]
+  S3[(Cloudflare R2)]
   U[Navegador / PWA] --> PAGES
   U -->|HTTPS /api/v1| API
   U -->|URL pré-assinada| S3
@@ -607,7 +607,7 @@ flowchart TB
 | Em uso | Onde | Por quê |
 |---|---|---|
 | Camadas, Service Layer e Repository | `app/services`, `app/repositories` | separa regra, consulta e HTTP |
-| Adapter | `app/services/storage` | troca R2, MinIO ou disco sem mudar quem usa |
+| Adapter | `app/services/storage` | usa Cloudflare R2, simulador de S3 ou disco sem mudar quem chama |
 | Strategy com registro | `EMISSORES` em `relatorio_service.py` | tipo novo de laudo entra por registro |
 | Injeção de dependência | `Depends`; `configurarModoLeitura` no front | testar sem rede nem provedor de IA |
 | Proxy de proteção | `legenda_ia/saneamento.py` | delimita a entrada e limpa a saída da IA |

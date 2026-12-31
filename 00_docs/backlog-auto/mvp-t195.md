@@ -37,10 +37,10 @@ Ambiente: PostgreSQL descartável em `localhost:55433`, banco próprio `garra_te
 - `ruff check .`: `All checks passed!`
 - `tests/test_fotos_leitura.py` (novo): 12 passed.
 - 24 arquivos relacionados, um processo por arquivo: **302 passed, 1 skipped, 1 xfailed**, nenhuma falha.
-- `test_foto*`, `test_ocorrencias*`, `test_visitas*`, `test_assinatura_storage_key`, `test_auditar_assinaturas_responsaveis` e `test_responsaveis*` em um só processo: 174 passed, 2 skipped, **11 failed**. As 11 falhas são `RuntimeError: There is no current event loop in thread 'MainThread'`, a falha conhecida do Python 3.14. Os quatro arquivos afetados (`test_fotos_leitura`, `test_fotos_storage_key_unico`, `test_visitas_lacunas`, `test_assinatura_storage_key`) passam isolados. Não foi contornada; o CI usa Python 3.12.
+- `test_foto*`, `test_ocorrencias*`, `test_visitas*`, `test_assinatura_storage_key`, `test_auditar_assinaturas_responsaveis` e `test_responsaveis*` em um só processo: 174 passed, 2 skipped, **11 failed**. As 11 falhas são `RuntimeError: There is no current event loop in thread 'MainThread'`, a falha conhecida do Python 3.14. Os quatro arquivos afetados (`test_fotos_leitura`, `test_fotos_storage_key_unico`, `test_visitas_lacunas`, `test_assinatura_storage_key`) passam isolados. Não foi contornada; o CI usa Python 3.15 desde o #59.
 - 200 assinaturas com boto3 levaram 0,19 s (cálculo local, sem rede).
 
-**Não rodou:** suíte completa (fica para o CI), Python 3.12, R2 de produção, `npm run lint` e `npm run build` (frontend não tocado).
+**Não rodou:** suíte completa (fica para o CI), Python 3.15 local, R2 de produção, `npm run lint` e `npm run build` (frontend não tocado).
 
 ## Ressalvas
 

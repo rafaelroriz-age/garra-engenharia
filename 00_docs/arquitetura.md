@@ -14,10 +14,10 @@ last_updated: 2026-11-03
 
 <!-- ai-summary
 System: blueprint técnico do sistema de automação de relatórios prediais da Garra Engenharia, com o estado real da implementação na Seção 0.
-Flow implementado: Next.js (PWA) -> FastAPI -> PostgreSQL + MinIO; templates RFO/LTIP derivados por script; PDF/DOCX do RFO só por script (sem rota na API).
+Flow implementado: Next.js (PWA) -> FastAPI -> PostgreSQL + Cloudflare R2; templates RFO/LTIP derivados por script; PDF/DOCX do RFO só por script (sem rota na API).
 Flow-alvo: ... -> fila Redis/Celery -> gerador de PDF/DOCX (WeasyPrint + docxtpl) exposto por API.
 Owner: Eng. Civil Esp. Roniel Ribeiro Costa.
-Systems: Next.js, FastAPI, PostgreSQL, MinIO, WeasyPrint, docxtpl, Lightshot; Redis e Celery previstos (ADR-06), não implantados.
+Systems: Next.js, FastAPI, PostgreSQL, Cloudflare R2, WeasyPrint, docxtpl, Lightshot; Redis e Celery previstos (ADR-06), não implantados.
 Deploy real: Render (garra-backend, garra-frontend, garra-db, render.yaml); VPS com Nginx como alternativa.
 Status: ativo (verificado na D05, 2026-11-04) — Seção 0 adicionada em 2026-11-03 (D04) separando implementado de planejado. Lacunas de maior impacto fechadas em 2026-09-10 (ADR-14/ADR-15). Seções 9-11 de 2026-07-17.
 -->
@@ -34,7 +34,7 @@ Este documento mistura a arquitetura implementada e a arquitetura-alvo. A tabela
 | API REST FastAPI, 11 routers em `/api/v1` | **Implementado** | `04_backend/app/main.py` (11 `include_router`), `app/api/v1/*.py` |
 | JWT + bcrypt; RBAC `auditor`/`auxiliar`/`cliente` | **Implementado** | `app/core/security.py`, `app/api/deps.py` (`require_auditor`, `require_equipe`, `get_current_cliente_responsavel`) |
 | PostgreSQL 16 + Alembic | **Implementado**: 18 tabelas, 6 migrations | `app/models/`, `alembic/versions/` |
-| Storage MinIO/S3 (fotos, URLs pré-assinadas de 15 min) | **Implementado** no compose local. No `render.yaml` as variáveis `MINIO_*` estão comentadas | `app/services/storage/s3_client.py`, `app/services/foto_service.py`, `render.yaml` |
+| Storage Cloudflare R2, API S3 (fotos, URLs pré-assinadas de 15 min) | **Implementado e em produção** (DEC-78) | `app/services/storage/s3_client.py`, `app/services/foto_service.py`, `render.yaml` |
 | Upload de foto (multipart e clipboard) e anotação com Fabric.js | **Implementado** | `app/api/v1/fotos.py`, `03_frontend/components/photo-annotation-editor.tsx` |
 | Dashboard da edificação e portal do cliente | **Implementado**. A lista de relatórios do portal fica vazia porque nenhuma rota cria `relatorios` | `app/api/v1/dashboard.py`, `app/api/v1/portal.py`, `app/services/portal_service.py` |
 | RN-04: prioridade sugerida pelo grau de risco, com registro da sobrescrita | **Implementado** | `app/services/ocorrencia_service.py:12-133`, migration `d3b7c9e4f1a2` |
@@ -60,7 +60,7 @@ Este documento mistura a arquitetura implementada e a arquitetura-alvo. A tabela
 | **Backend** | FastAPI (Python 3.15) | Mesmo ecossistema das bibliotecas de geração de PDF/DOCX (WeasyPrint, docxtpl, Jinja2, Pillow); async nativo; tipagem com Pydantic; documentação OpenAPI automática. |
 | **Banco de dados** | PostgreSQL 16 | Modelo relacional forte para as entidades complexas (Ocorrência → Foto → Sistema → Subsistema); suporte a JSONB para campos flexíveis; transações ACID. |
 | **ORM** | SQLAlchemy 2 + Alembic | ORM maduro com suporte async; migrations versionadas. |
-| **Armazenamento de arquivos** | MinIO (auto-hospedado) ou AWS S3 | Fotos de inspeção podem chegar a GB por contrato; separar arquivos binários do banco é mandatório (RNF-07). API S3-compatível permite migrar entre provedores. |
+| **Armazenamento de arquivos** | Cloudflare R2 (API S3, DEC-78) | Fotos de inspeção podem chegar a GB por contrato; separar arquivos binários do banco é mandatório (RNF-07). API S3-compatível permite migrar entre provedores. |
 | **Geração de PDF** | WeasyPrint + Jinja2 (HTML→PDF) | Permite construir templates HTML/CSS fiéis ao layout atual; suporte a imagens, tabelas complexas e paginação personalizada. Melhor controle de layout que ReportLab para documentos de alta fidelidade visual. |
 | **Geração de DOCX** | docxtpl (python-docx + Jinja2) | Usa um arquivo .docx como template com tags `{{ variavel }}`; preserva a formatação exata do documento original. |
 | **Autenticação** | FastAPI + JWT (python-jose) + bcrypt | Simples e seguro para uso individual/pequena equipe; sem dependência de serviço externo. |
@@ -83,7 +83,7 @@ graph TB
     UI["Next.js 16 (PWA)\n03_frontend"]
     GW["FastAPI /api/v1\n04_backend/app"]
     DB[("PostgreSQL 16")]
-    FS["MinIO / S3\nfotos/"]
+    FS["Cloudflare R2 (S3)\nfotos/"]
     SCRIPT["Scripts (fora da API)\nbuild_*_templates\nbenchmark_relatorio_geracao"]
     TMPL["templates/rfo, templates/ltip\nlayout.json + .html.j2 + .docx"]
     PIPE["rfo_pipeline\nWeasyPrint (PDF) + docxtpl (DOCX)"]
@@ -121,7 +121,7 @@ graph TB
 
     subgraph Dados["Persistência"]
         DB[("PostgreSQL 16\nDados relacionais")]
-        FS["MinIO / S3\nFotos e arquivos\ngerados"]
+        FS["Cloudflare R2 (S3)\nFotos e arquivos\ngerados"]
     end
 
     subgraph Templates["Templates"]
@@ -486,7 +486,7 @@ O sistema usa **two-pass rendering**: primeiro gera um DOCX editável (para o en
    - Tabelas de ocorrências paginadas automaticamente
    - Fotos redimensionadas e organizadas por sistema predial
    - Sumário com âncoras automáticas
-5. PDF salvo no MinIO; URL retornada ao frontend
+5. PDF salvo no Cloudflare R2; URL retornada ao frontend
 ```
 
 ### Pipeline DOCX (via docxtpl)
@@ -495,7 +495,7 @@ O sistema usa **two-pass rendering**: primeiro gera um DOCX editável (para o en
 1. Mesmos dados do passo 2 acima
 2. docxtpl abre o arquivo template .docx base (fiel ao modelo atual do cliente)
 3. Substituição de tags {{ variavel }} e {%tr for ocorrencia in ocorrencias %}
-4. DOCX resultante salvo no MinIO; disponível para download e edição
+4. DOCX resultante salvo no Cloudflare R2; disponível para download e edição
 ```
 
 ### Templates
@@ -630,6 +630,8 @@ garra-engenharia/
 ---
 
 ### ADR-02 — Armazenamento de Imagens: MinIO (auto-hospedado) com API S3
+
+> **Substituída (DEC-78):** o armazenamento é o Cloudflare R2, pela mesma API S3. O texto abaixo é o registro da decisão original. Ver [armazenamento-r2.md](armazenamento-r2.md).
 
 **Contexto:** relatórios de inspeção podem acumular 500+ fotos por contrato. Armazenar blobs no PostgreSQL degradaria performance e aumentaria custo de backup (RNF-07).
 
@@ -900,7 +902,7 @@ O backend segue uma **arquitetura em camadas** (layered architecture) que isola 
 | 9.6 | **Strategy Pattern** | `ReportStrategy` com uma implementação por tipo de documento (RFO, LTIP, Vistoria Cautelar, Vistoria Residencial, RFIP) | Cada tipo de relatório tem contexto e templates próprios; novo tipo de documento não exige alterar o pipeline existente (Open/Closed). |
 | 9.7 | **Factory Method** | `ReportStrategyFactory.get(tipo_servico)` | Seleciona a `ReportStrategy` correta a partir de `Contrato.tipo_servico`, sem `if/elif` espalhado pelo código. |
 | 9.8 | **Template Method** | `BaseReportPipeline` (esqueleto fixo: carregar dados → montar contexto → render HTML → render PDF/DOCX → salvar → registrar versão) | Garante que toda geração de relatório siga a mesma sequência auditável (RN-07, RN-08, RF-11), variando apenas os passos específicos de cada Strategy. |
-| 9.9 | **Adapter Pattern** | `StorageClient` (interface) + `S3StorageClient` (boto3/MinIO) | Troca de provedor de armazenamento (MinIO → AWS S3 → R2, ver ADR-02) sem alterar os serviços consumidores. |
+| 9.9 | **Adapter Pattern** | `StorageClient` (interface) + `S3StorageClient` (boto3; Cloudflare R2) | Troca de provedor de armazenamento (MinIO → AWS S3 → R2, ver ADR-02) sem alterar os serviços consumidores. |
 | 9.10 | **Facade** | `ReportGeneratorService.gerar(inspecao_id)` | Ponto único de entrada que esconde a composição de Strategy + Template Method + Storage + persistência de versão. |
 | 9.11 | **Unit of Work (implícito)** | Sessão/transação do SQLAlchemy por requisição ou por job | Garante atomicidade de operações compostas (ex.: criar Ocorrência + vincular Fotos) — commit único ao final do caso de uso. |
 | 9.12 | **Async Request-Reply (Job Pattern)** | `POST /relatorios/gerar` (dispara job) + `GET /relatorios/job/{job_id}` (polling) sobre Celery/Redis (ADR-06) | Desacopla a requisição HTTP do processamento pesado, respeitando RNF-06. |
@@ -984,7 +986,7 @@ classDiagram
 ### 10.3 Observabilidade
 
 - Logging estruturado em JSON, correlacionando `request_id` (por requisição HTTP) e `job_id` (por tarefa Celery), permitindo reconstruir o fluxo completo de uma geração de relatório entre API e worker.
-- Endpoints `GET /health` (liveness) e `GET /health/ready` (checa conectividade com PostgreSQL, Redis e MinIO) para uso em orquestração (Docker healthcheck / futura migração para Kubernetes).
+- Endpoints `GET /health` (liveness) e `GET /health/ready` (checa conectividade com PostgreSQL, Redis e storage) para uso em orquestração (Docker healthcheck / futura migração para Kubernetes).
 - APM completo (Sentry para erros, Prometheus/Grafana para métricas) fica fora do escopo da v1.0 (ADR-08), mas a estrutura de logging já é compatível com adoção futura sem retrabalho.
 
 ### 10.4 Estratégia de Cache
@@ -1023,7 +1025,7 @@ graph TB
         WORKER["celery-worker\ngeração de relatórios"]
         REDIS[("Redis\nbroker + cache")]
         PG[("PostgreSQL 16")]
-        MINIO["MinIO\nS3-compatible"]
+        MINIO["Cloudflare R2\nAPI S3"]
     end
 
     Browser -->|HTTPS| NGINX
@@ -1049,7 +1051,7 @@ sequenceDiagram
     participant Q as Redis (fila)
     participant W as Celery Worker
     participant DB as PostgreSQL
-    participant S3 as MinIO/S3
+    participant S3 as Cloudflare R2
 
     Eng->>FE: Clica em "Gerar Relatório"
     FE->>API: POST /inspecoes/{id}/relatorios/gerar
@@ -1078,7 +1080,7 @@ sequenceDiagram
     actor Eng as Engenheiro
     participant FE as Frontend (Next.js)
     participant API as FastAPI
-    participant S3 as MinIO/S3
+    participant S3 as Cloudflare R2
     participant DB as PostgreSQL
 
     Eng->>Eng: Captura tela com Lightshot (imagem no clipboard)
@@ -1151,7 +1153,7 @@ Conforme `00_docs/projeto/escopo.md` e a lacuna #3 de `estudo-do-contexto.md` (R
 | **RNF-04** | Exportação PDF e DOCX | Pipeline dual (Template Method) gera ambos os formatos a partir do mesmo contexto de dados | Seção 5, Seção 9.8 |
 | **RNF-05** | Autenticação | JWT + bcrypt, rate limiting em `/auth/login`, refresh token | Seção 1, Seção 10.1 (A07) |
 | **RNF-06** | Performance de geração (< 60s, 200 págs., 150+ fotos) | Processamento assíncrono via Celery/Redis fora do ciclo HTTP; compressão de imagens antes da renderização | ADR-06, Seção 10.2 |
-| **RNF-07** | Armazenamento de imagens fora do banco relacional | MinIO/S3 via Adapter (`StorageClient`), URLs pré-assinadas com expiração | ADR-02, Seção 9.9 |
-| **RNF-08** | Backup e versionamento de dados | Backup do volume PostgreSQL/MinIO via scripts em `05_infra/backup/`; versionamento de relatórios emitidos (RF-11) | Seção 7; [A ESCLARECER] frequência de backup |
+| **RNF-07** | Armazenamento de imagens fora do banco relacional | Cloudflare R2 via Adapter (`StorageClient`), URLs pré-assinadas com expiração | ADR-02, Seção 9.9 |
+| **RNF-08** | Backup e versionamento de dados | Backup do PostgreSQL via scripts em `05_infra/backup/`; cópia do bucket do Cloudflare R2 a definir (DEC-78); versionamento de relatórios emitidos (RF-11) | Seção 7; [A ESCLARECER] frequência de backup |
 
 

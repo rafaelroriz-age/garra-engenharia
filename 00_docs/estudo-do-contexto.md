@@ -185,7 +185,7 @@ Documento subsidiário ao LTIP ou entregue de forma independente. Composto exclu
 | **RNF-04** | **Exportação PDF e DOCX**: o sistema deve gerar ambos os formatos; o DOCX é obrigatório e permite edição manual pelo engenheiro antes da entrega final (confirmado em 2026-09-17, lacuna #5 / DEC-29). |
 | **RNF-05** | **Autenticação**: o sistema deve ter login com senha. Como é uso individual (um engenheiro) ou de pequena equipe, autenticação simples é suficiente. Dados de clientes devem ser protegidos. |
 | **RNF-06** | **Performance de geração**: relatórios de até 200 páginas com 150+ fotos devem ser gerados em menos de 60 segundos. |
-| **RNF-07** | **Armazenamento de imagens**: fotos devem ser armazenadas em serviço de objeto (S3/MinIO) para não onerar o banco relacional. |
+| **RNF-07** | **Armazenamento de imagens**: fotos devem ser armazenadas em serviço de objeto (Cloudflare R2, API S3) para não onerar o banco relacional. |
 | **RNF-08** | **Backup e versionamento**: dados devem ser persistidos com backup automático. [A ESCLARECER] frequência e destino do backup. |
 
 ---
