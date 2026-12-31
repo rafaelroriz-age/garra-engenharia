@@ -34,7 +34,7 @@ Os nomes começam com `MINIO_` por herança. **Os valores são do R2**, e trocar
 | `MINIO_ROOT_PASSWORD` | Secret Access Key do token do R2 |
 | `MINIO_BUCKET_NAME` | `relatorios-prediais` |
 
-`MINIO_HOST`, `MINIO_API_PORT` e `MINIO_USE_SSL` são ignoradas quando `MINIO_ENDPOINT` está preenchida. Chaves só no painel do Render, nunca no repositório.
+`MINIO_HOST`, `MINIO_API_PORT` e `MINIO_USE_SSL` são ignoradas quando `MINIO_ENDPOINT` está preenchida. `MINIO_PUBLIC_ENDPOINT` fica vazia: o endereço do R2 já é público. Chaves só no painel do Render, nunca no repositório.
 
 ## Ambiente local e testes
 
