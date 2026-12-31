@@ -57,3 +57,10 @@ Dois testes existentes mudaram porque o comportamento mudou: `legenda-card-aprov
 
 - `engenharia-mvp.md`: linhas RF-05 e RF-14 e a pendência "T195, T196" podem ser dadas como resolvidas.
 - Sem decisão nova proposta.
+
+## Ajuste após o CI
+
+No E2E com Docker as miniaturas não carregavam: a API assinava a URL com `http://minio:9000`, nome interno que o navegador não resolve. Com a T195 a tela passou a depender dessa URL, e a falha ficou visível.
+
+- `MINIO_PUBLIC_ENDPOINT` (novo, opcional): endereço usado só para assinar URLs. Vazio mantém o comportamento anterior, então R2 e demais provedores com endereço público não mudam.
+- `docker-compose.yml` usa `http://localhost:9000`. O `docker-compose.prod.yml` (VPS, legado) não publica o MinIO e precisaria da variável com um endereço público.

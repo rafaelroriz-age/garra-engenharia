@@ -57,6 +57,9 @@ class Settings(BaseSettings):
     # Provedor S3 gerenciado (Cloudflare R2, Backblaze B2, Supabase Storage, AWS): URL completa
     # do endpoint, com esquema e caminho se houver. Preenchida, substitui host/porta/SSL acima.
     minio_endpoint: str = ""
+    # Endereço do storage visto pelo navegador, usado só nas URLs pré-assinadas. Vazio = o mesmo do
+    # servidor. Necessário quando a API fala com o storage por um nome interno (compose: "minio").
+    minio_public_endpoint: str = ""
     # Região da assinatura SigV4: "us-east-1" no MinIO e no R2 ("auto" também vale no R2);
     # a do bucket no B2 (ex.: "us-east-005") e no Supabase (ex.: "sa-east-1").
     minio_region: str = "us-east-1"
@@ -153,6 +156,11 @@ class Settings(BaseSettings):
             return self.minio_endpoint.strip().rstrip("/")
         scheme = "https" if self.minio_use_ssl else "http"
         return f"{scheme}://{self.minio_host}:{self.minio_api_port}"
+
+    @property
+    def minio_public_endpoint_url(self) -> str:
+        """Endpoint das URLs pré-assinadas, que o navegador abre."""
+        return self.minio_public_endpoint.strip().rstrip("/") or self.minio_endpoint_url
 
     @property
     def cors_origins_list(self) -> list[str]:
