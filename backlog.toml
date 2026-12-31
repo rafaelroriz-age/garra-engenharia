@@ -36,6 +36,7 @@ regras_extras = [
   "Ninguém vai intervir: não espere push, CI do GitHub nem aprovação. Se uma validação não puder rodar, registre no Doc e conclua o resto.",
   "MinIO no CI e nas imagens Docker ficou para ação humana (00_docs/backlog-auto/habilitar-minio.md): não altere nem crie tarefas para isso, e nunca apague imagens Docker (docker image prune / system prune).",
   "Ao criar tarefas (planejamento), o campo toca é UMA string com caminhos separados por vírgula (nunca uma lista JSON) e inclui o arquivo indicado em doc, senão o backlog não valida.",
+  "Se o Docker estiver desligado, não o ligue: use o ambiente de .claude/logs/mvp-fase1/testenv.sh da pasta principal do repositório (PostgreSQL descartável em localhost:55433 e venv). Rode `source` nele, crie um banco próprio com `createdb garra_test_<id da tarefa>`, exporte POSTGRES_DB com esse nome e rode `alembic upgrade head`. Suba o moto_server só se o teste pedir e encerre só o que você iniciou. O CI usa Python 3.12; falha `There is no current event loop` no Python 3.14 local deve ser registrada, não contornada.",
   "Este PC já ficou sem memória: rode builds, pytest e Playwright um de cada vez e derrube os containers descartáveis ao terminar.",
 ]
 
